@@ -293,7 +293,7 @@
     document.getElementById("username").value = savedName;
     setStatus("name-status", "@" + savedName + " is saved on this device. Connect a signaling server to reserve it in the live directory.");
   }
-  var savedServer = localStorage.getItem(SERVER_KEY);
-  if (savedServer) document.getElementById("server").value = savedServer;
+  var savedServer = localStorage.getItem(SERVER_KEY) || "https://simple-96-signaling.sultanramzanrana.workers.dev";
+  document.getElementById("server").value = savedServer;
   renderMessages();
 })();
