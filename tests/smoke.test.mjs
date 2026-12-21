@@ -14,13 +14,20 @@ test("only text, audio call and video call are offered", () => {
 });
 
 test("honest prototype status, no fake call", () => {
-  assert.match(html, /not connected yet/);
+  assert.match(html, /no TURN relay/);
   assert.match(app, /No fake call was started/);
 });
 
-test("messages stay on this device", () => {
+test("messages stay on this device; relay stores nothing", () => {
   assert.match(app, /localStorage/);
-  assert.doesNotMatch(app, /fetch\(|XMLHttpRequest|WebSocket/);
+  assert.match(app, /never stored on it/);
+  assert.match(app, /waiting on this device/);
+});
+
+test("signaling connect and WebRTC call wiring exist", () => {
+  assert.match(app, /EventSource/);
+  assert.match(app, /RTCPeerConnection/);
+  assert.match(app, /stun:stun\.l\.google\.com/);
 });
 
 test("one theme with a phone layout", () => {
@@ -30,7 +37,7 @@ test("one theme with a phone layout", () => {
 });
 
 test("every button is wired in app.js", () => {
-  for (const id of ["check-name", "audio-call", "video-call", "send"]) {
+  for (const id of ["check-name", "connect", "audio-call", "video-call", "send"]) {
     assert.match(html, new RegExp(`id="${id}"`));
     assert.match(app, new RegExp(`getElementById\\("${id}"\\)`));
   }

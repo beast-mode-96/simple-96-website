@@ -20,6 +20,9 @@ button.secondary{background:#26355a;color:#f4f6fb}
 .status{margin-top:12px;padding:12px;border-radius:12px;background:#0b1220;border:1px solid #33477a;min-height:48px}
 .messages{display:flex;flex-direction:column;gap:8px;min-height:120px}
 .bubble{align-self:flex-end;background:#f59e0b;color:#111;border-radius:14px;padding:10px 13px;max-width:85%;word-break:break-word}
+.bubble.incoming{align-self:flex-start;background:#26355a;color:#f4f6fb}
+.call-video{width:100%;border-radius:14px;background:#000;margin-top:10px;display:none}
+.call-video.live{display:block}
 .bubble small{display:block;opacity:.75;font-size:12px;margin-top:4px}
 .three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}
 .three div{background:#0b1220;border:1px solid #33477a;border-radius:14px;padding:14px 6px;font-weight:700}

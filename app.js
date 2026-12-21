@@ -1,12 +1,22 @@
-// Simple 96 website prototype. Everything here stays on this device:
-// no message is sent to or stored on any server.
+// Simple 96 website prototype.
+// Without a signaling server everything stays on this device. With one
+// connected, text and call signaling pass through the relay, which
+// stores nothing. Calls are peer-to-peer WebRTC with a free public
+// STUN server and no TURN relay, so some networks will not connect;
+// the page says that honestly instead of faking a call.
 (function () {
   var NAME_KEY = "simple96_username";
   var MSG_KEY = "simple96_messages";
+  var SERVER_KEY = "simple96_server";
+  var DEVICE_KEY = "simple96_device_id";
+  var PHRASE_KEY = "simple96_recovery_phrase";
 
-  function normalize(raw) {
-    return String(raw || "").trim().toLowerCase();
-  }
+  var serverUrl = "";
+  var eventSource = null;
+  var peer = null;
+  var localStream = null;
+
+  function normalize(raw) { return String(raw || "").trim().toLowerCase(); }
 
   function validateUsername(raw) {
     var name = normalize(raw);
@@ -14,20 +24,44 @@
       return { ok: false, reason: "Username must be 3 to 20 characters." };
     }
     if (!/^[a-z0-9][a-z0-9._]*[a-z0-9]$/.test(name) || name.indexOf("..") !== -1) {
-      return {
-        ok: false,
-        reason: "Use letters, numbers, dots or underscores, starting and ending with a letter or number.",
-      };
+      return { ok: false, reason: "Use letters, numbers, dots or underscores, starting and ending with a letter or number." };
     }
     return { ok: true, username: name };
   }
 
-  function loadMessages() {
-    try {
-      return JSON.parse(localStorage.getItem(MSG_KEY) || "[]");
-    } catch (error) {
-      return [];
+  function deviceId() {
+    var id = localStorage.getItem(DEVICE_KEY);
+    if (!id) {
+      id = "device-" + Math.random().toString(36).slice(2, 12);
+      localStorage.setItem(DEVICE_KEY, id);
     }
+    return id;
+  }
+
+  function recoveryPhrase() {
+    var phrase = localStorage.getItem(PHRASE_KEY);
+    if (!phrase) {
+      var words = ["river", "stone", "morning", "light", "garden", "silver", "window", "harbor"];
+      phrase = [0, 1, 2, 3].map(function () {
+        return words[Math.floor(Math.random() * words.length)];
+      }).join(" ");
+      localStorage.setItem(PHRASE_KEY, phrase);
+    }
+    return phrase;
+  }
+
+  function myUsername() { return normalize(localStorage.getItem(NAME_KEY) || ""); }
+
+  function loadMessages() {
+    try { return JSON.parse(localStorage.getItem(MSG_KEY) || "[]"); }
+    catch (error) { return []; }
+  }
+
+  function saveMessage(item) {
+    var messages = loadMessages();
+    messages.push(item);
+    localStorage.setItem(MSG_KEY, JSON.stringify(messages));
+    renderMessages();
   }
 
   function renderMessages() {
@@ -43,72 +77,222 @@
     }
     messages.forEach(function (item) {
       var bubble = document.createElement("div");
-      bubble.className = "bubble";
+      bubble.className = item.incoming ? "bubble incoming" : "bubble";
       bubble.textContent = item.body;
       var meta = document.createElement("small");
-      meta.textContent = "To " + item.to + " · saved on this device only";
+      meta.textContent = item.incoming
+        ? "From " + item.from + " · saved on this device only"
+        : "To " + item.to + " · " + (item.delivered ? "delivered through relay, not stored there" : "waiting on this device");
       bubble.appendChild(meta);
       box.appendChild(bubble);
     });
   }
 
-  document.getElementById("check-name").addEventListener("click", function () {
-    var status = document.getElementById("name-status");
-    var check = validateUsername(document.getElementById("username").value);
-    if (!check.ok) {
-      status.textContent = check.reason;
-      return;
-    }
-    localStorage.setItem(NAME_KEY, check.username);
-    status.textContent =
-      "@" + check.username + " looks valid and is saved on this device. " +
-      "Live availability is not checked yet, because the username directory is not connected in this prototype.";
-  });
+  function setStatus(id, text) { document.getElementById(id).textContent = text; }
+  function newId() { return "m-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8); }
 
-  function callNotConnected(kind) {
-    var contact = normalize(document.getElementById("contact").value);
-    var status = document.getElementById("call-status");
-    if (!validateUsername(contact).ok) {
-      status.textContent = "Enter a valid contact username first.";
-      return;
-    }
-    status.textContent =
-      kind + " call to @" + contact + " cannot start yet: live signaling is not connected " +
-      "in this prototype. No fake call was started.";
+  function postJson(path, payload) {
+    return fetch(serverUrl + path, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload),
+    }).then(function (response) {
+      return response.json().then(function (json) {
+        return { status: response.status, json: json };
+      });
+    });
   }
 
-  document.getElementById("audio-call").addEventListener("click", function () {
-    callNotConnected("Audio");
+  function sendEnvelope(envelope) { return postJson("/send", envelope); }
+
+  function ensurePeer(contact, kind) {
+    if (peer) return peer;
+    peer = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+    peer.onicecandidate = function (event) {
+      if (event.candidate && serverUrl) {
+        sendEnvelope({
+          id: newId(), type: kind + "-call", from: myUsername(), to: contact,
+          signal: { kind: "ice", candidate: event.candidate.toJSON() },
+        });
+      }
+    };
+    peer.ontrack = function (event) {
+      var remote = document.getElementById("remote-video");
+      remote.srcObject = event.streams[0];
+      remote.classList.add("live");
+      setStatus("call-status", "Call connected with @" + contact + ".");
+    };
+    peer.onconnectionstatechange = function () {
+      if (peer && (peer.connectionState === "failed" || peer.connectionState === "disconnected")) {
+        setStatus("call-status", "Call could not connect. This prototype has no TURN relay, so some networks cannot connect directly.");
+      }
+    };
+    return peer;
+  }
+
+  function startMedia(kind) {
+    return navigator.mediaDevices
+      .getUserMedia({ audio: true, video: kind === "video" })
+      .then(function (stream) {
+        localStream = stream;
+        var local = document.getElementById("local-video");
+        local.srcObject = stream;
+        if (kind === "video") local.classList.add("live");
+        return stream;
+      });
+  }
+
+  function startCall(kind) {
+    var contact = normalize(document.getElementById("contact").value);
+    if (!validateUsername(contact).ok) {
+      setStatus("call-status", "Enter a valid contact username first.");
+      return;
+    }
+    if (!serverUrl || !eventSource) {
+      setStatus("call-status", kind + " call to @" + contact + " cannot start yet: connect a signaling server first. No fake call was started.");
+      return;
+    }
+    setStatus("call-status", "Calling @" + contact + " (" + kind + ")...");
+    startMedia(kind)
+      .then(function (stream) {
+        var pc = ensurePeer(contact, kind);
+        stream.getTracks().forEach(function (track) { pc.addTrack(track, stream); });
+        return pc.createOffer();
+      })
+      .then(function (offer) {
+        return peer.setLocalDescription(offer).then(function () {
+          return sendEnvelope({
+            id: newId(), type: kind + "-call", from: myUsername(), to: contact,
+            signal: { kind: "offer", callKind: kind, sdp: offer.sdp },
+          });
+        });
+      })
+      .then(function (result) {
+        if (!result.json.ok) {
+          setStatus("call-status", "@" + contact + " is offline. The call was not stored anywhere.");
+        }
+      })
+      .catch(function (error) {
+        setStatus("call-status", "Call failed to start: " + error.message);
+      });
+  }
+
+  function handleCallSignal(envelope) {
+    var signal = envelope.signal || {};
+    var kind = signal.callKind || (envelope.type === "video-call" ? "video" : "audio");
+    if (signal.kind === "offer") {
+      setStatus("call-status", "Incoming " + kind + " call from @" + envelope.from + ". Answering...");
+      startMedia(kind)
+        .then(function (stream) {
+          var pc = ensurePeer(envelope.from, kind);
+          stream.getTracks().forEach(function (track) { pc.addTrack(track, stream); });
+          return pc.setRemoteDescription({ type: "offer", sdp: signal.sdp });
+        })
+        .then(function () { return peer.createAnswer(); })
+        .then(function (answer) {
+          return peer.setLocalDescription(answer).then(function () {
+            return sendEnvelope({
+              id: newId(), type: envelope.type, from: myUsername(), to: envelope.from,
+              signal: { kind: "answer", callKind: kind, sdp: answer.sdp },
+            });
+          });
+        })
+        .catch(function (error) {
+          setStatus("call-status", "Could not answer the call: " + error.message);
+        });
+    } else if (signal.kind === "answer" && peer) {
+      peer.setRemoteDescription({ type: "answer", sdp: signal.sdp });
+    } else if (signal.kind === "ice" && peer) {
+      peer.addIceCandidate(signal.candidate).catch(function () {});
+    }
+  }
+
+  document.getElementById("connect").addEventListener("click", function () {
+    var username = myUsername();
+    if (!validateUsername(username).ok) {
+      setStatus("server-status", "Choose and check your username first.");
+      return;
+    }
+    serverUrl = document.getElementById("server").value.trim().replace(/\/+$/, "");
+    if (!serverUrl) {
+      setStatus("server-status", "Enter the signaling server address first.");
+      return;
+    }
+    localStorage.setItem(SERVER_KEY, serverUrl);
+    setStatus("server-status", "Connecting to " + serverUrl + " ...");
+    postJson("/register", {
+      username: username, deviceKeyId: deviceId(), recoveryPhrase: recoveryPhrase(),
+    }).then(function (result) {
+      if (eventSource) eventSource.close();
+      eventSource = new EventSource(serverUrl + "/events?username=" + encodeURIComponent(username));
+      eventSource.onmessage = function (event) {
+        var envelope = JSON.parse(event.data);
+        if (envelope.type === "connected") {
+          setStatus("server-status", "Connected as @" + username + ". Text and calls pass through the relay and are never stored on it.");
+        } else if (envelope.type === "text") {
+          saveMessage({ from: envelope.from, body: envelope.body, incoming: true });
+        } else if (envelope.type === "audio-call" || envelope.type === "video-call") {
+          handleCallSignal(envelope);
+        }
+      };
+      eventSource.onerror = function () {
+        setStatus("server-status", "Connection to the signaling server was lost. Messages stay on this device.");
+      };
+      if (result.status === 409) {
+        setStatus("server-status", "Username @" + username + " is already registered. If it is yours on this device, the connection will confirm it; if not, choose another name.");
+      }
+    }).catch(function (error) {
+      serverUrl = "";
+      setStatus("server-status", "Could not reach the signaling server: " + error.message);
+    });
   });
-  document.getElementById("video-call").addEventListener("click", function () {
-    callNotConnected("Video");
+
+  document.getElementById("check-name").addEventListener("click", function () {
+    var check = validateUsername(document.getElementById("username").value);
+    if (!check.ok) { setStatus("name-status", check.reason); return; }
+    localStorage.setItem(NAME_KEY, check.username);
+    setStatus("name-status", "@" + check.username + " looks valid and is saved on this device. Connect a signaling server to reserve it in the live directory.");
   });
+
+  document.getElementById("audio-call").addEventListener("click", function () { startCall("audio"); });
+  document.getElementById("video-call").addEventListener("click", function () { startCall("video"); });
 
   document.getElementById("send").addEventListener("click", function () {
     var contact = normalize(document.getElementById("contact").value);
     var body = document.getElementById("message").value.trim();
-    var status = document.getElementById("call-status");
     if (!validateUsername(contact).ok) {
-      status.textContent = "Enter a valid contact username first.";
+      setStatus("call-status", "Enter a valid contact username first.");
       return;
     }
-    if (!body) {
-      status.textContent = "Write a text message first.";
-      return;
-    }
-    var messages = loadMessages();
-    messages.push({ to: contact, body: body, at: new Date().toISOString() });
-    localStorage.setItem(MSG_KEY, JSON.stringify(messages));
+    if (!body) { setStatus("call-status", "Write a text message first."); return; }
     document.getElementById("message").value = "";
-    status.textContent = "Saved on this device only. It will send when live signaling is connected.";
-    renderMessages();
+    if (!serverUrl || !eventSource) {
+      saveMessage({ to: contact, body: body, delivered: false });
+      setStatus("call-status", "Saved on this device only. Connect a signaling server to send it.");
+      return;
+    }
+    sendEnvelope({ id: newId(), type: "text", from: myUsername(), to: contact, body: body })
+      .then(function (result) {
+        if (result.json.ok) {
+          saveMessage({ to: contact, body: body, delivered: true });
+          setStatus("call-status", "Delivered to @" + contact + " through the relay. It was not stored on the server.");
+        } else {
+          saveMessage({ to: contact, body: body, delivered: false });
+          setStatus("call-status", "@" + contact + " is offline or not registered. The message waits on this device; nothing was stored on the server.");
+        }
+      })
+      .catch(function () {
+        saveMessage({ to: contact, body: body, delivered: false });
+        setStatus("call-status", "Server unreachable. The message waits on this device.");
+      });
   });
 
   var savedName = localStorage.getItem(NAME_KEY);
   if (savedName) {
     document.getElementById("username").value = savedName;
-    document.getElementById("name-status").textContent =
-      "@" + savedName + " is saved on this device. Live availability is not checked in this prototype.";
+    setStatus("name-status", "@" + savedName + " is saved on this device. Connect a signaling server to reserve it in the live directory.");
   }
+  var savedServer = localStorage.getItem(SERVER_KEY);
+  if (savedServer) document.getElementById("server").value = savedServer;
   renderMessages();
 })();

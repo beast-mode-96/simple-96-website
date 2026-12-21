@@ -37,14 +37,22 @@
 
   <section class="card">
     <h2>Chat on this device</h2>
-    <p class="muted">Prototype demo: messages you write here are saved only in this browser on this device. They are not sent anywhere, because live signaling is not connected yet.</p>
+    <p class="muted">Without a signaling server, messages stay saved only in this browser on this device. With one connected, text and call signaling pass through the relay and are never stored on it.</p>
+    <label for="server">Signaling server (optional, free route)</label>
+    <input id="server" autocomplete="off" placeholder="e.g. http://localhost:8796">
+    <div class="row">
+      <button id="connect" class="secondary" type="button">Connect</button>
+    </div>
+    <div class="status" id="server-status">Not connected. Without a server this page stays on this device only.</div>
     <label for="contact">Contact username</label>
     <input id="contact" autocomplete="off" placeholder="e.g. friend96">
     <div class="row">
       <button id="audio-call" class="secondary" type="button">Audio call</button>
       <button id="video-call" class="secondary" type="button">Video call</button>
     </div>
-    <div class="status" id="call-status">Calls are not connected in this prototype yet.</div>
+    <div class="status" id="call-status">Calls need a connected signaling server. Without one, no call can start.</div>
+    <video id="remote-video" class="call-video" autoplay playsinline></video>
+    <video id="local-video" class="call-video" autoplay playsinline muted></video>
     <label for="message">Text message</label>
     <input id="message" autocomplete="off" placeholder="Write a text message">
     <div class="row">
@@ -55,7 +63,7 @@
 
   <section class="card">
     <h2>Honest status</h2>
-    <p class="muted">Prototype only. Live signaling, real audio/video calls and fingerprint (96) login are not connected yet, and this page does not pretend otherwise. Android first, free route only.</p>
+    <p class="muted">Prototype only. The free signaling route is tested locally; there is no public server, no TURN relay (some networks will not connect a call), and fingerprint (96) login is not wired yet. This page does not pretend otherwise. Android first, free route only.</p>
   </section>
 </main>
 <footer class="footer">Simple 96 · Text, audio call, video call · Messages stay on your device</footer>
