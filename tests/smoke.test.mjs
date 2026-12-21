@@ -25,7 +25,7 @@ test("messages stay on this device; relay stores nothing", () => {
 });
 
 test("signaling connect and WebRTC call wiring exist", () => {
-  assert.match(app, /EventSource/);
+  assert.match(app, /new WebSocket/);
   assert.match(app, /RTCPeerConnection/);
   assert.match(app, /stun:stun\.l\.google\.com/);
 });

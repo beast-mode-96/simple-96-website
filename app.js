@@ -12,7 +12,7 @@
   var PHRASE_KEY = "simple96_recovery_phrase";
 
   var serverUrl = "";
-  var eventSource = null;
+  var socket = null;
   var peer = null;
   var localStream = null;
 
@@ -148,7 +148,7 @@
       setStatus("call-status", "Enter a valid contact username first.");
       return;
     }
-    if (!serverUrl || !eventSource) {
+    if (!serverUrl || !socket || socket.readyState !== WebSocket.OPEN) {
       setStatus("call-status", kind + " call to @" + contact + " cannot start yet: connect a signaling server first. No fake call was started.");
       return;
     }
@@ -223,9 +223,10 @@
     postJson("/register", {
       username: username, deviceKeyId: deviceId(), recoveryPhrase: recoveryPhrase(),
     }).then(function (result) {
-      if (eventSource) eventSource.close();
-      eventSource = new EventSource(serverUrl + "/events?username=" + encodeURIComponent(username));
-      eventSource.onmessage = function (event) {
+      if (socket) socket.close();
+      var wsUrl = serverUrl.replace(/^http/, "ws") + "/events?username=" + encodeURIComponent(username);
+      socket = new WebSocket(wsUrl);
+      socket.onmessage = function (event) {
         var envelope = JSON.parse(event.data);
         if (envelope.type === "connected") {
           setStatus("server-status", "Connected as @" + username + ". Text and calls pass through the relay and are never stored on it.");
@@ -235,7 +236,7 @@
           handleCallSignal(envelope);
         }
       };
-      eventSource.onerror = function () {
+      socket.onerror = function () {
         setStatus("server-status", "Connection to the signaling server was lost. Messages stay on this device.");
       };
       if (result.status === 409) {
@@ -266,7 +267,7 @@
     }
     if (!body) { setStatus("call-status", "Write a text message first."); return; }
     document.getElementById("message").value = "";
-    if (!serverUrl || !eventSource) {
+    if (!serverUrl || !socket || socket.readyState !== WebSocket.OPEN) {
       saveMessage({ to: contact, body: body, delivered: false });
       setStatus("call-status", "Saved on this device only. Connect a signaling server to send it.");
       return;
