@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simple 96 — Text, Audio Call, Video Call</title>
+<meta name="description" content="Simple 96: text messages, audio calls and video calls only. No status, no story, no channel. Messages stay on your device, never on a server.">
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<header class="navbar">
+  <div class="brand">Simple <span>96</span></div>
+  <div class="nav-note">Text · Audio call · Video call<br>Nothing else.</div>
+</header>
+<main class="wrap">
+  <section class="card">
+    <h1>Only three things. Done properly.</h1>
+    <p>Simple 96 is for text messages, audio calls and video calls. No status, no story, no channel, no extra buttons.</p>
+    <div class="three">
+      <div>Text message</div>
+      <div>Audio call</div>
+      <div>Video call</div>
+    </div>
+    <p class="muted">The server only connects the two devices and keeps a small username directory. Messages are never stored on a server — they stay on each user's own device. A message to an offline phone waits on the sender's phone.</p>
+  </section>
+
+  <section class="card">
+    <h2>Your username</h2>
+    <p class="muted">One unique username per person, reserved to your device. In this prototype the check runs on this device only; the live directory is not connected yet.</p>
+    <label for="username">Choose a username</label>
+    <input id="username" autocomplete="off" placeholder="e.g. sultan96">
+    <div class="row">
+      <button id="check-name" type="button">Check username</button>
+    </div>
+    <div class="status" id="name-status">No username checked yet.</div>
+  </section>
+
+  <section class="card">
+    <h2>Chat on this device</h2>
+    <p class="muted">Prototype demo: messages you write here are saved only in this browser on this device. They are not sent anywhere, because live signaling is not connected yet.</p>
+    <label for="contact">Contact username</label>
+    <input id="contact" autocomplete="off" placeholder="e.g. friend96">
+    <div class="row">
+      <button id="audio-call" class="secondary" type="button">Audio call</button>
+      <button id="video-call" class="secondary" type="button">Video call</button>
+    </div>
+    <div class="status" id="call-status">Calls are not connected in this prototype yet.</div>
+    <label for="message">Text message</label>
+    <input id="message" autocomplete="off" placeholder="Write a text message">
+    <div class="row">
+      <button id="send" type="button">Save on this device</button>
+    </div>
+    <div class="messages" id="messages"></div>
+  </section>
+
+  <section class="card">
+    <h2>Honest status</h2>
+    <p class="muted">Prototype only. Live signaling, real audio/video calls and fingerprint (96) login are not connected yet, and this page does not pretend otherwise. Android first, free route only.</p>
+  </section>
+</main>
+<footer class="footer">Simple 96 · Text, audio call, video call · Messages stay on your device</footer>
+<script src="app.js"></script>
+</body>
+</html>

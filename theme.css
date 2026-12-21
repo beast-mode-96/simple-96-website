@@ -1,0 +1,32 @@
+/* Simple 96 — one saved theme for every page. No inline styles. */
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,Arial,sans-serif;background:#0b1220;color:#f4f6fb}
+.navbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;background:#101a2e;border-bottom:3px solid #f59e0b}
+.brand{font-size:22px;font-weight:800}
+.brand span{color:#f59e0b}
+.nav-note{font-size:13px;opacity:.85;text-align:right}
+.wrap{max-width:760px;margin:0 auto;padding:18px 14px 28px}
+.card{background:#141f36;border:1px solid #26355a;border-radius:16px;padding:18px;margin:14px 0}
+h1{font-size:28px;margin:4px 0 8px}
+h2{font-size:19px;margin:0 0 10px}
+p{line-height:1.5}
+.muted{opacity:.85;font-size:14px}
+label{display:block;font-weight:700;margin:12px 0 6px}
+input{width:100%;padding:13px;border-radius:12px;border:1px solid #33477a;background:#0b1220;color:#f4f6fb;font-size:16px}
+button{background:#f59e0b;color:#111;border:0;border-radius:12px;padding:13px 18px;font-weight:800;font-size:16px;cursor:pointer;min-height:48px}
+button.secondary{background:#26355a;color:#f4f6fb}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.row button{flex:1}
+.status{margin-top:12px;padding:12px;border-radius:12px;background:#0b1220;border:1px solid #33477a;min-height:48px}
+.messages{display:flex;flex-direction:column;gap:8px;min-height:120px}
+.bubble{align-self:flex-end;background:#f59e0b;color:#111;border-radius:14px;padding:10px 13px;max-width:85%;word-break:break-word}
+.bubble small{display:block;opacity:.75;font-size:12px;margin-top:4px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}
+.three div{background:#0b1220;border:1px solid #33477a;border-radius:14px;padding:14px 6px;font-weight:700}
+.footer{text-align:center;padding:22px 14px;opacity:.85;font-size:14px;border-top:1px solid #26355a}
+@media (max-width:480px){
+  h1{font-size:24px}
+  .nav-note{display:none}
+  .three{grid-template-columns:1fr}
+  .row button{flex:1 1 100%}
+}
