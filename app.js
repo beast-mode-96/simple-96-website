@@ -9,6 +9,7 @@
   var MSG_KEY = "simple96_messages";
   var SERVER_KEY = "simple96_server";
   var DEVICE_KEY = "simple96_device_id";
+  var KEYPAIR_KEY = "simple96_device_keypair";
   var PHRASE_KEY = "simple96_recovery_phrase";
 
   var serverUrl = "";
@@ -51,6 +52,79 @@
   }
 
   function myUsername() { return normalize(localStorage.getItem(NAME_KEY) || ""); }
+
+  // Device keypair: generated on this device, the private key stays
+  // on this device and is never sent to the server. Only the public
+  // key goes to the directory, and every register, send and live
+  // connection is signed so nobody can act as this username.
+  // Prototype limit: the private key is kept in browser storage,
+  // not yet fingerprint-locked hardware (that is the 96 step).
+  var keypairPromise = null;
+  function deviceKeypair() {
+    if (!keypairPromise) {
+      keypairPromise = (function () {
+        var saved = null;
+        try { saved = JSON.parse(localStorage.getItem(KEYPAIR_KEY) || "null"); } catch (error) {}
+        if (saved && saved.privateKey && saved.publicKey) {
+          return Promise.all([
+            crypto.subtle.importKey("jwk", saved.privateKey,
+              { name: "ECDSA", namedCurve: "P-256" }, true, ["sign"]),
+            crypto.subtle.importKey("jwk", saved.publicKey,
+              { name: "ECDSA", namedCurve: "P-256" }, true, ["verify"]),
+          ]).then(function (keys) {
+            return { privateKey: keys[0], publicKey: keys[1], publicJwk: saved.publicKey };
+          });
+        }
+        return crypto.subtle.generateKey(
+          { name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"],
+        ).then(function (pair) {
+          return Promise.all([
+            crypto.subtle.exportKey("jwk", pair.privateKey),
+            crypto.subtle.exportKey("jwk", pair.publicKey),
+          ]).then(function (jwks) {
+            localStorage.setItem(KEYPAIR_KEY,
+              JSON.stringify({ privateKey: jwks[0], publicKey: jwks[1] }));
+            return { privateKey: pair.privateKey, publicKey: pair.publicKey, publicJwk: jwks[1] };
+          });
+        });
+      })();
+    }
+    return keypairPromise;
+  }
+
+  function bytesToBase64Url(buffer) {
+    var bytes = new Uint8Array(buffer);
+    var binary = "";
+    bytes.forEach(function (byte) { binary += String.fromCharCode(byte); });
+    return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  function signPayload(payload) {
+    return deviceKeypair().then(function (pair) {
+      return crypto.subtle.sign(
+        { name: "ECDSA", hash: "SHA-256" },
+        pair.privateKey,
+        new TextEncoder().encode(payload),
+      );
+    }).then(bytesToBase64Url);
+  }
+
+  function registerPayload(username) {
+    return JSON.stringify(["simple96", "register", username, deviceId()]);
+  }
+
+  function sendPayload(envelope) {
+    return JSON.stringify([
+      "simple96", "send", envelope.id, envelope.type,
+      normalize(envelope.from), normalize(envelope.to),
+      envelope.body === undefined ? null : envelope.body,
+      envelope.signal === undefined ? null : envelope.signal,
+    ]);
+  }
+
+  function eventsPayload(username, timestamp) {
+    return JSON.stringify(["simple96", "events", username, timestamp]);
+  }
 
   function loadMessages() {
     try { return JSON.parse(localStorage.getItem(MSG_KEY) || "[]"); }
@@ -103,7 +177,12 @@
     });
   }
 
-  function sendEnvelope(envelope) { return postJson("/send", envelope); }
+  function sendEnvelope(envelope) {
+    return signPayload(sendPayload(envelope)).then(function (signature) {
+      envelope.signature = signature;
+      return postJson("/send", envelope);
+    });
+  }
 
   function ensurePeer(contact, kind) {
     if (peer) return peer;
@@ -220,12 +299,25 @@
     }
     localStorage.setItem(SERVER_KEY, serverUrl);
     setStatus("server-status", "Connecting to " + serverUrl + " ...");
-    postJson("/register", {
-      username: username, deviceKeyId: deviceId(), recoveryPhrase: recoveryPhrase(),
+    deviceKeypair().then(function (pair) {
+      return signPayload(registerPayload(username)).then(function (signature) {
+        return postJson("/register", {
+          username: username, deviceKeyId: deviceId(),
+          publicKey: pair.publicJwk, recoveryPhrase: recoveryPhrase(),
+          signature: signature,
+        });
+      });
     }).then(function (result) {
       if (socket) socket.close();
-      var wsUrl = serverUrl.replace(/^http/, "ws") + "/events?username=" + encodeURIComponent(username);
-      socket = new WebSocket(wsUrl);
+      var timestamp = Date.now();
+      return signPayload(eventsPayload(username, timestamp)).then(function (signature) {
+        var wsUrl = serverUrl.replace(/^http/, "ws") +
+          "/events?username=" + encodeURIComponent(username) +
+          "&ts=" + timestamp + "&sig=" + encodeURIComponent(signature);
+        socket = new WebSocket(wsUrl);
+        return result;
+      });
+    }).then(function (result) {
       socket.onmessage = function (event) {
         var envelope = JSON.parse(event.data);
         if (envelope.type === "connected") {

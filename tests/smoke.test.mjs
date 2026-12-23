@@ -42,3 +42,13 @@ test("every button is wired in app.js", () => {
     assert.match(app, new RegExp(`getElementById\\("${id}"\\)`));
   }
 });
+
+test("device signature: keypair on device, register/send/events signed", () => {
+  assert.match(app, /generateKey/);
+  assert.match(app, /"ECDSA"/);
+  assert.match(app, /publicKey: pair\.publicJwk/);
+  assert.match(app, /envelope\.signature = signature/);
+  assert.match(app, /eventsPayload\(username, timestamp\)/);
+  // The private key is never put in a server payload.
+  assert.doesNotMatch(app, /postJson\([^)]*privateKey/);
+});
