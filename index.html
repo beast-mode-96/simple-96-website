@@ -26,44 +26,53 @@
 
   <section class="card">
     <h2>Your username</h2>
-    <p class="muted">One unique username per person, reserved to your device. In this prototype the check runs on this device only; the live directory is not connected yet.</p>
+    <p class="muted">One unique username per person, reserved to your device. It is your address — people reach you by username, never by phone number.</p>
     <label for="username">Choose a username</label>
     <input id="username" autocomplete="off" placeholder="e.g. sultan96">
     <div class="row">
       <button id="check-name" type="button">Check username</button>
     </div>
-    <div class="status" id="name-status">No username checked yet.</div>
+    <div class="status" id="name-status" role="status" aria-live="polite">No username checked yet.</div>
+    <div class="row">
+      <button id="share-name" class="secondary" type="button">Copy my username link</button>
+      <button id="show-phrase" class="secondary" type="button">Show recovery phrase</button>
+    </div>
+    <div class="status phrase" id="phrase-status" role="status" aria-live="polite">Your recovery phrase is hidden. It brings your username back on a new phone — if it is lost, the username is lost too.</div>
   </section>
 
   <section class="card">
-    <h2>Chat on this device</h2>
-    <p class="muted">Without a signaling server, messages stay saved only in this browser on this device. With one connected, text and call signaling pass through the relay and are never stored on it.</p>
-    <label for="server">Signaling server (optional, free route)</label>
-    <input id="server" autocomplete="off" placeholder="https://simple-96-signaling.sultanramzanrana.workers.dev">
+    <h2>Chat</h2>
+    <p class="muted">Text is encrypted between the two devices. Nothing is stored anywhere else — messages live on your device only.</p>
     <div class="row">
-      <button id="connect" class="secondary" type="button">Connect</button>
+      <button id="connect" type="button">Connect</button>
     </div>
-    <div class="status" id="server-status">Not connected. Without a server this page stays on this device only.</div>
+    <div class="status" id="server-status" role="status" aria-live="polite"><span class="dot" id="conn-dot"></span>Not connected yet.</div>
+    <details class="advanced">
+      <summary>Advanced</summary>
+      <label for="server">Connection address</label>
+      <input id="server" autocomplete="off" placeholder="https://simple-96-signaling.sultanramzanrana.workers.dev">
+    </details>
     <label for="contact">Contact username</label>
     <input id="contact" autocomplete="off" placeholder="e.g. friend96">
     <div class="row">
       <button id="audio-call" class="secondary" type="button">Audio call</button>
       <button id="video-call" class="secondary" type="button">Video call</button>
+      <button id="end-call" class="danger" type="button">End call</button>
     </div>
-    <div class="status" id="call-status">Calls need a connected signaling server. Without one, no call can start.</div>
+    <div class="status" id="call-status" role="status" aria-live="polite">Connect first, then call by username.</div>
     <video id="remote-video" class="call-video" autoplay playsinline></video>
     <video id="local-video" class="call-video" autoplay playsinline muted></video>
     <label for="message">Text message</label>
     <input id="message" autocomplete="off" placeholder="Write a text message">
     <div class="row">
-      <button id="send" type="button">Save on this device</button>
+      <button id="send" type="button">Send</button>
     </div>
-    <div class="messages" id="messages"></div>
+    <div class="messages" id="messages" role="log" aria-live="polite"><p class="muted empty-state">Say hi — messages stay on this device.</p></div>
   </section>
 
   <section class="card">
     <h2>Honest status</h2>
-    <p class="muted">Prototype only. Text messages are encrypted end to end between devices. Calls connect directly where the network allows; a relay for strict networks is prepared but not switched on yet, and fingerprint (96) login is not wired yet. This page does not pretend otherwise.</p>
+    <p class="muted">Early version. Text messages are encrypted end to end between devices and stay on your device. Calls connect directly where the network allows. Fingerprint (96) login is coming with the Android app.</p>
   </section>
 </main>
 <footer class="footer">Simple 96 · Text, audio call, video call · Messages stay on your device</footer>

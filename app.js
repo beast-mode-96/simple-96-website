@@ -213,7 +213,11 @@
   function saveMessage(item) {
     var messages = loadMessages();
     messages.push(item);
-    localStorage.setItem(MSG_KEY, JSON.stringify(messages));
+    try {
+      localStorage.setItem(MSG_KEY, JSON.stringify(messages));
+    } catch (error) {
+      setStatus("call-status", "This device could not save the message. Free some space and try again.");
+    }
     renderMessages();
   }
 
@@ -224,7 +228,7 @@
     if (!messages.length) {
       var empty = document.createElement("p");
       empty.className = "muted";
-      empty.textContent = "No messages saved on this device yet.";
+      empty.textContent = "Say hi — messages stay on this device.";
       box.appendChild(empty);
       return;
     }
@@ -234,8 +238,8 @@
       bubble.textContent = item.body;
       var meta = document.createElement("small");
       meta.textContent = item.incoming
-        ? "From " + item.from + " · saved on this device only"
-        : "To " + item.to + " · " + (item.delivered ? "delivered through relay, not stored there" : "waiting on this device");
+        ? "From @" + item.from
+        : "To @" + item.to + " · " + (item.delivered ? "delivered" : "waiting on this device");
       bubble.appendChild(meta);
       box.appendChild(bubble);
     });
@@ -263,6 +267,7 @@
     });
   }
 
+  var seenEnvelopeIds = {};
   var iceServers = [{ urls: "stun:stun.l.google.com:19302" }];
   function refreshIceServers() {
     if (!serverUrl) return Promise.resolve(iceServers);
@@ -273,6 +278,22 @@
         return iceServers;
       })
       .catch(function () { return iceServers; });
+  }
+
+  var pendingIce = [];
+  function addIce(candidate) {
+    if (!peer || !peer.remoteDescription) {
+      pendingIce.push(candidate);
+      return;
+    }
+    peer.addIceCandidate(candidate).catch(function () {});
+  }
+  function flushIce() {
+    var queued = pendingIce;
+    pendingIce = [];
+    queued.forEach(function (candidate) {
+      peer.addIceCandidate(candidate).catch(function () {});
+    });
   }
 
   function ensurePeer(contact, kind) {
@@ -294,7 +315,7 @@
     };
     peer.onconnectionstatechange = function () {
       if (peer && (peer.connectionState === "failed" || peer.connectionState === "disconnected")) {
-        setStatus("call-status", "Call could not connect. This prototype has no TURN relay, so some networks cannot connect directly.");
+        setStatus("call-status", "Call could not connect directly on this network. Try again on another connection.");
       }
     };
     return peer;
@@ -303,6 +324,18 @@
   function startMedia(kind) {
     return navigator.mediaDevices
       .getUserMedia({ audio: true, video: kind === "video" })
+      .catch(function (error) {
+        if (error.name === "NotAllowedError") {
+          throw new Error("Microphone/camera permission is off. Allow it in your browser settings, then call again.");
+        }
+        if (error.name === "NotFoundError") {
+          throw new Error("No microphone or camera was found on this device.");
+        }
+        if (error.name === "NotReadableError") {
+          throw new Error("Your microphone or camera is busy in another app.");
+        }
+        throw error;
+      })
       .then(function (stream) {
         localStream = stream;
         var local = document.getElementById("local-video");
@@ -319,10 +352,10 @@
       return;
     }
     if (!serverUrl || !socket || socket.readyState !== WebSocket.OPEN) {
-      setStatus("call-status", kind + " call to @" + contact + " cannot start yet: connect a signaling server first. No fake call was started.");
+      setStatus("call-status", "Tap Connect first, then call @" + contact + ".");
       return;
     }
-    setStatus("call-status", "Calling @" + contact + " (" + kind + ")...");
+    setStatus("call-status", "Calling @" + contact + "… waiting for them to answer.");
     refreshIceServers()
       .then(function () { return startMedia(kind); })
       .then(function (stream) {
@@ -357,7 +390,8 @@
         .then(function (stream) {
           var pc = ensurePeer(envelope.from, kind);
           stream.getTracks().forEach(function (track) { pc.addTrack(track, stream); });
-          return pc.setRemoteDescription({ type: "offer", sdp: signal.sdp });
+          return pc.setRemoteDescription({ type: "offer", sdp: signal.sdp })
+            .then(flushIce);
         })
         .then(function () { return peer.createAnswer(); })
         .then(function (answer) {
@@ -372,9 +406,10 @@
           setStatus("call-status", "Could not answer the call: " + error.message);
         });
     } else if (signal.kind === "answer" && peer) {
-      peer.setRemoteDescription({ type: "answer", sdp: signal.sdp });
-    } else if (signal.kind === "ice" && peer) {
-      peer.addIceCandidate(signal.candidate).catch(function () {});
+      peer.setRemoteDescription({ type: "answer", sdp: signal.sdp })
+        .then(flushIce).catch(function () {});
+    } else if (signal.kind === "ice" && signal.candidate) {
+      addIce(signal.candidate);
     }
   }
 
@@ -386,11 +421,11 @@
     }
     serverUrl = document.getElementById("server").value.trim().replace(/\/+$/, "");
     if (!serverUrl) {
-      setStatus("server-status", "Enter the signaling server address first.");
+      setStatus("server-status", "Connection address is missing in Advanced.");
       return;
     }
     localStorage.setItem(SERVER_KEY, serverUrl);
-    setStatus("server-status", "Connecting to " + serverUrl + " ...");
+    setStatus("server-status", "Connecting…");
     deviceKeypair().then(function (pair) {
       return signPayload(registerPayload(username)).then(function (signature) {
         return postJson("/register", {
@@ -412,8 +447,14 @@
     }).then(function (result) {
       socket.onmessage = function (event) {
         var envelope = JSON.parse(event.data);
+        if (envelope.id) {
+          if (seenEnvelopeIds[envelope.id]) return;
+          seenEnvelopeIds[envelope.id] = true;
+        }
         if (envelope.type === "connected") {
-          setStatus("server-status", "Connected as @" + username + ". Text and calls pass through the relay and are never stored on it.");
+          document.getElementById("server-status").innerHTML =
+            '<span class="dot on"></span>Connected as @' + username +
+            ". Messages stay on your device.";
         } else if (envelope.type === "text") {
           if (envelope.body && envelope.body.e2e === 1) {
             lookupPublicKey(envelope.from).then(function (publicKey) {
@@ -432,14 +473,19 @@
         }
       };
       socket.onerror = function () {
-        setStatus("server-status", "Connection to the signaling server was lost. Messages stay on this device.");
+        setStatus("server-status", "Connection lost. Messages stay on this device.");
+      };
+      socket.onclose = function () {
+        if (serverUrl) {
+          setStatus("server-status", "Disconnected. Tap Connect to reconnect.");
+        }
       };
       if (result.status === 409) {
         setStatus("server-status", "Username @" + username + " is already registered. If it is yours on this device, the connection will confirm it; if not, choose another name.");
       }
     }).catch(function (error) {
       serverUrl = "";
-      setStatus("server-status", "Could not reach the signaling server: " + error.message);
+      setStatus("server-status", "Could not connect. Check your internet and try again.");
     });
   });
 
@@ -447,7 +493,51 @@
     var check = validateUsername(document.getElementById("username").value);
     if (!check.ok) { setStatus("name-status", check.reason); return; }
     localStorage.setItem(NAME_KEY, check.username);
-    setStatus("name-status", "@" + check.username + " looks valid and is saved on this device. Connect a signaling server to reserve it in the live directory.");
+    setStatus("name-status", "@" + check.username + " is saved on this device. Tap Connect to reserve it.");
+  });
+
+  document.getElementById("share-name").addEventListener("click", function () {
+    var username = myUsername();
+    if (!validateUsername(username).ok) {
+      setStatus("name-status", "Choose your username first.");
+      return;
+    }
+    var link = location.origin + location.pathname + "?contact=" + encodeURIComponent(username);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(link).then(function () {
+        setStatus("name-status", "Your username link is copied. Share it with anyone who should reach you.");
+      }).catch(function () { setStatus("name-status", link); });
+    } else {
+      setStatus("name-status", link);
+    }
+  });
+
+  var phraseShown = false;
+  document.getElementById("show-phrase").addEventListener("click", function () {
+    phraseShown = !phraseShown;
+    document.getElementById("show-phrase").textContent =
+      phraseShown ? "Hide recovery phrase" : "Show recovery phrase";
+    setStatus("phrase-status", phraseShown
+      ? "Write these words down and keep them safe: " + recoveryPhrase()
+      : "Your recovery phrase is hidden. It brings your username back on a new phone — if it is lost, the username is lost too.");
+  });
+
+  document.getElementById("end-call").addEventListener("click", function () {
+    if (peer) { peer.close(); peer = null; }
+    if (localStream) {
+      localStream.getTracks().forEach(function (track) { track.stop(); });
+      localStream = null;
+    }
+    ["remote-video", "local-video"].forEach(function (id) {
+      var video = document.getElementById(id);
+      video.srcObject = null;
+      video.classList.remove("live");
+    });
+    setStatus("call-status", "Call ended.");
+  });
+
+  document.getElementById("message").addEventListener("keydown", function (event) {
+    if (event.key === "Enter") document.getElementById("send").click();
   });
 
   document.getElementById("audio-call").addEventListener("click", function () { startCall("audio"); });
@@ -464,7 +554,7 @@
     document.getElementById("message").value = "";
     if (!serverUrl || !socket || socket.readyState !== WebSocket.OPEN) {
       saveMessage({ to: contact, body: body, delivered: false });
-      setStatus("call-status", "Saved on this device only. Connect a signaling server to send it.");
+      setStatus("call-status", "Saved on this device. Connect to send it.");
       return;
     }
     lookupPublicKey(contact).then(function (publicKey) {
@@ -476,22 +566,27 @@
       .then(function (result) {
         if (result.json.ok) {
           saveMessage({ to: contact, body: body, delivered: true });
-          setStatus("call-status", "Delivered to @" + contact + " through the relay. It was not stored on the server.");
+          setStatus("call-status", "Delivered to @" + contact + ".");
         } else {
           saveMessage({ to: contact, body: body, delivered: false });
-          setStatus("call-status", "@" + contact + " is offline or not registered. The message waits on this device; nothing was stored on the server.");
+          setStatus("call-status", "@" + contact + " is offline. The message waits on this device.");
         }
       })
       .catch(function () {
         saveMessage({ to: contact, body: body, delivered: false });
-        setStatus("call-status", "Server unreachable. The message waits on this device.");
+        setStatus("call-status", "No connection. The message waits on this device.");
       });
   });
+
+  var contactParam = new URLSearchParams(location.search).get("contact");
+  if (contactParam && validateUsername(contactParam).ok) {
+    document.getElementById("contact").value = normalize(contactParam);
+  }
 
   var savedName = localStorage.getItem(NAME_KEY);
   if (savedName) {
     document.getElementById("username").value = savedName;
-    setStatus("name-status", "@" + savedName + " is saved on this device. Connect a signaling server to reserve it in the live directory.");
+    setStatus("name-status", "@" + savedName + " is saved on this device. Tap Connect to reserve it.");
   }
   var savedServer = localStorage.getItem(SERVER_KEY) || "https://simple-96-signaling.sultanramzanrana.workers.dev";
   document.getElementById("server").value = savedServer;

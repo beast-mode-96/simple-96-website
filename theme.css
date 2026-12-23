@@ -33,3 +33,14 @@ button.secondary{background:#26355a;color:#f4f6fb}
   .three{grid-template-columns:1fr}
   .row button{flex:1 1 100%}
 }
+
+button.danger{background:#b91c1c;color:#fff}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #fbbf24;outline-offset:2px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#64748b;margin-right:8px;vertical-align:middle}
+.dot.on{background:#22c55e}
+.advanced{margin-top:12px}
+.advanced summary{cursor:pointer;font-weight:700;padding:10px 0;min-height:48px}
+.phrase{word-break:break-word}
+.card{box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.navbar{position:sticky;top:0;z-index:10}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

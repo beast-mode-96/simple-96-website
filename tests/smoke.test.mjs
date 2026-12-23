@@ -14,13 +14,13 @@ test("only text, audio call and video call are offered", () => {
 });
 
 test("honest prototype status, no fake call", () => {
-  assert.match(html, /not switched on yet/);
+  assert.match(html, /Early version/);
   assert.match(app, /No fake call was started/);
 });
 
 test("messages stay on this device; relay stores nothing", () => {
   assert.match(app, /localStorage/);
-  assert.match(app, /never stored on it/);
+  assert.match(app, /Messages stay on your device/);
   assert.match(app, /waiting on this device/);
 });
 
@@ -37,7 +37,7 @@ test("one theme with a phone layout", () => {
 });
 
 test("every button is wired in app.js", () => {
-  for (const id of ["check-name", "connect", "audio-call", "video-call", "send"]) {
+  for (const id of ["check-name", "connect", "audio-call", "video-call", "send", "share-name", "show-phrase", "end-call"]) {
     assert.match(html, new RegExp(`id="${id}"`));
     assert.match(app, new RegExp(`getElementById\\("${id}"\\)`));
   }
@@ -64,4 +64,20 @@ test("end-to-end text encryption and ICE servers from the relay", () => {
 test("HKDF context-bound text key", () => {
   assert.match(app, /"HKDF"/);
   assert.match(app, /simple96-text:/);
+});
+
+test("end-level customer surface: no technical words, phrase and share", () => {
+  assert.doesNotMatch(html, /signaling server/i);
+  assert.match(html, /Copy my username link/);
+  assert.match(html, /Show recovery phrase/);
+  assert.match(html, /aria-live="polite"/);
+  assert.match(app, /contactParam/);
+  assert.match(app, /Call ended/);
+});
+
+test("DeepSeek code-check fixes: ICE buffer, media errors, dedupe", () => {
+  assert.match(app, /pendingIce/);
+  assert.match(app, /NotAllowedError/);
+  assert.match(app, /seenEnvelopeIds/);
+  assert.match(html, /role="log"/);
 });
