@@ -14,7 +14,7 @@ test("only text, audio call and video call are offered", () => {
 });
 
 test("honest prototype status, no fake call", () => {
-  assert.match(html, /no TURN relay/);
+  assert.match(html, /not switched on yet/);
   assert.match(app, /No fake call was started/);
 });
 
@@ -51,4 +51,12 @@ test("device signature: keypair on device, register/send/events signed", () => {
   assert.match(app, /eventsPayload\(username, timestamp\)/);
   // The private key is never put in a server payload.
   assert.doesNotMatch(app, /postJson\([^)]*privateKey/);
+});
+
+test("end-to-end text encryption and ICE servers from the relay", () => {
+  assert.match(app, /AES-GCM/);
+  assert.match(app, /encryptText\(publicKey, body\)/);
+  assert.match(app, /decryptText\(publicKey, envelope\.body\)/);
+  assert.match(app, /\/ice/);
+  assert.match(app, /iceServers: iceServers/);
 });

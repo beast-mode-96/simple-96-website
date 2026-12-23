@@ -126,6 +126,70 @@
     return JSON.stringify(["simple96", "events", username, timestamp]);
   }
 
+  // End-to-end text encryption: ECDH between the two device keys,
+  // AES-256-GCM per message. The relay sees only ciphertext.
+  function ecdhPrivateKey() {
+    var saved = JSON.parse(localStorage.getItem(KEYPAIR_KEY) || "null");
+    var jwk = saved.privateKey;
+    return crypto.subtle.importKey("jwk",
+      { kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y, d: jwk.d },
+      { name: "ECDH", namedCurve: "P-256" }, false, ["deriveKey"]);
+  }
+
+  function deriveAesKey(publicJwk) {
+    return Promise.all([
+      ecdhPrivateKey(),
+      crypto.subtle.importKey("jwk",
+        { kty: "EC", crv: "P-256", x: publicJwk.x, y: publicJwk.y },
+        { name: "ECDH", namedCurve: "P-256" }, false, []),
+    ]).then(function (keys) {
+      return crypto.subtle.deriveKey(
+        { name: "ECDH", public: keys[1] }, keys[0],
+        { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+    });
+  }
+
+  function encryptText(recipientPublicJwk, plaintext) {
+    return deriveAesKey(recipientPublicJwk).then(function (key) {
+      var iv = crypto.getRandomValues(new Uint8Array(12));
+      return crypto.subtle.encrypt(
+        { name: "AES-GCM", iv: iv }, key,
+        new TextEncoder().encode(plaintext),
+      ).then(function (data) {
+        return { e2e: 1, iv: bytesToBase64Url(iv.buffer), data: bytesToBase64Url(data) };
+      });
+    });
+  }
+
+  function base64UrlToBytes(value) {
+    var text = String(value).replace(/-/g, "+").replace(/_/g, "/");
+    var padded = text + "=".repeat((4 - (text.length % 4)) % 4);
+    var binary = atob(padded);
+    var bytes = new Uint8Array(binary.length);
+    for (var i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+    return bytes;
+  }
+
+  function decryptText(senderPublicJwk, body) {
+    return deriveAesKey(senderPublicJwk).then(function (key) {
+      return crypto.subtle.decrypt(
+        { name: "AES-GCM", iv: base64UrlToBytes(body.iv) }, key,
+        base64UrlToBytes(body.data));
+    }).then(function (plain) { return new TextDecoder().decode(plain); });
+  }
+
+  var publicKeyCache = {};
+  function lookupPublicKey(username) {
+    if (publicKeyCache[username]) return Promise.resolve(publicKeyCache[username]);
+    return fetch(serverUrl + "/lookup?username=" + encodeURIComponent(username))
+      .then(function (response) { return response.json(); })
+      .then(function (json) {
+        publicKeyCache[username] = json.publicKey || null;
+        return publicKeyCache[username];
+      })
+      .catch(function () { return null; });
+  }
+
   function loadMessages() {
     try { return JSON.parse(localStorage.getItem(MSG_KEY) || "[]"); }
     catch (error) { return []; }
@@ -184,9 +248,21 @@
     });
   }
 
+  var iceServers = [{ urls: "stun:stun.l.google.com:19302" }];
+  function refreshIceServers() {
+    if (!serverUrl) return Promise.resolve(iceServers);
+    return fetch(serverUrl + "/ice")
+      .then(function (response) { return response.json(); })
+      .then(function (json) {
+        if (json.iceServers && json.iceServers.length) iceServers = json.iceServers;
+        return iceServers;
+      })
+      .catch(function () { return iceServers; });
+  }
+
   function ensurePeer(contact, kind) {
     if (peer) return peer;
-    peer = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+    peer = new RTCPeerConnection({ iceServers: iceServers });
     peer.onicecandidate = function (event) {
       if (event.candidate && serverUrl) {
         sendEnvelope({
@@ -232,7 +308,8 @@
       return;
     }
     setStatus("call-status", "Calling @" + contact + " (" + kind + ")...");
-    startMedia(kind)
+    refreshIceServers()
+      .then(function () { return startMedia(kind); })
       .then(function (stream) {
         var pc = ensurePeer(contact, kind);
         stream.getTracks().forEach(function (track) { pc.addTrack(track, stream); });
@@ -323,7 +400,18 @@
         if (envelope.type === "connected") {
           setStatus("server-status", "Connected as @" + username + ". Text and calls pass through the relay and are never stored on it.");
         } else if (envelope.type === "text") {
-          saveMessage({ from: envelope.from, body: envelope.body, incoming: true });
+          if (envelope.body && envelope.body.e2e === 1) {
+            lookupPublicKey(envelope.from).then(function (publicKey) {
+              if (!publicKey) throw new Error("no key");
+              return decryptText(publicKey, envelope.body);
+            }).then(function (plain) {
+              saveMessage({ from: envelope.from, body: plain, incoming: true });
+            }).catch(function () {
+              saveMessage({ from: envelope.from, body: "(encrypted message could not be opened on this device)", incoming: true });
+            });
+          } else {
+            saveMessage({ from: envelope.from, body: envelope.body, incoming: true });
+          }
         } else if (envelope.type === "audio-call" || envelope.type === "video-call") {
           handleCallSignal(envelope);
         }
@@ -364,7 +452,12 @@
       setStatus("call-status", "Saved on this device only. Connect a signaling server to send it.");
       return;
     }
-    sendEnvelope({ id: newId(), type: "text", from: myUsername(), to: contact, body: body })
+    lookupPublicKey(contact).then(function (publicKey) {
+      if (!publicKey) return body;
+      return encryptText(publicKey, body);
+    }).then(function (wireBody) {
+      return sendEnvelope({ id: newId(), type: "text", from: myUsername(), to: contact, body: wireBody });
+    })
       .then(function (result) {
         if (result.json.ok) {
           saveMessage({ to: contact, body: body, delivered: true });
