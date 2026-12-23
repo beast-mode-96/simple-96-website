@@ -55,8 +55,13 @@ test("device signature: keypair on device, register/send/events signed", () => {
 
 test("end-to-end text encryption and ICE servers from the relay", () => {
   assert.match(app, /AES-GCM/);
-  assert.match(app, /encryptText\(publicKey, body\)/);
-  assert.match(app, /decryptText\(publicKey, envelope\.body\)/);
+  assert.match(app, /encryptText\(publicKey, body, contact\)/);
+  assert.match(app, /decryptText\(publicKey, envelope\.body, envelope\.from\)/);
   assert.match(app, /\/ice/);
   assert.match(app, /iceServers: iceServers/);
+});
+
+test("HKDF context-bound text key", () => {
+  assert.match(app, /"HKDF"/);
+  assert.match(app, /simple96-text:/);
 });

@@ -133,24 +133,39 @@
     var jwk = saved.privateKey;
     return crypto.subtle.importKey("jwk",
       { kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y, d: jwk.d },
-      { name: "ECDH", namedCurve: "P-256" }, false, ["deriveKey"]);
+      { name: "ECDH", namedCurve: "P-256" }, false, ["deriveKey", "deriveBits"]);
   }
 
-  function deriveAesKey(publicJwk) {
+  function textContext(otherUsername) {
+    var pair = [myUsername(), normalize(otherUsername)].sort();
+    return "simple96-text:" + pair[0] + ":" + pair[1];
+  }
+
+  function deriveAesKey(publicJwk, otherUsername) {
     return Promise.all([
       ecdhPrivateKey(),
       crypto.subtle.importKey("jwk",
         { kty: "EC", crv: "P-256", x: publicJwk.x, y: publicJwk.y },
         { name: "ECDH", namedCurve: "P-256" }, false, []),
     ]).then(function (keys) {
+      return crypto.subtle.deriveBits(
+        { name: "ECDH", public: keys[1] }, keys[0], 256);
+    }).then(function (secret) {
+      return crypto.subtle.importKey("raw", secret, "HKDF", false, ["deriveKey"]);
+    }).then(function (hkdfKey) {
       return crypto.subtle.deriveKey(
-        { name: "ECDH", public: keys[1] }, keys[0],
+        {
+          name: "HKDF", hash: "SHA-256",
+          salt: new TextEncoder().encode("simple96-text-v1"),
+          info: new TextEncoder().encode(textContext(otherUsername)),
+        },
+        hkdfKey,
         { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
     });
   }
 
-  function encryptText(recipientPublicJwk, plaintext) {
-    return deriveAesKey(recipientPublicJwk).then(function (key) {
+  function encryptText(recipientPublicJwk, plaintext, otherUsername) {
+    return deriveAesKey(recipientPublicJwk, otherUsername).then(function (key) {
       var iv = crypto.getRandomValues(new Uint8Array(12));
       return crypto.subtle.encrypt(
         { name: "AES-GCM", iv: iv }, key,
@@ -170,8 +185,8 @@
     return bytes;
   }
 
-  function decryptText(senderPublicJwk, body) {
-    return deriveAesKey(senderPublicJwk).then(function (key) {
+  function decryptText(senderPublicJwk, body, otherUsername) {
+    return deriveAesKey(senderPublicJwk, otherUsername).then(function (key) {
       return crypto.subtle.decrypt(
         { name: "AES-GCM", iv: base64UrlToBytes(body.iv) }, key,
         base64UrlToBytes(body.data));
@@ -403,7 +418,7 @@
           if (envelope.body && envelope.body.e2e === 1) {
             lookupPublicKey(envelope.from).then(function (publicKey) {
               if (!publicKey) throw new Error("no key");
-              return decryptText(publicKey, envelope.body);
+              return decryptText(publicKey, envelope.body, envelope.from);
             }).then(function (plain) {
               saveMessage({ from: envelope.from, body: plain, incoming: true });
             }).catch(function () {
@@ -454,7 +469,7 @@
     }
     lookupPublicKey(contact).then(function (publicKey) {
       if (!publicKey) return body;
-      return encryptText(publicKey, body);
+      return encryptText(publicKey, body, contact);
     }).then(function (wireBody) {
       return sendEnvelope({ id: newId(), type: "text", from: myUsername(), to: contact, body: wireBody });
     })
