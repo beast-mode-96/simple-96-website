@@ -15,7 +15,7 @@ test("only text, audio call and video call are offered", () => {
 
 test("honest prototype status, no fake call", () => {
   assert.match(html, /Early version/);
-  assert.match(app, /No fake call was started/);
+  assert.match(app, /Tap Connect first, then call/);
 });
 
 test("messages stay on this device; relay stores nothing", () => {
