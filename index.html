@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' https: wss:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simple 96 — Text, Audio Call, Video Call</title>
 <meta name="description" content="Simple 96: text messages, audio calls and video calls only. No status, no story, no channel. Messages stay on your device, never on a server.">
@@ -11,6 +13,7 @@
 <header class="navbar">
   <div class="brand">Simple <span>96</span></div>
   <div class="nav-note">Text · Audio call · Video call<br>Nothing else.</div>
+  <nav class="row" aria-label="Pages"><a href="how-it-works.html">How it works</a><a href="privacy.html">Privacy</a></nav>
 </header>
 <main class="wrap">
   <section class="card">
@@ -81,7 +84,7 @@
     <p class="muted">Early version. Text messages are encrypted end to end between devices and stay on your device. Calls connect directly where the network allows. Fingerprint (96) login is coming with the Android app.</p>
   </section>
 </main>
-<footer class="footer">Simple 96 · Text, audio call, video call · Messages stay on your device</footer>
+<footer class="footer">Simple 96 · Text, audio call, video call · Messages stay on your device · <a href="how-it-works.html">How it works</a> · <a href="privacy.html">Privacy</a></footer>
 <script src="app.js"></script>
 </body>
 </html>
