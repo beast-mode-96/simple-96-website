@@ -21,7 +21,7 @@
       <div>Audio call</div>
       <div>Video call</div>
     </div>
-    <p class="muted">The server only connects the two devices and keeps a small username directory. Messages are never stored on a server — they stay on each user's own device. A message to an offline phone waits on the sender's phone.</p>
+    <p class="muted">The server only connects the devices and keeps a small username directory. Messages are never stored on a server — they stay on each user's own device. A message to an offline phone waits on the sender's phone. Group calls connect each device directly to the others.</p>
   </section>
 
   <section class="card">
@@ -59,8 +59,14 @@
       <button id="video-call" class="secondary" type="button">Video call</button>
       <button id="end-call" class="danger" type="button">End call</button>
     </div>
+    <label for="group-members">Group call usernames</label>
+    <input id="group-members" autocomplete="off" placeholder="e.g. friend96, cousin96">
+    <div class="row">
+      <button id="group-audio-call" class="secondary" type="button">Group audio call</button>
+      <button id="group-video-call" class="secondary" type="button">Group video call</button>
+    </div>
     <div class="status" id="call-status" role="status" aria-live="polite">Connect first, then call by username.</div>
-    <video id="remote-video" class="call-video" autoplay playsinline></video>
+    <div id="call-grid" class="call-grid"></div>
     <video id="local-video" class="call-video" autoplay playsinline muted></video>
     <label for="message">Text message</label>
     <input id="message" autocomplete="off" placeholder="Write a text message">

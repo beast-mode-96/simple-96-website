@@ -23,6 +23,10 @@ button.secondary{background:#26355a;color:#f4f6fb}
 .bubble.incoming{align-self:flex-start;background:#26355a;color:#f4f6fb}
 .call-video{width:100%;border-radius:14px;background:#000;margin-top:10px;display:none}
 .call-video.live{display:block}
+.call-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
+.call-tile{margin:0;background:#000;border-radius:14px;overflow:hidden}
+.call-tile video{width:100%;display:block;aspect-ratio:4/3;object-fit:cover;background:#000}
+.call-tile figcaption{padding:8px 10px;font-weight:700;font-size:14px;background:#101a2e}
 .bubble small{display:block;opacity:.75;font-size:12px;margin-top:4px}
 .three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}
 .three div{background:#0b1220;border:1px solid #33477a;border-radius:14px;padding:14px 6px;font-weight:700}

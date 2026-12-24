@@ -14,7 +14,7 @@
 
   var serverUrl = "";
   var socket = null;
-  var peer = null;
+  var peers = {}; // username -> RTCPeerConnection, one per call member
   var localStream = null;
 
   function normalize(raw) { return String(raw || "").trim().toLowerCase(); }
@@ -280,48 +280,85 @@
       .catch(function () { return iceServers; });
   }
 
-  var pendingIce = [];
-  function addIce(candidate) {
-    if (!peer || !peer.remoteDescription) {
-      pendingIce.push(candidate);
+  var pendingIce = {}; // username -> candidates waiting for that peer
+  function addIce(contact, candidate) {
+    var pc = peers[contact];
+    if (!pc || !pc.remoteDescription) {
+      if (!pendingIce[contact]) pendingIce[contact] = [];
+      pendingIce[contact].push(candidate);
       return;
     }
-    peer.addIceCandidate(candidate).catch(function () {});
+    pc.addIceCandidate(candidate).catch(function () {});
   }
-  function flushIce() {
-    var queued = pendingIce;
-    pendingIce = [];
+  function flushIce(contact) {
+    var pc = peers[contact];
+    var queued = pendingIce[contact] || [];
+    pendingIce[contact] = [];
+    if (!pc) return;
     queued.forEach(function (candidate) {
-      peer.addIceCandidate(candidate).catch(function () {});
+      pc.addIceCandidate(candidate).catch(function () {});
     });
   }
 
+  // One labelled tile per person in the call grid.
+  function tileVideo(contact) {
+    var grid = document.getElementById("call-grid");
+    var tile = document.getElementById("tile-" + contact);
+    if (!tile) {
+      tile = document.createElement("figure");
+      tile.className = "call-tile";
+      tile.id = "tile-" + contact;
+      var video = document.createElement("video");
+      video.autoplay = true;
+      video.playsInline = true;
+      var label = document.createElement("figcaption");
+      label.textContent = "@" + contact;
+      tile.appendChild(video);
+      tile.appendChild(label);
+      grid.appendChild(tile);
+    }
+    return tile.querySelector("video");
+  }
+
   function ensurePeer(contact, kind) {
-    if (peer) return peer;
-    peer = new RTCPeerConnection({ iceServers: iceServers });
-    peer.onicecandidate = function (event) {
+    if (peers[contact]) return peers[contact];
+    var pc = new RTCPeerConnection({ iceServers: iceServers });
+    peers[contact] = pc;
+    pc.onicecandidate = function (event) {
       if (event.candidate && serverUrl) {
         sendEnvelope({
           id: newId(), type: kind + "-call", from: myUsername(), to: contact,
-          signal: { kind: "ice", candidate: event.candidate.toJSON() },
+          signal: { kind: "ice", callKind: kind, candidate: event.candidate.toJSON() },
         });
       }
     };
-    peer.ontrack = function (event) {
-      var remote = document.getElementById("remote-video");
-      remote.srcObject = event.streams[0];
-      remote.classList.add("live");
-      setStatus("call-status", "Call connected with @" + contact + ".");
+    pc.ontrack = function (event) {
+      tileVideo(contact).srcObject = event.streams[0];
+      setStatus("call-status", "Connected with @" + contact + ".");
     };
-    peer.onconnectionstatechange = function () {
-      if (peer && (peer.connectionState === "failed" || peer.connectionState === "disconnected")) {
-        setStatus("call-status", "Call could not connect directly on this network. Try again on another connection.");
+    pc.onconnectionstatechange = function () {
+      if (pc.connectionState === "failed" || pc.connectionState === "disconnected") {
+        setStatus("call-status", "Connection with @" + contact +
+          " could not connect directly on this network.");
       }
     };
-    return peer;
+    return pc;
+  }
+
+  function attachLocalTracks(pc, stream) {
+    stream.getTracks().forEach(function (track) {
+      var already = pc.getSenders().some(function (sender) {
+        return sender.track === track;
+      });
+      if (!already) pc.addTrack(track, stream);
+    });
   }
 
   function startMedia(kind) {
+    if (localStream && localStream.active &&
+        (kind !== "video" || localStream.getVideoTracks().length)) {
+      return Promise.resolve(localStream);
+    }
     return navigator.mediaDevices
       .getUserMedia({ audio: true, video: kind === "video" })
       .catch(function (error) {
@@ -345,32 +382,40 @@
       });
   }
 
+  function connected() {
+    return serverUrl && socket && socket.readyState === WebSocket.OPEN;
+  }
+
+  function offerTo(contact, kind, group) {
+    return startMedia(kind).then(function (stream) {
+      var pc = ensurePeer(contact, kind);
+      attachLocalTracks(pc, stream);
+      return pc.createOffer().then(function (offer) {
+        return pc.setLocalDescription(offer).then(function () {
+          var signal = { kind: "offer", callKind: kind, sdp: offer.sdp };
+          if (group) signal.members = group;
+          return sendEnvelope({
+            id: newId(), type: kind + "-call", from: myUsername(), to: contact,
+            signal: signal,
+          });
+        });
+      });
+    });
+  }
+
   function startCall(kind) {
     var contact = normalize(document.getElementById("contact").value);
     if (!validateUsername(contact).ok) {
       setStatus("call-status", "Enter a valid contact username first.");
       return;
     }
-    if (!serverUrl || !socket || socket.readyState !== WebSocket.OPEN) {
+    if (!connected()) {
       setStatus("call-status", "Tap Connect first, then call @" + contact + ".");
       return;
     }
     setStatus("call-status", "Calling @" + contact + "… waiting for them to answer.");
     refreshIceServers()
-      .then(function () { return startMedia(kind); })
-      .then(function (stream) {
-        var pc = ensurePeer(contact, kind);
-        stream.getTracks().forEach(function (track) { pc.addTrack(track, stream); });
-        return pc.createOffer();
-      })
-      .then(function (offer) {
-        return peer.setLocalDescription(offer).then(function () {
-          return sendEnvelope({
-            id: newId(), type: kind + "-call", from: myUsername(), to: contact,
-            signal: { kind: "offer", callKind: kind, sdp: offer.sdp },
-          });
-        });
-      })
+      .then(function () { return offerTo(contact, kind, null); })
       .then(function (result) {
         if (!result.json.ok) {
           setStatus("call-status", "@" + contact + " is offline. The call was not stored anywhere.");
@@ -381,35 +426,105 @@
       });
   }
 
+  function parseGroupMembers() {
+    var seen = {};
+    return document.getElementById("group-members").value
+      .split(/[\s,]+/)
+      .map(normalize)
+      .filter(function (name) {
+        if (!name || seen[name] || name === myUsername()) return false;
+        seen[name] = true;
+        return validateUsername(name).ok;
+      })
+      .slice(0, 7);
+  }
+
+  function startGroupCall(kind) {
+    var members = parseGroupMembers();
+    if (members.length < 2) {
+      setStatus("call-status",
+        "Add at least two usernames for a group call, separated by commas.");
+      return;
+    }
+    if (!connected()) {
+      setStatus("call-status", "Tap Connect first, then start the group call.");
+      return;
+    }
+    var group = [myUsername()].concat(members);
+    setStatus("call-status", "Group " + kind + " call with " +
+      members.map(function (m) { return "@" + m; }).join(", ") + "…");
+    refreshIceServers()
+      .then(function () {
+        return Promise.all(members.map(function (member) {
+          return offerTo(member, kind, group).catch(function () { return null; });
+        }));
+      })
+      .then(function (results) {
+        var offline = members.filter(function (member, i) {
+          return !results[i] || !results[i].json.ok;
+        });
+        if (offline.length) {
+          setStatus("call-status", "Group call started. Offline: " +
+            offline.map(function (m) { return "@" + m; }).join(", ") + ".");
+        }
+      })
+      .catch(function (error) {
+        setStatus("call-status", "Group call failed to start: " + error.message);
+      });
+  }
+
   function handleCallSignal(envelope) {
     var signal = envelope.signal || {};
     var kind = signal.callKind || (envelope.type === "video-call" ? "video" : "audio");
     if (signal.kind === "offer") {
-      setStatus("call-status", "Incoming " + kind + " call from @" + envelope.from + ". Answering...");
+      var existing = peers[envelope.from];
+      if (existing && existing.signalingState !== "stable") return;
+      var group = Array.isArray(signal.members)
+        ? signal.members.map(normalize).filter(function (name) {
+            return validateUsername(name).ok;
+          })
+        : null;
+      setStatus("call-status", group
+        ? "Group " + kind + " call from @" + envelope.from + " (" +
+          group.length + " people). Joining…"
+        : "Incoming " + kind + " call from @" + envelope.from + ". Answering…");
       startMedia(kind)
         .then(function (stream) {
           var pc = ensurePeer(envelope.from, kind);
-          stream.getTracks().forEach(function (track) { pc.addTrack(track, stream); });
+          attachLocalTracks(pc, stream);
           return pc.setRemoteDescription({ type: "offer", sdp: signal.sdp })
-            .then(flushIce);
-        })
-        .then(function () { return peer.createAnswer(); })
-        .then(function (answer) {
-          return peer.setLocalDescription(answer).then(function () {
-            return sendEnvelope({
-              id: newId(), type: envelope.type, from: myUsername(), to: envelope.from,
-              signal: { kind: "answer", callKind: kind, sdp: answer.sdp },
+            .then(function () { flushIce(envelope.from); })
+            .then(function () { return pc.createAnswer(); })
+            .then(function (answer) {
+              return pc.setLocalDescription(answer).then(function () {
+                return sendEnvelope({
+                  id: newId(), type: envelope.type, from: myUsername(), to: envelope.from,
+                  signal: { kind: "answer", callKind: kind, sdp: answer.sdp },
+                });
+              });
             });
+        })
+        .then(function () {
+          if (!group) return;
+          // Connect directly to every other member. Only the
+          // smaller username offers, so a pair never offers twice.
+          group.filter(function (member) {
+            return member !== myUsername() && member !== envelope.from &&
+              member > myUsername() && !peers[member];
+          }).forEach(function (member) {
+            offerTo(member, kind, group).catch(function () {});
           });
         })
         .catch(function (error) {
           setStatus("call-status", "Could not answer the call: " + error.message);
         });
-    } else if (signal.kind === "answer" && peer) {
-      peer.setRemoteDescription({ type: "answer", sdp: signal.sdp })
-        .then(flushIce).catch(function () {});
+    } else if (signal.kind === "answer" && peers[envelope.from]) {
+      peers[envelope.from]
+        .setRemoteDescription({ type: "answer", sdp: signal.sdp })
+        .then(function () { flushIce(envelope.from); })
+        .catch(function () {});
     } else if (signal.kind === "ice" && signal.candidate) {
-      addIce(signal.candidate);
+      addIce(envelope.from, signal.candidate);
     }
   }
 
@@ -523,16 +638,17 @@
   });
 
   document.getElementById("end-call").addEventListener("click", function () {
-    if (peer) { peer.close(); peer = null; }
+    Object.keys(peers).forEach(function (name) { peers[name].close(); });
+    peers = {};
+    pendingIce = {};
+    document.getElementById("call-grid").innerHTML = "";
     if (localStream) {
       localStream.getTracks().forEach(function (track) { track.stop(); });
       localStream = null;
     }
-    ["remote-video", "local-video"].forEach(function (id) {
-      var video = document.getElementById(id);
-      video.srcObject = null;
-      video.classList.remove("live");
-    });
+    var local = document.getElementById("local-video");
+    local.srcObject = null;
+    local.classList.remove("live");
     setStatus("call-status", "Call ended.");
   });
 
@@ -542,6 +658,8 @@
 
   document.getElementById("audio-call").addEventListener("click", function () { startCall("audio"); });
   document.getElementById("video-call").addEventListener("click", function () { startCall("video"); });
+  document.getElementById("group-audio-call").addEventListener("click", function () { startGroupCall("audio"); });
+  document.getElementById("group-video-call").addEventListener("click", function () { startGroupCall("video"); });
 
   document.getElementById("send").addEventListener("click", function () {
     var contact = normalize(document.getElementById("contact").value);

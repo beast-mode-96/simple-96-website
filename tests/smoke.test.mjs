@@ -37,7 +37,7 @@ test("one theme with a phone layout", () => {
 });
 
 test("every button is wired in app.js", () => {
-  for (const id of ["check-name", "connect", "audio-call", "video-call", "send", "share-name", "show-phrase", "end-call"]) {
+  for (const id of ["check-name", "connect", "audio-call", "video-call", "send", "share-name", "show-phrase", "end-call", "group-audio-call", "group-video-call"]) {
     assert.match(html, new RegExp(`id="${id}"`));
     assert.match(app, new RegExp(`getElementById\\("${id}"\\)`));
   }
@@ -80,4 +80,20 @@ test("DeepSeek code-check fixes: ICE buffer, media errors, dedupe", () => {
   assert.match(app, /NotAllowedError/);
   assert.match(app, /seenEnvelopeIds/);
   assert.match(html, /role="log"/);
+});
+
+test("group audio/video call: mesh peers, member list, video grid", () => {
+  assert.match(html, /id="group-members"/);
+  assert.match(html, /Group audio call/);
+  assert.match(html, /Group video call/);
+  assert.match(html, /id="call-grid"/);
+  assert.doesNotMatch(html, /remote-video/);
+  assert.match(app, /var peers = \{\}/);
+  assert.match(app, /startGroupCall\("audio"\)/);
+  assert.match(app, /startGroupCall\("video"\)/);
+  assert.match(app, /signal\.members = group/);
+  assert.match(app, /member > myUsername\(\)/);
+  assert.match(app, /slice\(0, 7\)/);
+  assert.match(app, /call-tile/);
+  assert.match(theme, /\.call-grid/);
 });
