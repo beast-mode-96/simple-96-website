@@ -45,6 +45,9 @@ button.danger:hover{background:#912018}
 button:disabled{background:#e9e2d2;color:#4c5566;cursor:not-allowed;transform:none}
 button:focus-visible,.btn-link:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--gold-dark);outline-offset:2px}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.terms-row{display:flex;align-items:center;gap:10px;margin-top:14px;min-height:48px}
+.terms-row input[type="checkbox"]{width:24px;height:24px;min-height:24px;flex:none;margin:0;padding:0;accent-color:var(--navy);cursor:pointer}
+.terms-row label{display:inline;margin:0;font-weight:600;cursor:pointer}
 .row button,.row .btn-link{flex:1}
 .status{margin-top:12px;padding:12px;border-radius:12px;background:var(--panel-2);border:1px solid var(--line-2);min-height:48px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#8a94a6;flex:none}

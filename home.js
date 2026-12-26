@@ -622,7 +622,12 @@
   var signupConnectedGmail = "";
   function refreshSignupGate() {
     var verified = !!signupConnectedGmail;
-    document.getElementById("connect").disabled = !verified;
+    // Welcome to family needs BOTH: Gmail verified AND the
+    // Terms and Conditions checkbox ticked (Sultan 2026-12-26).
+    var terms = document.getElementById("terms-tick");
+    var termsTicked = !!(terms && terms.checked);
+    document.getElementById("connect").disabled =
+      !(verified && termsTicked);
     var tick = document.getElementById("gmail-tick");
     if (tick) {
       // No cross before connect: tick appears only when Gmail
@@ -652,6 +657,8 @@
         refreshSignupGate();
       });
     });
+  document.getElementById("terms-tick")
+    .addEventListener("change", refreshSignupGate);
   // Recovery Gmail ownership: only set by Google sign-in in
   // this session, never by typing or saved values.
   var recoverConnectedGmail = "";
@@ -696,6 +703,11 @@
         setStatus("signup-status",
           "Connect Gmail first. Your key is made only after " +
           "Gmail is verified.");
+        return;
+      }
+      if (!document.getElementById("terms-tick").checked) {
+        setStatus("signup-status",
+          "Tick the Terms and Conditions box first.");
         return;
       }
       localStorage.setItem(NAME_KEY, username);
