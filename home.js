@@ -744,10 +744,13 @@
             });
         })
         .then(function (response) {
-          if (response.status === 409) {
-            throw new Error("taken");
+          if (!response.ok) {
+            return response.json().catch(function () { return {}; })
+              .then(function (json) {
+                throw new Error(json && json.reason
+                  ? json.reason : "register failed");
+              });
           }
-          if (!response.ok) throw new Error("register failed");
           localStorage.setItem(SESSION_KEY, "1");
           resetFails();
           saveDiscoverSeparate(username, discoverToSave);
@@ -769,11 +772,10 @@
           button.disabled = false;
           button.textContent = "Welcome to family";
           setStatus("signup-status",
-            error && error.message === "taken"
-              ? "Username @" + username + " is already registered. If it is yours on this device, open Simple 96; if not, choose another name."
-              : error && /Gmail|Phone/.test(error.message)
-                ? error.message
-                : "Could not connect. Check your internet and try again.",
+            error && error.message &&
+              error.message !== "register failed"
+              ? error.message
+              : "Could not connect. Check your internet and try again.",
             "warning");
         });
     });
