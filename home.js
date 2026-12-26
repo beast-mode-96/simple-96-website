@@ -625,12 +625,13 @@
     document.getElementById("connect").disabled = !verified;
     var tick = document.getElementById("gmail-tick");
     if (tick) {
-      tick.textContent = verified ? "✓" : "✗";
+      // No cross before connect: tick appears only when Gmail
+      // is connected and verified (Sultan 2026-12-26).
+      tick.hidden = !verified;
+      tick.textContent = "✓";
       tick.classList.toggle("verified", verified);
-      tick.setAttribute("aria-label",
-        verified ? "Gmail verified" : "Gmail not verified");
-      tick.setAttribute("title",
-        verified ? "Gmail verified" : "Gmail not verified");
+      tick.setAttribute("aria-label", "Gmail verified");
+      tick.setAttribute("title", "Gmail verified");
     }
     var nameEl = document.getElementById("connected-gmail-name");
     if (nameEl) nameEl.textContent = verified ? signupConnectedGmail : "";
@@ -662,6 +663,7 @@
         recoverConnectedGmail = email;
         var tick = document.getElementById("recover-gmail-tick");
         if (tick) {
+          tick.hidden = false;
           tick.textContent = "✓";
           tick.classList.add("verified");
           tick.setAttribute("aria-label", "Gmail verified");
