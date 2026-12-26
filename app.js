@@ -1370,6 +1370,8 @@
   // device's storage; the server stores nothing.
   var CALLS_KEY = "simple96_calls";
   var UNREAD_KEY = "simple96_unread";
+  var FAVORITES_KEY = "simple96_favorites";
+  var chatFilter = "all";
   var VIEW_KEY = "simple96_view";
   var VIEWS = ["chats", "chat", "calls", "contacts", "settings"];
   var currentView = "chats";
@@ -1452,19 +1454,37 @@
         String(item.body || "").toLowerCase().indexOf(query) !== -1;
     });
     var counts = unreadCounts();
+    var favorites = loadJson(FAVORITES_KEY, []);
+    if (chatFilter === "unread") {
+      names = names.filter(function (name) { return counts[name] > 0; });
+    } else if (chatFilter === "favorites") {
+      names = names.filter(function (name) {
+        return favorites.indexOf(name) !== -1;
+      });
+    }
     var totalUnread = Object.values(counts).reduce(function (sum, n) {
       return sum + n;
     }, 0);
     var badge = document.getElementById("chats-badge");
     badge.hidden = totalUnread === 0;
     badge.textContent = String(totalUnread);
+    var filterCount = document.getElementById("unread-filter-count");
+    if (filterCount) {
+      filterCount.hidden = totalUnread === 0;
+      filterCount.textContent = String(totalUnread);
+    }
     box.replaceChildren();
     if (!names.length) {
       var empty = document.createElement("p");
       empty.className = "muted";
+      empty.className = "muted chat-empty";
       empty.textContent = query
         ? "No chats match your search."
-        : "No chats yet. Find a contact, then say hello.";
+        : chatFilter === "unread"
+          ? "No unread chats."
+          : chatFilter === "favorites"
+            ? "No favorites yet. Tap the star on a chat."
+            : "No chats yet. Find a contact, then say hello.";
       box.appendChild(empty);
       return;
     }
@@ -1482,6 +1502,22 @@
       var title = document.createElement("div");
       title.className = "chat-row-name";
       title.textContent = "@" + name;
+      var star = document.createElement("span");
+      star.className = "favorite-star" +
+        (favorites.indexOf(name) !== -1 ? " on" : "");
+      star.textContent = favorites.indexOf(name) !== -1 ? "★" : "☆";
+      star.setAttribute("role", "button");
+      star.setAttribute("aria-label",
+        (favorites.indexOf(name) !== -1 ? "Remove favorite " : "Favorite ") + name);
+      star.addEventListener("click", function (event) {
+        event.stopPropagation();
+        var list = loadJson(FAVORITES_KEY, []);
+        var at = list.indexOf(name);
+        if (at === -1) list.push(name); else list.splice(at, 1);
+        try { localStorage.setItem(FAVORITES_KEY, JSON.stringify(list)); }
+        catch (error) {}
+        renderChatList();
+      });
       var preview = document.createElement("div");
       preview.className = "chat-row-preview";
       preview.textContent = item.kind === "location"
@@ -1496,9 +1532,9 @@
         var count = document.createElement("span");
         count.className = "badge";
         count.textContent = String(counts[name]);
-        meta.append(document.createElement("br"), count);
+        meta.append(count);
       }
-      row.append(avatar, main, meta);
+      row.append(avatar, main, star, meta);
       row.addEventListener("click", function () { openChat(name); });
       box.appendChild(row);
     });
@@ -1575,6 +1611,16 @@
     if (location.hash) showView(restoreView());
   });
   document.getElementById("global-search").addEventListener("input", renderChatList);
+  document.querySelectorAll("[data-filter]").forEach(function (chip) {
+    chip.addEventListener("click", function () {
+      chatFilter = chip.getAttribute("data-filter");
+      document.querySelectorAll("[data-filter]").forEach(function (other) {
+        other.setAttribute("aria-pressed",
+          other === chip ? "true" : "false");
+      });
+      renderChatList();
+    });
+  });
   document.getElementById("contact").addEventListener("input", updateChatHeader);
   document.getElementById("back-to-chats").addEventListener("click", function () {
     showView("chats");

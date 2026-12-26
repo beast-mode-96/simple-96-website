@@ -33,7 +33,7 @@ test("signaling connect and WebRTC call wiring exist", () => {
 });
 
 test("one theme with a phone layout", () => {
-  assert.match(html, /href="theme\.css\?v=20261226bw"/);
+  assert.match(html, /href="theme\.css\?v=20261226bx"/);
   assert.doesNotMatch(html, /<style[\s>]|\sstyle\s*=/i);
   assert.match(theme, /@media \(max-width:480px\)/);
 });
@@ -317,7 +317,7 @@ test("contacts: phone/Gmail signup, find contacts, hash only", () => {
   assert.match(html, />Phone number<\/label>/);
   assert.doesNotMatch(html, /optional/i);
   assert.match(appHtml, /Find contacts/);
-  assert.match(appHtml, /id="global-search"[^>]*placeholder="Search chats, username, phone or Gmail"/);
+  assert.match(appHtml, /id="global-search"[^>]*placeholder="Search..."/);
   assert.match(app, /function runGlobalSearch/);
   assert.match(appHtml, /cannot read your phone's address book/);
   assert.match(appHtml, /Stop being found by email\/phone/);
@@ -367,7 +367,7 @@ test("live visual fixes: fixed bottom nav, header, composer, sign-in", () => {
   // Bottom nav fixed at bottom, equal widths, active state.
   assert.match(theme, /\.bottom-nav\{position:fixed;left:0;right:0;bottom:0/);
   assert.match(appHtml, /class="call-sign"/);
-  assert.match(appHtml, /class="bottom-nav"[\s\S]*>Chats[\s\S]*>Calls<\/[\s\S]*>Contacts<\/[\s\S]*>Settings<\//);
+  assert.match(appHtml, /class="bottom-nav"[\s\S]*>Chats<\/span>[\s\S]*>Calls<\/span>[\s\S]*>Contacts<\/span>[\s\S]*>Settings<\/span>/);
   assert.match(theme, /grid-template-columns:repeat\(4,1fr\)/);
   assert.match(theme, /\.bottom-nav button\[aria-current="page"\]/);
   assert.match(theme, /body:has\(\.bottom-nav\)\{padding-bottom:/);
@@ -399,12 +399,12 @@ test("live visual fixes: fixed bottom nav, header, composer, sign-in", () => {
 
 test("cache-busting: versioned assets, no-cache headers", () => {
   for (const page of ["index.html", "app.html", "dashboard.html", "privacy.html", "terms.html", "support.html"]) {
-    assert.match(read(page), /href="theme\.css\?v=20261226bw"/, page);
+    assert.match(read(page), /href="theme\.css\?v=20261226bx"/, page);
     assert.doesNotMatch(read(page), /href="theme\.css"/, page);
   }
-  assert.match(html, /src="home\.js\?v=20261226bw"/);
-  assert.match(appHtml, /src="app\.js\?v=20261226bw"/);
-  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261226bw"/);
+  assert.match(html, /src="home\.js\?v=20261226bx"/);
+  assert.match(appHtml, /src="app\.js\?v=20261226bx"/);
+  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261226bx"/);
   assert.match(read("_headers"), /Cache-Control: no-cache, must-revalidate/);
 });
 
@@ -413,7 +413,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   assert.match(html, /<h2>Log in<\/h2>/);
   assert.match(html, /<h2>Sign up<\/h2>/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
-  assert.match(html, /src="home\.js\?v=20261226bw"/);
+  assert.match(html, /src="home\.js\?v=20261226bx"/);
   // No app UI on home.
   assert.doesNotMatch(html, /bottom-nav|data-nav=|data-view=/);
   assert.doesNotMatch(html,
@@ -422,7 +422,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   // Full app structure on app.html, same wiring.
   assert.match(appHtml, /class="bottom-nav"/);
   assert.match(appHtml, /rel="canonical" href="https:\/\/simple\.msr4096\.com\/app\.html"/);
-  assert.match(appHtml, /src="app\.js\?v=20261226bw"/);
+  assert.match(appHtml, /src="app\.js\?v=20261226bx"/);
   assert.doesNotMatch(appHtml, /google-site-verification/);
   // Signup success goes to the app; existing username can continue.
   assert.match(homeJs, /location\.href = "app\.html"/);
@@ -538,7 +538,7 @@ test("beautiful community welcome home: login and signup only", () => {
   assert.doesNotMatch(theme, /\.welcome-page \.navbar\{[^}]*transparent/);
   // Wiring kept: verification tag, home.js, contact forward, returning user.
   assert.match(html, /google-site-verification/);
-  assert.match(html, /src="home\.js\?v=20261226bw"/);
+  assert.match(html, /src="home\.js\?v=20261226bx"/);
   assert.match(homeJs, /contactParam/);
   assert.match(homeJs, /app\.html\?contact=/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
@@ -584,7 +584,7 @@ test("gate: app and dashboard closed until log in / sign up", () => {
   // Gate runs in <head> on both inside pages, before body renders.
   for (const page of ["app.html", "dashboard.html"]) {
     const pageHtml = read(page);
-    assert.match(pageHtml, /<script src="gate\.js\?v=20261226bw"><\/script>/, page);
+    assert.match(pageHtml, /<script src="gate\.js\?v=20261226bx"><\/script>/, page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("</head>"), page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("<body"), page);
     assert.match(pageHtml, /name="robots" content="noindex, nofollow"/, page);
@@ -983,7 +983,7 @@ test("bottom nav stays on chosen view and refresh keeps it", () => {
 test("chats view shows only the chat list", () => {
   // Sultan 2026-12-26: in Chats only show chats.
   const chats = appHtml.match(/data-view="chats">[\s\S]*?<\/section>/)[0];
-  assert.match(chats, /<h2>Chats<\/h2>/);
+  assert.match(chats, /<h2 class="visually-hidden">Chats<\/h2>/);
   assert.match(chats, /id="chat-list"/);
   for (const gone of ["connect", "sign-out", "contact", "message",
       "chat-title", "server", "group-members"]) {
@@ -1005,4 +1005,28 @@ test("chats view shows only the chat list", () => {
   assert.match(appHtml, /id="back-to-chats"/);
   assert.match(app, /showView\("chat"\);/);
   assert.match(app, /getElementById\("back-to-chats"\)/);
+});
+
+test("app layout: header, search, filter chips, full-width rows, nav icons", () => {
+  // Sultan 2026-12-26: set the layout like the structure he showed,
+  // original navy/gold/cream, no copy, no Groups/status chips.
+  assert.match(appHtml, /<body class="app-page">/);
+  assert.match(appHtml, /class="brand"[\s\S]*Simple <span>96<\/span>[\s\S]*class="call-sign"[\s\S]*class="header-search"[\s\S]*id="global-search"/);
+  assert.match(theme, /\.header-search\{display:block;flex:1 1 100%;width:100%\}/);
+  const chats = appHtml.match(/data-view="chats">[\s\S]*?<\/section>/)[0];
+  assert.doesNotMatch(appHtml, /class="card view-section" data-view="chats"/);
+  assert.match(chats, /class="filter-chips"/);
+  for (const f of ["all", "unread", "favorites"]) {
+    assert.match(chats, new RegExp('data-filter="' + f + '"'), f);
+  }
+  assert.doesNotMatch(chats, /Groups|Status|Story|Channel/);
+  assert.match(theme, /\.chats-view \.chat-row\{[^}]*padding:12px 16px/);
+  assert.match(theme, /\.chats-view \.avatar\{width:54px;height:54px/);
+  assert.match(app, /chatFilter === "unread"/);
+  assert.match(app, /chatFilter === "favorites"/);
+  assert.match(app, /simple96_favorites/);
+  const nav = appHtml.match(/class="bottom-nav"[\s\S]*?<\/nav>/)[0];
+  assert.equal((nav.match(/class="nav-icon"/g) || []).length, 4);
+  assert.equal((nav.match(/class="nav-label"/g) || []).length, 4);
+  assert.match(theme, /\.bottom-nav button\{display:flex;flex-direction:column/);
 });
