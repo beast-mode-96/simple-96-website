@@ -1,18 +1,27 @@
 // One-theme rule: every page uses theme.css, no inline style, no style
-// blocks, exactly one navbar and one footer.
+// blocks, exactly one navbar and one footer, dashboard linked.
 import { readFileSync } from "node:fs";
 
-const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const pages = ["index.html", "dashboard.html", "how-it-works.html",
+  "privacy.html", "terms.html", "support.html"];
 const failures = [];
-if (!html.includes('href="theme.css"')) failures.push("theme.css is not linked");
-if (/<style[\s>]/i.test(html)) failures.push("style block found");
-if (/\sstyle\s*=/i.test(html)) failures.push("inline style found");
-if ((html.match(/class="navbar"/g) || []).length !== 1) failures.push("navbar count is not 1");
-if ((html.match(/class="footer"/g) || []).length !== 1) failures.push("footer count is not 1");
-if (!/name="viewport"/.test(html)) failures.push("viewport meta missing (phone layout)");
+for (const page of pages) {
+  const html = readFileSync(new URL("../" + page, import.meta.url), "utf8");
+  if (!html.includes('href="theme.css"')) failures.push(page + ": theme.css is not linked");
+  if (/<style[\s>]/i.test(html)) failures.push(page + ": style block found");
+  if (/\sstyle\s*=/i.test(html)) failures.push(page + ": inline style found");
+  if ((html.match(/class="navbar"/g) || []).length !== 1) failures.push(page + ": navbar count is not 1");
+  if ((html.match(/class="footer"/g) || []).length !== 1) failures.push(page + ": footer count is not 1");
+  if (!/name="viewport"/.test(html)) failures.push(page + ": viewport meta missing (phone layout)");
+  if (!html.includes('href="dashboard.html"')) failures.push(page + ": dashboard not linked");
+  if (!/rel="canonical" href="https:\/\/simple\.msr4096\.com\//.test(html)) {
+    failures.push(page + ": canonical missing");
+  }
+}
 
 if (failures.length) {
   console.error("Theme check failed:", failures.join("; "));
   process.exit(1);
 }
-console.log("Theme check passed: one theme, one navbar, one footer, no inline style.");
+console.log("Theme check passed: " + pages.length +
+  " pages, one theme, one navbar, one footer, no inline style.");

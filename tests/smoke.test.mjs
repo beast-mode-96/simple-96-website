@@ -136,3 +136,53 @@ test("96 API background protection, fail-soft", () => {
   assert.match(app, /protect96\(\);/);
   assert.match(app, /Fail-soft/);
 });
+
+const read = (name) => readFileSync(new URL("../" + name, import.meta.url), "utf8");
+
+test("dashboard: username, connection, protection, phrase, rotate, revoke", () => {
+  const dash = read("dashboard.html");
+  const dashJs = read("dashboard.js");
+  for (const id of ["dash-username", "dash-connection", "dash-protection",
+    "dash-show-phrase", "dash-rotate", "dash-revoke"]) {
+    assert.match(dash, new RegExp(`id="${id}"`));
+    assert.match(dashJs, new RegExp(`"${id}"`));
+  }
+  assert.match(dash, /Protected by 96/);
+  assert.match(dash, /Start a group call/);
+  assert.match(dashJs, /"simple96", "rotate"/);
+  assert.match(dashJs, /"simple96", "revoke"/);
+  assert.match(dashJs, /postJson\("\/rotate"/);
+  assert.match(dashJs, /postJson\("\/revoke"/);
+  assert.match(dashJs, /api96\/ignition/);
+  assert.doesNotMatch(dash, /signaling server/i);
+  assert.doesNotMatch(dashJs, /\.innerHTML|insertAdjacentHTML|document\.write/);
+});
+
+test("terms, support, robots and sitemap cover every page", () => {
+  assert.match(read("terms.html"), /<h1>Terms<\/h1>/);
+  assert.match(read("support.html"), /<h1>Support<\/h1>/);
+  assert.match(read("robots.txt"),
+    /Sitemap: https:\/\/simple\.msr4096\.com\/sitemap\.xml/);
+  const sitemap = read("sitemap.xml");
+  for (const page of ["", "dashboard.html", "how-it-works.html",
+    "privacy.html", "terms.html", "support.html"]) {
+    assert.ok(sitemap.includes(
+      `<loc>https://simple.msr4096.com/${page}</loc>`), page || "home");
+  }
+});
+
+test("every page: one navbar/footer, dashboard linked, canonical + OG", () => {
+  for (const page of ["index.html", "dashboard.html", "how-it-works.html",
+    "privacy.html", "terms.html", "support.html"]) {
+    const pageHtml = read(page);
+    assert.equal((pageHtml.match(/class="navbar"/g) || []).length, 1, page);
+    assert.equal((pageHtml.match(/class="footer"/g) || []).length, 1, page);
+    assert.match(pageHtml, /href="dashboard\.html"/, page);
+    assert.match(pageHtml, /href="terms\.html"/, page);
+    assert.match(pageHtml, /href="support\.html"/, page);
+    assert.match(pageHtml,
+      /rel="canonical" href="https:\/\/simple\.msr4096\.com\//, page);
+    assert.match(pageHtml, /property="og:title"/, page);
+    assert.doesNotMatch(pageHtml, /<style[\s>]|\sstyle\s*=/i, page);
+  }
+});
