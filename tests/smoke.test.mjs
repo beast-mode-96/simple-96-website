@@ -194,9 +194,11 @@ test("every page: one navbar/footer, dashboard linked, canonical + OG", () => {
     const pageHtml = read(page);
     assert.equal((pageHtml.match(/class="navbar"/g) || []).length, 1, page);
     assert.equal((pageHtml.match(/class="footer"/g) || []).length, 1, page);
-    assert.match(pageHtml, /href="dashboard\.html"/, page);
+    if (page !== "index.html") {
+      assert.match(pageHtml, /href="dashboard\.html"/, page);
+      assert.match(pageHtml, /href="support\.html"/, page);
+    }
     assert.match(pageHtml, /href="terms\.html"/, page);
-    assert.match(pageHtml, /href="support\.html"/, page);
     assert.match(pageHtml,
       /rel="canonical" href="https:\/\/simple\.msr4096\.com\//, page);
     assert.match(pageHtml, /property="og:title"/, page);
@@ -206,7 +208,7 @@ test("every page: one navbar/footer, dashboard linked, canonical + OG", () => {
 
 test("mandatory 96 signup and login flow", () => {
   const dashboard = readFileSync(new URL("../dashboard.html", import.meta.url), "utf8");
-  assert.match(appHtml, /Get started/);
+  assert.match(appHtml, /<h2>Settings<\/h2>/);
   assert.match(html, /href="https:\/\/msr4096\.com\/signin">Sign in with 96/);
   assert.match(html, /Choose a username/);
   assert.match(homeJs, /Tap Connect to reserve it/);
@@ -238,7 +240,7 @@ test("professional pass: wording, composer, button states, no tech words", () =>
     const pageHtml = read(page);
     assert.doesNotMatch(pageHtml,
       /signaling|websocket|webrtc|durable object|end to end|encrypted/i, page);
-    assert.match(pageHtml, /aria-current="page"/, page);
+    if (page !== "index.html") assert.match(pageHtml, /aria-current="page"/, page);
   }
   // Only text/audio/video/location: no status/story/channel/media controls.
   assert.doesNotMatch(appHtml, /id="(status|story|channel|attach|photo|file)"/i);
@@ -399,4 +401,18 @@ test("96 Live Chat phase: User unavailable, presence, device block", () => {
   assert.match(app, /if \(envelope\.from && isBlocked\(envelope\.from\)\) return;/);
   assert.match(app, /"Unblock @" \+ contact/);
   assert.doesNotMatch(app, /postJson\("\/block/);
+});
+
+test("home literally only log in and sign up; Settings heading", () => {
+  assert.doesNotMatch(html, /<nav|aria-label="Pages"/);
+  assert.doesNotMatch(html, /href="(dashboard|how-it-works|support)\.html"/);
+  assert.match(html, /<footer class="footer"><a href="privacy\.html">Privacy<\/a> · <a href="terms\.html">Terms<\/a><\/footer>/);
+  // Log in = Sign in with 96 button only, fields live under Sign up once.
+  assert.equal((html.match(/id="username"/g) || []).length, 1);
+  assert.equal((html.match(/id="signup-email"/g) || []).length, 1);
+  assert.equal((html.match(/id="connect"/g) || []).length, 1);
+  assert.ok(html.indexOf("Sign in with 96") < html.indexOf("<h2>Sign up</h2>"));
+  assert.ok(html.indexOf('id="username"') > html.indexOf("<h2>Sign up</h2>"));
+  assert.match(appHtml, /data-view="settings" hidden>\s*<h2>Settings<\/h2>/);
+  assert.doesNotMatch(appHtml, /<h2>Get started<\/h2>/);
 });
