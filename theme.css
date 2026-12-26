@@ -115,12 +115,12 @@ button:focus-visible,.btn-link:focus-visible,a:focus-visible,summary:focus-visib
 .welcome-page{background:var(--bg)}
 .welcome-page .navbar{position:static;justify-content:center;background:var(--bg);border-bottom:0;padding-top:18px}
 .welcome-page .navbar .brand{font-size:26px}
-.welcome-wrap{max-width:560px;padding-top:2px}
-.welcome-hero{position:relative;text-align:center;padding:8px 10px 4px;overflow:hidden}
-.welcome-hero h1{position:relative;z-index:2;font-size:34px;line-height:1.12;letter-spacing:-.5px;margin:24px 0 8px;color:var(--text)}
+.welcome-wrap{max-width:560px;padding-top:18px}
+.welcome-hero{position:relative;text-align:center;padding:22px 10px 4px;overflow:visible}
+.welcome-hero h1{position:relative;z-index:2;font-size:34px;line-height:1.25;letter-spacing:-.5px;margin:30px 0 8px;padding-top:.55em;color:var(--text)}
 .welcome-hero h1 span{color:var(--gold-dark)}
 .crown-nine{position:relative;display:inline-block}
-.crown-nine::before{content:"";position:absolute;left:50%;top:-.42em;width:.72em;height:.42em;transform:translateX(-50%) rotate(-8deg);background:linear-gradient(180deg,var(--gold-2),var(--gold));clip-path:polygon(0 100%,0 35%,22% 68%,50% 0,78% 68%,100% 35%,100% 100%);filter:drop-shadow(0 2px 2px rgba(138,90,0,.35))}
+.crown-nine::before{content:"";position:absolute;left:50%;top:-.62em;width:.95em;height:.58em;transform:translateX(-50%) rotate(-8deg);background:linear-gradient(180deg,var(--gold-2),var(--gold));clip-path:polygon(0 100%,0 35%,22% 68%,50% 0,78% 68%,100% 35%,100% 100%);filter:drop-shadow(0 2px 2px rgba(138,90,0,.35))}
 .welcome-line{display:flex;align-items:center;justify-content:center;gap:12px;font-family:Georgia,"Times New Roman",serif;font-style:italic;font-weight:800;font-size:23px;letter-spacing:.06em;color:var(--gold-dark);margin:2px auto 0;max-width:34ch;text-shadow:0 1px 0 rgba(242,181,68,.35)}
 .welcome-line::before,.welcome-line::after{content:"";flex:0 1 44px;height:2px;border-radius:999px;background:linear-gradient(90deg,transparent,var(--gold))}
 .welcome-line::after{background:linear-gradient(90deg,var(--gold),transparent)}
