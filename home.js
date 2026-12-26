@@ -623,7 +623,7 @@
   function refreshSignupGate() {
     var verified = !!signupConnectedGmail;
     // Welcome to family needs BOTH: Gmail verified AND the
-    // Terms and Conditions checkbox ticked (Sultan 2026-12-26).
+    // Terms | Conditions checkbox ticked (Sultan 2026-12-26).
     var terms = document.getElementById("terms-tick");
     var termsTicked = !!(terms && terms.checked);
     document.getElementById("connect").disabled =
@@ -707,7 +707,7 @@
       }
       if (!document.getElementById("terms-tick").checked) {
         setStatus("signup-status",
-          "Tick the Terms and Conditions box first.");
+          "Tick the Terms | Conditions box first.");
         return;
       }
       localStorage.setItem(NAME_KEY, username);
