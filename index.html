@@ -15,7 +15,7 @@
 <meta property="og:description" content="Simple 96: text messages, audio calls and video calls only. No status, no story, no channel. Messages stay on your device, never on a server.">
 <meta property="og:url" content="https://simple.msr4096.com/">
 <meta name="twitter:card" content="summary">
-<link rel="stylesheet" href="theme.css?v=20261226o">
+<link rel="stylesheet" href="theme.css?v=20261226p">
 </head>
 <body class="welcome-page">
 <header class="navbar">
@@ -46,16 +46,34 @@
       <li>Video call</li>
     </ul>
   </section>
+  <div class="welcome-toggle" role="tablist" aria-label="Log in or sign up">
+    <button id="show-login" type="button" role="tab" aria-selected="true">Log in</button>
+    <button id="show-signup" type="button" role="tab" aria-selected="false">Sign up</button>
+  </div>
   <div class="welcome-cards">
-    <section class="card welcome-card">
+    <section class="card welcome-card" id="login-card">
       <h2>Log in</h2>
       <div class="row">
-        <a class="btn-link signin-btn" href="https://security.msr4096.com/login?next=simple">Device / fingerprint</a>
+        <a class="btn-link signin-btn" id="login-btn" href="https://security.msr4096.com/login?next=simple">Device / fingerprint</a>
         <a class="btn-link secondary" id="open-app" href="app.html" hidden>Open Simple 96</a>
       </div>
       <p class="muted" id="welcome-back" role="status" aria-live="polite"></p>
+      <div class="recover-wrap">
+        <button id="recover-toggle" class="recover-plate" type="button" aria-expanded="false" aria-controls="recover-form">Recover account</button>
+        <section id="recover-form" hidden>
+          <label for="recover-username">Username</label>
+          <input id="recover-username" autocomplete="off" placeholder="e.g. sultan96">
+          <label for="recover-contact">Phone or Gmail</label>
+          <input id="recover-contact" autocomplete="off" placeholder="+92 300 1234567 or you@gmail.com">
+          <div class="row">
+            <button id="recover-account" class="secondary" type="button">Recover account</button>
+          </div>
+          <p class="muted small-line" id="recover-status" role="status" aria-live="polite"></p>
+          <p class="muted small-line">Custodian approval coming with 96.</p>
+        </section>
+      </div>
     </section>
-    <section class="card welcome-card">
+    <section class="card welcome-card" id="signup-card" hidden>
       <h2>Sign up</h2>
       <label for="signup-name">Name</label>
       <input id="signup-name" autocomplete="name" placeholder="Your name">
@@ -72,22 +90,8 @@
       <p class="muted small-line" id="signup-status" role="status" aria-live="polite"></p>
     </section>
   </div>
-  <div class="recover-wrap">
-    <button id="recover-toggle" class="recover-link" type="button" aria-expanded="false" aria-controls="recover-form">Recover account</button>
-    <section class="card welcome-card" id="recover-form" hidden>
-      <label for="recover-username">Username</label>
-      <input id="recover-username" autocomplete="off" placeholder="e.g. sultan96">
-      <label for="recover-contact">Phone or Gmail</label>
-      <input id="recover-contact" autocomplete="off" placeholder="+92 300 1234567 or you@gmail.com">
-      <div class="row">
-        <button id="recover-account" class="secondary" type="button">Recover account</button>
-      </div>
-      <p class="muted small-line" id="recover-status" role="status" aria-live="polite"></p>
-      <p class="muted small-line">Custodian approval coming with 96.</p>
-    </section>
-  </div>
 </main>
 <footer class="footer"><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></footer>
-<script src="home.js?v=20261226o"></script>
+<script src="home.js?v=20261226p"></script>
 </body>
 </html>

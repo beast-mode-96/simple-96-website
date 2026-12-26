@@ -33,7 +33,7 @@ test("signaling connect and WebRTC call wiring exist", () => {
 });
 
 test("one theme with a phone layout", () => {
-  assert.match(html, /href="theme\.css\?v=20261226o"/);
+  assert.match(html, /href="theme\.css\?v=20261226p"/);
   assert.doesNotMatch(html, /<style[\s>]|\sstyle\s*=/i);
   assert.match(theme, /@media \(max-width:480px\)/);
 });
@@ -338,12 +338,12 @@ test("live visual fixes: fixed bottom nav, header, composer, sign-in", () => {
 test("cache-busting: versioned assets, no-cache headers", () => {
   for (const page of ["index.html", "app.html", "dashboard.html", "how-it-works.html",
     "privacy.html", "terms.html", "support.html"]) {
-    assert.match(read(page), /href="theme\.css\?v=20261226o"/, page);
+    assert.match(read(page), /href="theme\.css\?v=20261226p"/, page);
     assert.doesNotMatch(read(page), /href="theme\.css"/, page);
   }
-  assert.match(html, /src="home\.js\?v=20261226o"/);
-  assert.match(appHtml, /src="app\.js\?v=20261226o"/);
-  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261226o"/);
+  assert.match(html, /src="home\.js\?v=20261226p"/);
+  assert.match(appHtml, /src="app\.js\?v=20261226p"/);
+  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261226p"/);
   assert.match(read("_headers"), /Cache-Control: no-cache, must-revalidate/);
 });
 
@@ -352,7 +352,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   assert.match(html, /<h2>Log in<\/h2>/);
   assert.match(html, /<h2>Sign up<\/h2>/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
-  assert.match(html, /src="home\.js\?v=20261226o"/);
+  assert.match(html, /src="home\.js\?v=20261226p"/);
   // No app UI on home.
   assert.doesNotMatch(html, /bottom-nav|data-nav=|data-view=/);
   assert.doesNotMatch(html,
@@ -361,7 +361,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   // Full app structure on app.html, same wiring.
   assert.match(appHtml, /class="bottom-nav"/);
   assert.match(appHtml, /rel="canonical" href="https:\/\/simple\.msr4096\.com\/app\.html"/);
-  assert.match(appHtml, /src="app\.js\?v=20261226o"/);
+  assert.match(appHtml, /src="app\.js\?v=20261226p"/);
   assert.doesNotMatch(appHtml, /google-site-verification/);
   // Signup success goes to the app; existing username can continue.
   assert.match(homeJs, /location\.href = "app\.html"/);
@@ -439,7 +439,7 @@ test("beautiful community welcome home: login and signup only", () => {
   // Original CSS shapes only: no external images, no emoji icons.
   assert.doesNotMatch(html, /<img[\s>]/);
   assert.doesNotMatch(html, /https?:\/\/[^"']+\.(png|jpg|jpeg|gif|svg|webp)/i);
-  assert.match(theme, /\.welcome-hero h1\{font-size:34px/);
+  assert.match(theme, /\.welcome-hero h1\{position:relative;z-index:2;font-size:34px/);
   assert.match(theme, /\.welcome-person\{[^}]*border-radius:50%/);
   assert.match(theme, /@keyframes welcome-float/);
   assert.match(theme, /prefers-reduced-motion:reduce\)\{[\s\S]*welcome-person/);
@@ -457,7 +457,7 @@ test("beautiful community welcome home: login and signup only", () => {
   assert.doesNotMatch(theme, /\.welcome-page \.navbar\{[^}]*transparent/);
   // Wiring kept: verification tag, home.js, contact forward, returning user.
   assert.match(html, /google-site-verification/);
-  assert.match(html, /src="home\.js\?v=20261226o"/);
+  assert.match(html, /src="home\.js\?v=20261226p"/);
   assert.match(homeJs, /contactParam/);
   assert.match(homeJs, /app\.html\?contact=/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
@@ -467,14 +467,17 @@ test("login items inside login, signup items inside signup", () => {
   const loginCard = html.slice(html.indexOf("<h2>Log in</h2>"),
     html.indexOf("<h2>Sign up</h2>"));
   const signupCard = html.slice(html.indexOf("<h2>Sign up</h2>"),
-    html.indexOf('id="recover-toggle"'));
+    html.indexOf("</main>"));
   // Log in card: only login items.
   assert.match(loginCard, /Device \/ fingerprint/);
   assert.match(loginCard, /id="open-app"[^>]*>Open Simple 96</);
   assert.match(loginCard, /id="welcome-back"/);
   assert.doesNotMatch(loginCard,
     /id="(username|signup-gmail|signup-phone|connect)"/);
-  assert.doesNotMatch(loginCard, /recover-account|Recover account/);
+  // Quiet recovery plate sits under the login button only.
+  assert.match(loginCard, /id="recover-toggle" class="recover-plate"/);
+  assert.ok(loginCard.indexOf('id="login-btn"') <
+    loginCard.indexOf('id="recover-toggle"'));
   assert.doesNotMatch(loginCard, /Choose a username|Recovery phrase/);
   // Sign up card: only signup items.
   for (const id of ["username", "signup-name",
@@ -491,7 +494,7 @@ test("gate: app and dashboard closed until log in / sign up", () => {
   // Gate runs in <head> on both inside pages, before body renders.
   for (const page of ["app.html", "dashboard.html"]) {
     const pageHtml = read(page);
-    assert.match(pageHtml, /<script src="gate\.js\?v=20261226o"><\/script>/, page);
+    assert.match(pageHtml, /<script src="gate\.js\?v=20261226p"><\/script>/, page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("</head>"), page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("<body"), page);
     assert.match(pageHtml, /name="robots" content="noindex, nofollow"/, page);
@@ -538,8 +541,18 @@ test("phone/Gmail required, separate entry, Gmail backup wording", () => {
 test("recover account: username + email/phone, no phrase, honest custodian line", () => {
   const loginCard = html.slice(html.indexOf("<h2>Log in</h2>"),
     html.indexOf("<h2>Sign up</h2>"));
-  assert.doesNotMatch(loginCard, /Recover account/);
-  assert.match(html, /id="recover-toggle"[^>]*>Recover account<\/button>/);
+  assert.match(loginCard, /id="recover-toggle" class="recover-plate"[^>]*>Recover account<\/button>/);
+  // Opens itself only after 3 failed tries; success resets.
+  assert.match(homeJs, /simple96_login_fails/);
+  assert.match(homeJs, /simple96_login_pending/);
+  assert.match(homeJs, /failCount\(\) >= 3/);
+  assert.match(homeJs, /recover-hot/);
+  assert.match(homeJs, /function noteFail\(\)/);
+  assert.match(homeJs, /function resetFails\(\)/);
+  assert.match(theme, /\.recover-plate\.recover-hot\{/);
+  // Hero blobs stay inside the art, heading fully clear.
+  assert.match(theme, /\.welcome-art\{[^}]*overflow:hidden/);
+  assert.match(theme, /\.welcome-hero h1\{position:relative;z-index:2/);
   assert.match(html, /id="recover-form" hidden>/);
   assert.match(homeJs, /recover-toggle/);
   assert.doesNotMatch(html, /Check username|No username checked yet|Not connected yet/);
@@ -586,7 +599,15 @@ test("log in card only Device / fingerprint button", () => {
   assert.match(loginCard,
     /href="https:\/\/security\.msr4096\.com\/login\?next=simple">Device \/ fingerprint</);
   assert.match(loginCard, /id="open-app" href="app\.html" hidden>Open Simple 96</);
-  assert.doesNotMatch(loginCard, /<input|<label|Recover|password/i);
+  assert.doesNotMatch(loginCard, /password/i);
+  assert.match(loginCard, /id="recover-form" hidden>/);
+  // Toggle: one card at a time, Log in default, Sign up on tap.
+  assert.match(html, /id="show-login"[^>]*aria-selected="true">Log in</);
+  assert.match(html, /id="show-signup"[^>]*aria-selected="false">Sign up</);
+  assert.match(html, /id="login-card">/);
+  assert.match(html, /id="signup-card" hidden>/);
+  assert.match(homeJs, /function showCard\(signup\)/);
+  assert.match(theme, /\.welcome-toggle\{display:grid;grid-template-columns:1fr 1fr/);
   // Hidden really hides (.btn-link display must not override it),
   // and JS reveals it only for a returning signed-up session.
   assert.match(theme, /\[hidden\]\{display:none!important\}/);

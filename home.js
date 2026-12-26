@@ -7,6 +7,8 @@
   var DEVICE_KEY = "simple96_device_id";
   var KEYPAIR_KEY = "simple96_device_keypair";
   var SESSION_KEY = "simple96_session";
+  var FAILS_KEY = "simple96_login_fails";
+  var PENDING_KEY = "simple96_login_pending";
   var DEFAULT_SERVER =
     "https://simple-96-signaling.sultanramzanrana.workers.dev";
 
@@ -174,7 +176,53 @@
       checkTimer = setTimeout(autoCheckUsername, 450);
     });
 
-  // Recover form stays hidden behind one small link until tapped.
+  // One card at a time: Log in by default, Sign up on tap.
+  function showCard(signup) {
+    document.getElementById("login-card").hidden = signup;
+    document.getElementById("signup-card").hidden = !signup;
+    document.getElementById("show-login")
+      .setAttribute("aria-selected", String(!signup));
+    document.getElementById("show-signup")
+      .setAttribute("aria-selected", String(signup));
+  }
+  document.getElementById("show-login")
+    .addEventListener("click", function () { showCard(false); });
+  document.getElementById("show-signup")
+    .addEventListener("click", function () { showCard(true); });
+
+  // Recovery stays a quiet plate under the login button. It
+  // opens by itself only after 3 failed tries on this device.
+  // Honest counting: the login button leaves for 96 sign-in, so
+  // a return here with no session counts as one failed try;
+  // a failed recover match counts too. Success resets to zero.
+  function failCount() {
+    return parseInt(localStorage.getItem(FAILS_KEY) || "0", 10) || 0;
+  }
+  function openRecover(focus) {
+    var form = document.getElementById("recover-form");
+    form.hidden = false;
+    document.getElementById("recover-toggle")
+      .setAttribute("aria-expanded", "true");
+    if (focus) document.getElementById("recover-username").focus();
+  }
+  function showRecoverState() {
+    var hot = failCount() >= 3;
+    document.getElementById("recover-toggle").classList
+      .toggle("recover-hot", hot);
+    if (hot) openRecover(false);
+  }
+  function noteFail() {
+    localStorage.setItem(FAILS_KEY, String(failCount() + 1));
+    showRecoverState();
+  }
+  function resetFails() {
+    localStorage.removeItem(FAILS_KEY);
+    localStorage.removeItem(PENDING_KEY);
+  }
+  document.getElementById("login-btn")
+    .addEventListener("click", function () {
+      localStorage.setItem(PENDING_KEY, "1");
+    });
   document.getElementById("recover-toggle")
     .addEventListener("click", function () {
       var form = document.getElementById("recover-form");
@@ -226,6 +274,7 @@
           }
           if (!response.ok) throw new Error("register failed");
           localStorage.setItem(SESSION_KEY, "1");
+          resetFails();
           saveDiscoverSeparate(username, discoverToSave);
           setStatus("signup-status",
             "Connected as @" + username + ". Opening Simple 96…");
@@ -296,12 +345,14 @@
                 { privateKey: jwks[0], publicKey: jwks[1] }));
               localStorage.setItem(NAME_KEY, check.username);
               localStorage.setItem(SESSION_KEY, "1");
+              resetFails();
               setStatus("recover-status",
                 "Recovered @" + check.username + ". Opening Simple 96…");
               location.href = "app.html";
             });
         });
       }).catch(function () {
+        noteFail();
         setStatus("recover-status",
           "Recovery did not match. Check and try again.");
       });
@@ -321,6 +372,15 @@
   if (savedName && validateUsername(savedName).ok) {
     document.getElementById("username").value = savedName;
     setStatus("signup-status", "");
+  }
+  // Back from 96 sign-in with no session: one failed try.
+  if (signedIn) {
+    resetFails();
+  } else if (localStorage.getItem(PENDING_KEY) === "1") {
+    localStorage.removeItem(PENDING_KEY);
+    noteFail();
+  } else {
+    showRecoverState();
   }
   // "Open Simple 96" is for a returning signed-up session only.
   // Everyone else sees only the Device / fingerprint button.
