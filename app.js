@@ -981,7 +981,7 @@
         } else if (envelope.type === "text") {
           if (envelope.body && envelope.body.e2e === 1) {
             lookupPublicKey(envelope.from).then(function (publicKey) {
-              if (!publicKey) throw new Error("no key");
+              if (!publicKey) throw new Error("protection unavailable");
               return decryptText(publicKey, envelope.body, envelope.from);
             }).then(function (plain) {
               saveMessage({ from: envelope.from, body: plain, incoming: true });
@@ -1000,7 +1000,7 @@
           };
           if (envelope.body && envelope.body.e2e === 1) {
             lookupPublicKey(envelope.from).then(function (publicKey) {
-              if (!publicKey) throw new Error("no key");
+              if (!publicKey) throw new Error("protection unavailable");
               return decryptText(publicKey, envelope.body, envelope.from);
             }).then(function (plain) {
               openLocation(JSON.parse(plain));

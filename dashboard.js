@@ -37,7 +37,7 @@
 
   function signWithSavedKey(payload) {
     var saved = savedKeypair();
-    if (!saved || !saved.privateKey) return Promise.reject(new Error("no key"));
+    if (!saved || !saved.privateKey) return Promise.reject(new Error("protection unavailable"));
     return crypto.subtle.importKey("jwk", saved.privateKey,
       { name: "ECDSA", namedCurve: "P-256" }, true, ["sign"])
       .then(function (key) {
@@ -154,7 +154,7 @@
       setStatus("dash-safety", "Choose and connect your username on the home page first.");
       return;
     }
-    setStatus("dash-safety", "Refreshing this device's key…");
+    setStatus("dash-safety", "Refreshing this device's protection…");
     var newDeviceId = "device-" + Math.random().toString(36).slice(2, 12);
     crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true,
       ["sign", "verify"])
@@ -177,13 +177,13 @@
               JSON.stringify({ privateKey: jwks[0], publicKey: jwks[1] }));
             localStorage.setItem(DEVICE_KEY, newDeviceId);
             localStorage.removeItem(API96_KEY);
-            setStatus("dash-safety", "Device key refreshed. This device is safe to keep using.");
+            setStatus("dash-safety", "Device protection refreshed. This device is safe to keep using.");
             protect96();
           });
         });
       })
       .catch(function () {
-        setStatus("dash-safety", "Could not refresh the key. Check your connection and try again.");
+        setStatus("dash-safety", "Could not refresh device protection. Try again.");
       });
   });
 

@@ -209,7 +209,7 @@
         .catch(function () { return register96().then(ignite); });
     }).catch(function () {
       throw new Error("96 could not confirm this device. " +
-        "Check your internet and try again.");
+        "Try again. If it keeps happening, use Recover account.");
     });
   }
   function signupDiscover() {
@@ -625,7 +625,7 @@
   function sealShare(holder, share) {
     var saved = JSON.parse(localStorage.getItem(KEYPAIR_KEY) || "null");
     if (!saved || !saved.privateKey || !saved.privateKey.d) {
-      return Promise.reject(new Error("no device key"));
+      return Promise.reject(new Error("device protection unavailable"));
     }
     return crypto.subtle.importKey("raw",
       base64UrlToBytes(saved.privateKey.d), "HKDF", false,
@@ -711,10 +711,10 @@
         distribution: { sent: false,
           blocker: "96 Distribution share endpoint not live yet" },
         status: result.inDrive
-          ? "You are your own custodian. Your sealed share " +
-            "is in your Gmail Drive."
-          : "You are your own custodian. Your sealed share " +
-            "is ready for your Gmail Drive.",
+          ? "You are your own custodian. Your sealed " +
+            "recovery part is in your Gmail Drive."
+          : "You are your own custodian. Your sealed " +
+            "recovery part is ready for your Gmail Drive.",
         createdAt: new Date().toISOString(),
       };
       localStorage.setItem(SHARES_KEY, JSON.stringify(record));
@@ -868,8 +868,8 @@
       // Verified Gmail first: no key is generated before this.
       if (!refreshSignupGate()) {
         setStatus("signup-status",
-          "Connect Gmail first. Your key is made only after " +
-          "Gmail is verified.", "warning");
+          "Connect Gmail first. Your account protection is " +
+          "made only after Gmail is verified.", "warning");
         return;
       }
       if (!document.getElementById("terms-tick").checked) {
@@ -924,7 +924,7 @@
           resetFails();
           saveDiscoverSeparate(username, discoverToSave);
           return createKeyShares(username).catch(function () {
-            return "Key shares could not be made on this device.";
+            return "Recovery protection could not be made on this device.";
           }).then(function (sharesStatus) {
             setStatus("signup-status",
               "Connected as @" + username + ". " + sharesStatus +
