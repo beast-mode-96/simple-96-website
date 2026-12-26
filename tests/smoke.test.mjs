@@ -286,3 +286,11 @@ test("signup message and settings toggle for being found", () => {
   assert.match(dashJs, /\/discover\/status/);
   assert.match(dashJs, /showDiscoverState\(result\.json\)/);
 });
+
+test("user-friendly colours: soft light palette, navy text, warm gold", () => {
+  assert.match(theme, /--bg:#f7f3ea/);
+  assert.match(theme, /--text:#16233f/);
+  assert.match(theme, /--gold:#f2b544/);
+  assert.match(theme, /--bubble-out:#fde9bd/);
+  assert.doesNotMatch(theme, /#0b1220|#141f36/);
+});

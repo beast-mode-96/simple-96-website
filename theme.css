@@ -1,56 +1,60 @@
 /* Simple 96 — one saved theme for every page. No inline styles.
-   Navy and gold, phone-first, 48px touch targets throughout. */
+   Soft, friendly navy and warm gold on a light cream background:
+   easy on the eyes, dark text, WCAG AA contrast, phone-first,
+   48px touch targets throughout. Original palette. */
 :root{
-  --bg:#0b1220; --panel:#141f36; --panel-2:#101a2e; --line:#26355a;
-  --line-2:#33477a; --text:#f4f6fb; --muted:#c3cbdd; --gold:#f59e0b;
-  --gold-2:#fbbf24; --danger:#b91c1c; --ok:#22c55e; --radius:14px;
+  --bg:#f7f3ea; --panel:#ffffff; --panel-2:#fdf8ee; --line:#e6dcc6;
+  --line-2:#a68b4f; --text:#16233f; --muted:#45536e; --gold:#f2b544;
+  --gold-2:#f7c35c; --gold-dark:#8a5a00; --navy:#24365e;
+  --soft-blue:#e8eef7; --soft-blue-2:#dbe5f3; --bubble-out:#fde9bd;
+  --danger:#b42318; --ok:#177245; --radius:14px;
 }
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
-a{color:var(--gold-2)}
-.navbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 14px;padding:12px 18px;background:var(--panel-2);border-bottom:3px solid var(--gold)}
+a{color:var(--gold-dark)}
+.navbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 14px;padding:12px 18px;background:var(--panel);border-bottom:3px solid var(--gold)}
 .brand{font-size:22px;font-weight:800;letter-spacing:.2px}
-.brand span{color:var(--gold)}
+.brand span{color:var(--gold-dark)}
 .nav-note{font-size:13px;color:var(--muted);text-align:right}
 .navbar nav{margin-top:0}
 .navbar nav a{display:inline-flex;align-items:center;min-height:48px;padding:8px 12px;border-radius:999px;color:var(--text);text-decoration:none;font-weight:600}
-.navbar nav a:hover{background:var(--panel)}
-.navbar nav a[aria-current="page"]{background:var(--gold);color:#111}
+.navbar nav a:hover{background:var(--soft-blue)}
+.navbar nav a[aria-current="page"]{background:var(--gold);color:var(--text)}
 .wrap{max-width:760px;margin:0 auto;padding:18px 14px 28px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 8px 24px rgba(22,35,63,.08)}
 h1{font-size:28px;line-height:1.2;margin:4px 0 8px}
 h2{font-size:19px;margin:0 0 10px}
 p{margin:8px 0}
 .muted{color:var(--muted);font-size:14px}
 label{display:block;font-weight:700;margin:14px 0 6px}
-input{width:100%;min-height:48px;padding:13px;border-radius:12px;border:1px solid var(--line-2);background:var(--bg);color:var(--text);font-size:16px}
-input::placeholder{color:#8b96b0}
-input:focus{border-color:var(--gold);outline:none;box-shadow:0 0 0 3px rgba(245,158,11,.35)}
-button,.btn-link{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--gold);color:#111;border:0;border-radius:12px;padding:13px 18px;font-weight:800;font-size:16px;cursor:pointer;min-height:48px;text-decoration:none;text-align:center}
+input{width:100%;min-height:48px;padding:13px;border-radius:12px;border:1px solid var(--line-2);background:var(--panel);color:var(--text);font-size:16px}
+input::placeholder{color:#68748c}
+input:focus{border-color:var(--gold-dark);outline:none;box-shadow:0 0 0 3px rgba(242,181,68,.45)}
+button,.btn-link{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--gold);color:var(--text);border:0;border-radius:12px;padding:13px 18px;font-weight:800;font-size:16px;cursor:pointer;min-height:48px;text-decoration:none;text-align:center}
 button:hover,.btn-link:hover{background:var(--gold-2)}
 button:active,.btn-link:active{transform:translateY(1px)}
-button.secondary,.btn-link.secondary{background:#26355a;color:var(--text)}
-button.secondary:hover,.btn-link.secondary:hover{background:#2f4270}
+button.secondary,.btn-link.secondary{background:var(--soft-blue);color:var(--navy)}
+button.secondary:hover,.btn-link.secondary:hover{background:var(--soft-blue-2)}
 button.danger{background:var(--danger);color:#fff}
-button.danger:hover{background:#dc2626}
-button:disabled{background:#3a4767;color:#9aa6bf;cursor:not-allowed;transform:none}
-button:focus-visible,.btn-link:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--gold-2);outline-offset:2px}
+button.danger:hover{background:#912018}
+button:disabled{background:#e9e2d2;color:#4c5566;cursor:not-allowed;transform:none}
+button:focus-visible,.btn-link:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--gold-dark);outline-offset:2px}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
 .row button,.row .btn-link{flex:1}
-.status{margin-top:12px;padding:12px;border-radius:12px;background:var(--bg);border:1px solid var(--line-2);min-height:48px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#64748b;flex:none}
+.status{margin-top:12px;padding:12px;border-radius:12px;background:var(--panel-2);border:1px solid var(--line-2);min-height:48px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#8a94a6;flex:none}
 .dot.on{background:var(--ok)}
 .advanced{margin-top:12px}
 .advanced summary{cursor:pointer;font-weight:700;padding:10px 0;min-height:48px}
 .phrase{word-break:break-word}
 .three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center;margin:14px 0}
-.three div{background:var(--bg);border:1px solid var(--line-2);border-radius:var(--radius);padding:16px 6px;font-weight:700}
+.three div{background:var(--panel-2);border:1px solid var(--line-2);border-radius:var(--radius);padding:16px 6px;font-weight:700}
 .steps{margin:10px 0;padding-left:22px;line-height:1.7}
 /* Chat: history panel, bubbles, composer row. */
-.messages{display:flex;flex-direction:column;gap:8px;min-height:140px;max-height:420px;overflow-y:auto;margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--panel-2)}
+.messages{display:flex;flex-direction:column;gap:8px;min-height:140px;max-height:420px;overflow-y:auto;margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:16px;background:#fbf7ec}
 .messages .empty-state{margin:auto;text-align:center;max-width:320px}
-.bubble{align-self:flex-end;background:var(--gold);color:#111;border-radius:16px 16px 4px 16px;padding:10px 13px;max-width:85%;word-break:break-word;box-shadow:0 4px 14px rgba(0,0,0,.3)}
-.bubble.incoming{align-self:flex-start;background:#26355a;color:var(--text);border-radius:16px 16px 16px 4px}
+.bubble{align-self:flex-end;background:var(--bubble-out);color:var(--text);border-radius:16px 16px 4px 16px;padding:10px 13px;max-width:85%;word-break:break-word;box-shadow:0 3px 10px rgba(22,35,63,.10)}
+.bubble.incoming{align-self:flex-start;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:16px 16px 16px 4px}
 .bubble small{display:block;opacity:.75;font-size:12px;margin-top:4px;text-align:right}
 .bubble.incoming small{text-align:left}
 .composer{display:flex;gap:10px;align-items:stretch}
@@ -76,15 +80,15 @@ button:focus-visible,.btn-link:focus-visible,a:focus-visible,summary:focus-visib
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
 /* App structure: views, chat list, calls list, bottom navigation. */
-.bottom-nav{position:sticky;bottom:0;z-index:10;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:8px;background:var(--panel-2);border-top:2px solid var(--line)}
+.bottom-nav{position:sticky;bottom:0;z-index:10;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:8px;background:var(--panel);border-top:2px solid var(--line)}
 .bottom-nav button{background:transparent;color:var(--muted);border-radius:999px;position:relative}
-.bottom-nav button:hover{background:var(--panel)}
-.bottom-nav button[aria-current="page"]{background:var(--gold);color:#111}
-.badge{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;margin-left:6px;border-radius:999px;background:var(--ok);color:#06280f;font-size:12px;font-weight:800}
+.bottom-nav button:hover{background:var(--soft-blue)}
+.bottom-nav button[aria-current="page"]{background:var(--gold);color:var(--text)}
+.badge{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;margin-left:6px;border-radius:999px;background:var(--ok);color:#ffffff;font-size:12px;font-weight:800}
 .chat-list{display:flex;flex-direction:column;margin-top:10px}
 .chat-row{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 6px;background:transparent;color:var(--text);border-bottom:1px solid var(--line);border-radius:0;text-align:left;font-weight:600}
 .chat-row:hover{background:var(--panel-2)}
-.avatar{display:flex;align-items:center;justify-content:center;flex:none;width:48px;height:48px;border-radius:50%;background:#26355a;color:var(--gold-2);font-weight:800;font-size:18px;text-transform:uppercase}
+.avatar{display:flex;align-items:center;justify-content:center;flex:none;width:48px;height:48px;border-radius:50%;background:var(--soft-blue-2);color:var(--navy);font-weight:800;font-size:18px;text-transform:uppercase}
 .chat-row-main{flex:1;min-width:0}
 .chat-row-name{font-weight:800}
 .chat-row-preview{color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -92,5 +96,5 @@ button:focus-visible,.btn-link:focus-visible,a:focus-visible,summary:focus-visib
 .chat-header{display:flex;align-items:center;gap:12px}
 .chat-header h2{margin:0}
 .chat-header p{margin:2px 0 0}
-.date-divider{align-self:center;background:#26355a;color:var(--text);border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700}
+.date-divider{align-self:center;background:var(--soft-blue);color:var(--navy);border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700}
 @media (min-width:761px){.bottom-nav{max-width:760px;margin:0 auto;border-radius:16px 16px 0 0}}
