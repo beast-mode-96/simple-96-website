@@ -6,55 +6,79 @@
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="google-site-verification" content="gDcMhNYII-2VM0sMvbIxBpyPU9nl6mdknFUQMJzDMRg">
-<title>Simple 96 — Sign in or sign up</title>
+<title>Simple 96 — Welcome</title>
 <meta name="description" content="Simple 96: text messages, audio calls and video calls only. No status, no story, no channel. Messages stay on your device, never on a server.">
 <link rel="canonical" href="https://simple.msr4096.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Simple 96">
-<meta property="og:title" content="Simple 96 — Sign in or sign up">
+<meta property="og:title" content="Simple 96 — Welcome">
 <meta property="og:description" content="Simple 96: text messages, audio calls and video calls only. No status, no story, no channel. Messages stay on your device, never on a server.">
 <meta property="og:url" content="https://simple.msr4096.com/">
 <meta name="twitter:card" content="summary">
-<link rel="stylesheet" href="theme.css?v=20261226e">
+<link rel="stylesheet" href="theme.css?v=20261226f">
 </head>
-<body>
+<body class="welcome-page">
 <header class="navbar">
   <div class="brand">Simple <span>96</span></div>
 </header>
-<main class="wrap">
-  <section class="card">
-    <h1>Simple 96</h1>
-    <p>Text. Audio call. Video call.</p>
-    <h2>Log in</h2>
-    <p class="muted">One 96 login. No separate password.</p>
-    <div class="row">
-      <a class="btn-link signin-btn" href="https://msr4096.com/signin">Sign in with 96</a>
-      <a class="btn-link secondary" id="open-app" href="app.html" hidden>Open Simple 96</a>
+<main class="wrap welcome-wrap">
+  <section class="welcome-hero" aria-labelledby="welcome-title">
+    <div class="welcome-art" aria-hidden="true">
+      <span class="welcome-blob blob-a"></span>
+      <span class="welcome-blob blob-b"></span>
+      <span class="welcome-blob blob-c"></span>
+      <span class="welcome-bubble bubble-a">Hello!</span>
+      <span class="welcome-bubble bubble-b">Assalam-o-Alaikum</span>
+      <span class="welcome-bubble bubble-c">Call me</span>
+      <div class="welcome-people">
+        <span class="welcome-person person-a">S</span>
+        <span class="welcome-person person-b">A</span>
+        <span class="welcome-person person-c">96</span>
+        <span class="welcome-person person-d">M</span>
+        <span class="welcome-person person-e">Z</span>
+      </div>
     </div>
-    <p class="muted" id="welcome-back" role="status" aria-live="polite"></p>
+    <h1 id="welcome-title">Welcome to Simple <span>96</span></h1>
+    <p class="welcome-line">Your people. One simple place to talk.</p>
+    <ul class="welcome-chips" aria-label="What you can do">
+      <li>Text</li>
+      <li>Audio call</li>
+      <li>Video call</li>
+    </ul>
   </section>
-  <section class="card">
-    <h2>Sign up</h2>
-    <p class="muted">Your username is your address.</p>
-    <label for="username">Choose a username</label>
-    <input id="username" autocomplete="off" placeholder="e.g. sultan96">
-    <div class="row">
-      <button id="check-name" type="button">Check username</button>
-    </div>
-    <div class="status" id="name-status" role="status" aria-live="polite">No username checked yet.</div>
-    <p class="status" role="status">Friends who have your email or phone number can find you — only if you add it. Only a scrambled code is kept. Turn off in Settings.</p>
-    <label for="signup-email">Email (optional)</label>
-    <input id="signup-email" type="email" autocomplete="email" placeholder="you@example.com">
-    <label for="signup-phone">Phone with country code (optional)</label>
-    <input id="signup-phone" type="tel" autocomplete="tel" placeholder="+92 300 1234567">
-    <div class="row">
-      <button id="connect" type="button">Connect</button>
-    </div>
-    <div class="status" id="server-status" role="status" aria-live="polite">Not connected yet.</div>
-    <p class="muted">Recovery phrase: in Settings after Connect. Keep it safe.</p>
-  </section>
+  <div class="welcome-cards">
+    <section class="card welcome-card">
+      <h2>Log in</h2>
+      <p class="muted">One 96 login. No separate password.</p>
+      <div class="row">
+        <a class="btn-link signin-btn" href="https://msr4096.com/signin">Sign in with 96</a>
+        <a class="btn-link secondary" id="open-app" href="app.html" hidden>Open Simple 96</a>
+      </div>
+      <p class="muted" id="welcome-back" role="status" aria-live="polite"></p>
+    </section>
+    <section class="card welcome-card">
+      <h2>Sign up</h2>
+      <p class="muted">Your username is your address.</p>
+      <label for="username">Choose a username</label>
+      <input id="username" autocomplete="off" placeholder="e.g. sultan96">
+      <div class="row">
+        <button id="check-name" type="button">Check username</button>
+      </div>
+      <div class="status" id="name-status" role="status" aria-live="polite">No username checked yet.</div>
+      <p class="status" role="status">Friends who have your email or phone number can find you — only if you add it. Only a scrambled code is kept. Turn off in Settings.</p>
+      <label for="signup-email">Email (optional)</label>
+      <input id="signup-email" type="email" autocomplete="email" placeholder="you@example.com">
+      <label for="signup-phone">Phone with country code (optional)</label>
+      <input id="signup-phone" type="tel" autocomplete="tel" placeholder="+92 300 1234567">
+      <div class="row">
+        <button id="connect" type="button">Connect</button>
+      </div>
+      <div class="status" id="server-status" role="status" aria-live="polite">Not connected yet.</div>
+      <p class="muted">Recovery phrase: in Settings after Connect. Keep it safe.</p>
+    </section>
+  </div>
 </main>
 <footer class="footer"><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></footer>
-<script src="home.js?v=20261226e"></script>
+<script src="home.js?v=20261226f"></script>
 </body>
 </html>
