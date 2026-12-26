@@ -307,16 +307,16 @@
       encodeURIComponent(normalize(contactParam)));
     return;
   }
-  document.getElementById("open-app")
-    .addEventListener("click", function () {
-      localStorage.setItem(SESSION_KEY, "1");
-    });
   if (savedName && validateUsername(savedName).ok) {
     document.getElementById("username").value = savedName;
+    setStatus("name-status", "@" + savedName +
+      " is saved on this device. Tap Connect to reserve it.");
+  }
+  // "Open Simple 96" is for a returning signed-up session only.
+  // Everyone else sees only the Device / fingerprint button.
+  if (signedIn) {
     document.getElementById("open-app").hidden = false;
     setStatus("welcome-back",
       "Welcome back, @" + savedName + ". Continue in Simple 96.");
-    setStatus("name-status", "@" + savedName +
-      " is saved on this device. Tap Connect to reserve it.");
   }
 })();

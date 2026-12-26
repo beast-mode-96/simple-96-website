@@ -10,6 +10,7 @@
   --danger:#b42318; --ok:#177245; --radius:14px;
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
 html{scroll-padding-top:84px;scroll-padding-bottom:96px}
 body:has(.bottom-nav){padding-bottom:88px}
