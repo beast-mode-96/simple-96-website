@@ -7,7 +7,7 @@ const pages = ["index.html", "dashboard.html", "how-it-works.html",
 const failures = [];
 for (const page of pages) {
   const html = readFileSync(new URL("../" + page, import.meta.url), "utf8");
-  if (!html.includes('href="theme.css"')) failures.push(page + ": theme.css is not linked");
+  if (!/href="theme\.css\?v=[^"]+"/.test(html)) failures.push(page + ": theme.css is not linked");
   if (/<style[\s>]/i.test(html)) failures.push(page + ": style block found");
   if (/\sstyle\s*=/i.test(html)) failures.push(page + ": inline style found");
   if ((html.match(/class="navbar"/g) || []).length !== 1) failures.push(page + ": navbar count is not 1");

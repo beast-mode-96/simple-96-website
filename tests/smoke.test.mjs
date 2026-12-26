@@ -31,7 +31,7 @@ test("signaling connect and WebRTC call wiring exist", () => {
 });
 
 test("one theme with a phone layout", () => {
-  assert.match(html, /href="theme\.css"/);
+  assert.match(html, /href="theme\.css\?v=20261226b"/);
   assert.doesNotMatch(html, /<style[\s>]|\sstyle\s*=/i);
   assert.match(theme, /@media \(max-width:480px\)/);
 });
@@ -325,4 +325,15 @@ test("live visual fixes: fixed bottom nav, header, composer, sign-in", () => {
   assert.match(theme, /\.btn-link\.signin-btn\{background:var\(--navy\);color:#ffffff/);
   // Friendly cream palette present.
   assert.match(theme, /--bg:#f7f3ea/);
+});
+
+test("cache-busting: versioned assets, no-cache headers", () => {
+  for (const page of ["index.html", "dashboard.html", "how-it-works.html",
+    "privacy.html", "terms.html", "support.html"]) {
+    assert.match(read(page), /href="theme\.css\?v=20261226b"/, page);
+    assert.doesNotMatch(read(page), /href="theme\.css"/, page);
+  }
+  assert.match(html, /src="app\.js\?v=20261226b"/);
+  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261226b"/);
+  assert.match(read("_headers"), /Cache-Control: no-cache, must-revalidate/);
 });
