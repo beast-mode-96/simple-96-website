@@ -165,3 +165,6 @@ button:focus-visible,.btn-link:focus-visible,a:focus-visible,summary:focus-visib
 .recover-plate:hover{background:var(--soft-blue)}
 .recover-plate.recover-hot{background:var(--gold);color:var(--text);border-color:var(--gold-dark);font-weight:800}
 #recover-form{text-align:left;margin-top:8px}
+
+.gmail-tick{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;font-size:20px;font-weight:900;background:#e8e2d6;color:#b3261e;border:2px solid #b3261e;vertical-align:middle}
+.gmail-tick.verified{background:#137333;color:#fff;border-color:#137333}

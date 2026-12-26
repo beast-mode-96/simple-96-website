@@ -577,6 +577,15 @@
     var verified = !!signupConnectedGmail &&
       typed === signupConnectedGmail;
     document.getElementById("connect").disabled = !verified;
+    var tick = document.getElementById("gmail-tick");
+    if (tick) {
+      tick.textContent = verified ? "✓" : "✗";
+      tick.classList.toggle("verified", verified);
+      tick.setAttribute("aria-label",
+        verified ? "Gmail verified" : "Gmail not verified");
+      tick.setAttribute("title",
+        verified ? "Gmail verified" : "Gmail not verified");
+    }
     return verified;
   }
   document.getElementById("signup-gmail")
