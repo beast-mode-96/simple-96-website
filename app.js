@@ -2365,10 +2365,73 @@
         setStatus("dial-status", "Could not check. Try again.", "warning");
       });
   }
+  // Dialer opens with contacts together (Sultan 2026-12-26):
+  // tap a contact to call, or enter username/number above.
+  function renderDialContacts() {
+    var box = document.getElementById("dial-contact-list");
+    if (!box) return;
+    var seen = {};
+    loadMessages().forEach(function (item) {
+      var who = item.incoming ? item.from : item.to;
+      if (who) seen[who] = true;
+    });
+    loadJson(FAVORITES_KEY, []).forEach(function (name) { seen[name] = true; });
+    loadJson(CALLS_KEY, []).forEach(function (call) {
+      if (call.who && validateUsername(call.who).ok) seen[call.who] = true;
+    });
+    var names = Object.keys(seen).sort();
+    box.replaceChildren();
+    if (!names.length) {
+      var empty = document.createElement("p");
+      empty.className = "muted chat-empty";
+      empty.textContent = "No contacts yet. Enter a username or phone above.";
+      box.appendChild(empty);
+      return;
+    }
+    names.forEach(function (name) {
+      var row = document.createElement("div");
+      row.className = "chat-row";
+      row.setAttribute("role", "listitem");
+      var avatar = document.createElement("span");
+      avatar.className = "avatar";
+      avatar.textContent = name.charAt(0);
+      var main = document.createElement("button");
+      main.type = "button";
+      main.className = "chat-row-main dial-contact-main";
+      main.setAttribute("aria-label", "Audio call @" + name);
+      var title = document.createElement("span");
+      title.className = "chat-row-name";
+      title.textContent = "@" + name;
+      var preview = document.createElement("span");
+      preview.className = "chat-row-preview";
+      preview.textContent = "Tap to audio call";
+      main.append(title, preview);
+      main.addEventListener("click", function () {
+        document.getElementById("dialer").hidden = true;
+        openChat(name);
+        startCall("audio");
+      });
+      var video = document.createElement("button");
+      video.type = "button";
+      video.className = "icon-btn call-btn";
+      video.setAttribute("aria-label", "Video call @" + name);
+      video.textContent = "Video";
+      video.addEventListener("click", function () {
+        document.getElementById("dialer").hidden = true;
+        openChat(name);
+        startCall("video");
+      });
+      row.append(avatar, main, video);
+      box.appendChild(row);
+    });
+  }
   document.getElementById("new-call-fab").addEventListener("click", function () {
     var dialer = document.getElementById("dialer");
     dialer.hidden = !dialer.hidden;
-    if (!dialer.hidden) document.getElementById("dial-input").focus();
+    if (!dialer.hidden) {
+      renderDialContacts();
+      document.getElementById("dial-input").focus();
+    }
   });
   document.querySelectorAll("[data-dial]").forEach(function (key) {
     key.addEventListener("click", function () {

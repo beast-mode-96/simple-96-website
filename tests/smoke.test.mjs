@@ -33,7 +33,7 @@ test("signaling connect and WebRTC call wiring exist", () => {
 });
 
 test("one theme with a phone layout", () => {
-  assert.match(html, /href="theme\.css\?v=20261226cl"/);
+  assert.match(html, /href="theme\.css\?v=20261226cm"/);
   assert.doesNotMatch(html, /<style[\s>]|\sstyle\s*=/i);
   assert.match(theme, /@media \(max-width:480px\)/);
 });
@@ -399,12 +399,12 @@ test("live visual fixes: fixed bottom nav, header, composer, sign-in", () => {
 
 test("cache-busting: versioned assets, no-cache headers", () => {
   for (const page of ["index.html", "app.html", "dashboard.html", "privacy.html", "terms.html", "support.html"]) {
-    assert.match(read(page), /href="theme\.css\?v=20261226cl"/, page);
+    assert.match(read(page), /href="theme\.css\?v=20261226cm"/, page);
     assert.doesNotMatch(read(page), /href="theme\.css"/, page);
   }
-  assert.match(html, /src="home\.js\?v=20261226cl"/);
-  assert.match(appHtml, /src="app\.js\?v=20261226cl"/);
-  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261226cl"/);
+  assert.match(html, /src="home\.js\?v=20261226cm"/);
+  assert.match(appHtml, /src="app\.js\?v=20261226cm"/);
+  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261226cm"/);
   assert.match(read("_headers"), /Cache-Control: no-cache, must-revalidate/);
 });
 
@@ -413,7 +413,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   assert.match(html, /<h2>Log in<\/h2>/);
   assert.match(html, /<h2>Sign up<\/h2>/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
-  assert.match(html, /src="home\.js\?v=20261226cl"/);
+  assert.match(html, /src="home\.js\?v=20261226cm"/);
   // No app UI on home.
   assert.doesNotMatch(html, /bottom-nav|data-nav=|data-view=/);
   assert.doesNotMatch(html,
@@ -422,7 +422,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   // Full app structure on app.html, same wiring.
   assert.match(appHtml, /class="bottom-nav"/);
   assert.match(appHtml, /rel="canonical" href="https:\/\/simple\.msr4096\.com\/app\.html"/);
-  assert.match(appHtml, /src="app\.js\?v=20261226cl"/);
+  assert.match(appHtml, /src="app\.js\?v=20261226cm"/);
   assert.doesNotMatch(appHtml, /google-site-verification/);
   // Signup success goes to the app; existing username can continue.
   assert.match(homeJs, /location\.replace\("app\.html"/);
@@ -538,7 +538,7 @@ test("beautiful community welcome home: login and signup only", () => {
   assert.doesNotMatch(theme, /\.welcome-page \.navbar\{[^}]*transparent/);
   // Wiring kept: verification tag, home.js, contact forward, returning user.
   assert.match(html, /google-site-verification/);
-  assert.match(html, /src="home\.js\?v=20261226cl"/);
+  assert.match(html, /src="home\.js\?v=20261226cm"/);
   assert.match(homeJs, /contactParam/);
   assert.match(homeJs, /app\.html\?contact=/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
@@ -584,7 +584,7 @@ test("gate: app and dashboard closed until log in / sign up", () => {
   // Gate runs in <head> on both inside pages, before body renders.
   for (const page of ["app.html", "dashboard.html"]) {
     const pageHtml = read(page);
-    assert.match(pageHtml, /<script src="gate\.js\?v=20261226cl"><\/script>/, page);
+    assert.match(pageHtml, /<script src="gate\.js\?v=20261226cm"><\/script>/, page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("</head>"), page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("<body"), page);
     assert.match(pageHtml, /name="robots" content="noindex, nofollow"/, page);
@@ -1201,4 +1201,12 @@ test("calls dialer: floating call button, keypad, username/phone call", () => {
   assert.match(app, /function dialCall\(kind\)/);
   assert.match(app, /discoverHash\("phone", raw\)/);
   assert.match(app, /startCall\(kind\)/);
+});
+
+test("dialer opens with contacts together, tap contact to call", () => {
+  assert.match(appHtml, /id="dial-contact-list"/);
+  assert.match(app, /function renderDialContacts\(\)/);
+  assert.match(app, /renderDialContacts\(\);[\s\S]*?dial-input/);
+  assert.match(app, /Tap to audio call/);
+  assert.match(app, /"Video call @" \+ name/);
 });
