@@ -256,3 +256,18 @@ test("send current location: one tap, one time, maps card", () => {
   assert.match(app, /Location permission is off/);
   assert.match(read("privacy.html"), /only when you tap Send location/);
 });
+
+test("signup message and settings toggle for being found", () => {
+  assert.match(html, /Friends who have your email or phone number can find you/);
+  assert.ok(html.indexOf("Friends who have your email") <
+    html.indexOf('id="signup-email"'));
+  const dash = read("dashboard.html");
+  const dashJs = read("dashboard.js");
+  assert.match(dash, /<h2>Settings<\/h2>/);
+  assert.match(dash, /id="dash-discover-on"[^>]*>Turn on: let friends find me</);
+  assert.match(dash, /id="dash-discover-off"[^>]*>Turn off</);
+  assert.match(dash, /Turning off works straight away/);
+  assert.match(dashJs, /\/discover\/toggle/);
+  assert.match(dashJs, /\/discover\/status/);
+  assert.match(dashJs, /showDiscoverState\(result\.json\)/);
+});

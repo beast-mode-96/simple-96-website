@@ -48,6 +48,21 @@
   </section>
 
   <section class="card">
+    <h2>Settings</h2>
+    <p class="muted">Friends who have your email or phone number can find you on Simple 96 — only if you add it, and only while this is on. We never keep your email or number itself, only a scrambled code that cannot be read back.</p>
+    <div class="status" id="dash-discover-state" role="status" aria-live="polite">Checking…</div>
+    <label for="dash-email">Email (optional)</label>
+    <input id="dash-email" type="email" autocomplete="email" placeholder="you@example.com">
+    <label for="dash-phone">Phone with country code (optional)</label>
+    <input id="dash-phone" type="tel" autocomplete="tel" placeholder="+92 300 1234567">
+    <div class="row">
+      <button id="dash-discover-on" type="button">Turn on: let friends find me</button>
+      <button id="dash-discover-off" class="secondary" type="button">Turn off</button>
+    </div>
+    <p class="muted">Turning off works straight away. Your username and messages stay as they are.</p>
+  </section>
+
+  <section class="card">
     <h2>Device safety</h2>
     <p class="muted">Refresh this device's key any time. If this device is lost or shared, remove it so nobody can use your username from here.</p>
     <div class="row">

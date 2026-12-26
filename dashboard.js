@@ -218,6 +218,104 @@
     });
   });
 
+  // Settings toggle: let friends find me by email or phone.
+  // Only scrambled codes leave this device; the state shown is the
+  // state the server confirmed, never a guess.
+  function normalizeEmail(raw) { return String(raw || "").trim().toLowerCase(); }
+  function normalizePhone(raw) { return String(raw || "").replace(/[\s\-()]/g, ""); }
+  function discoverHash(kind, rawValue) {
+    var value = kind === "email" ? normalizeEmail(rawValue) : normalizePhone(rawValue);
+    return crypto.subtle.digest("SHA-256",
+      new TextEncoder().encode("simple96-discover:" + kind + ":" + value)
+    ).then(function (digest) {
+      return "sha256:" + Array.from(new Uint8Array(digest)).map(function (byte) {
+        return byte.toString(16).padStart(2, "0");
+      }).join("");
+    });
+  }
+  function showDiscoverState(json) {
+    var linked = [];
+    if (json.hasEmail) linked.push("email");
+    if (json.hasPhone) linked.push("phone");
+    setStatus("dash-discover-state", json.enabled && linked.length
+      ? "On: friends can find you by " + linked.join(" or ") + "."
+      : json.enabled
+        ? "On, but no email or phone is linked yet. Add one below."
+        : "Off: nobody can find you by email or phone.");
+    document.getElementById("dash-discover-on").disabled = Boolean(json.enabled);
+    document.getElementById("dash-discover-off").disabled = !json.enabled;
+  }
+  function refreshDiscoverState() {
+    var username = myUsername();
+    if (!username || !savedKeypair()) {
+      setStatus("dash-discover-state",
+        "Choose and connect your username on the home page first.");
+      return;
+    }
+    signWithSavedKey(JSON.stringify(["simple96", "discover-status", username]))
+      .then(function (signature) {
+        return postJson("/discover/status",
+          { username: username, signature: signature });
+      })
+      .then(function (result) {
+        if (!result.json.ok) throw new Error("refused");
+        showDiscoverState(result.json);
+      })
+      .catch(function () {
+        setStatus("dash-discover-state",
+          "Could not check. Connect on the home page, then reopen Settings.");
+      });
+  }
+  function setDiscover(enabled) {
+    var username = myUsername();
+    if (!username || !savedKeypair()) {
+      setStatus("dash-discover-state",
+        "Choose and connect your username on the home page first.");
+      return;
+    }
+    var email = document.getElementById("dash-email").value.trim();
+    var phone = document.getElementById("dash-phone").value.trim();
+    if (enabled && email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(normalizeEmail(email))) {
+      setStatus("dash-discover-state", "That email does not look right. Fix it or leave it empty.");
+      return;
+    }
+    if (enabled && phone && !/^\+[1-9]\d{7,14}$/.test(normalizePhone(phone))) {
+      setStatus("dash-discover-state",
+        "Phone needs a country code, like +92 300 1234567. Fix it or leave it empty.");
+      return;
+    }
+    setStatus("dash-discover-state", enabled ? "Turning on…" : "Turning off…");
+    Promise.all([
+      enabled && email ? discoverHash("email", email) : Promise.resolve(null),
+      enabled && phone ? discoverHash("phone", phone) : Promise.resolve(null),
+    ]).then(function (hashes) {
+      var payload = JSON.stringify(["simple96", "discover-toggle", username,
+        enabled, hashes[0], hashes[1]]);
+      return signWithSavedKey(payload).then(function (signature) {
+        return postJson("/discover/toggle", {
+          username: username, enabled: enabled,
+          emailHash: hashes[0], phoneHash: hashes[1], signature: signature,
+        });
+      });
+    }).then(function (result) {
+      if (!result.json.ok) throw new Error("refused");
+      document.getElementById("dash-email").value = "";
+      document.getElementById("dash-phone").value = "";
+      showDiscoverState(result.json);
+    }).catch(function () {
+      setStatus("dash-discover-state",
+        "Could not change it. Check your connection and try again.");
+      refreshDiscoverState();
+    });
+  }
+  document.getElementById("dash-discover-on").addEventListener("click", function () {
+    setDiscover(true);
+  });
+  document.getElementById("dash-discover-off").addEventListener("click", function () {
+    setDiscover(false);
+  });
+
   refreshConnection();
+  refreshDiscoverState();
   protect96();
 })();
