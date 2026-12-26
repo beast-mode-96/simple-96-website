@@ -175,7 +175,15 @@
 
   function protect96() {
     return deviceKeypair().then(function (pair) {
-      var savedId = localStorage.getItem(API96_KEY);
+      var savedId = null;
+      try {
+        var raw96 = localStorage.getItem(API96_KEY);
+        var parsed96 = raw96 ? JSON.parse(raw96) : null;
+        savedId = parsed96 && parsed96.id
+          ? (parsed96.x === pair.publicJwk.x ? parsed96.id : null) : raw96;
+      } catch (error) {
+        savedId = localStorage.getItem(API96_KEY);
+      }
       var challengeStep = savedId
         ? api96Post("/api96/device/challenge", { device_id: savedId })
             .then(function (result) {
@@ -197,7 +205,7 @@
           if (!result || !result.ok || !result.device_id || !result.challenge) {
             throw new Error("register refused");
           }
-          localStorage.setItem(API96_KEY, result.device_id);
+          localStorage.setItem(API96_KEY, JSON.stringify({ id: result.device_id, x: pair.publicJwk.x }));
           return { deviceId: result.device_id, challenge: result.challenge };
         });
       });

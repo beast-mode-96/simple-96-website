@@ -145,18 +145,26 @@
           { name: "ECDSA", hash: "SHA-256" }, ready.privateKey,
           new TextEncoder().encode(text)).then(bytesToBase64Url);
       };
-      var savedId = localStorage.getItem(API96_KEY);
-      var challengeStep = savedId
-        ? api96Post("/api96/device/challenge", { device_id: savedId })
-            .then(function (result) {
-              if (result && result.ok && result.challenge) {
-                return { deviceId: savedId, challenge: result.challenge };
-              }
-              return null;
-            }).catch(function () { return null; })
-        : Promise.resolve(null);
-      return challengeStep.then(function (existing) {
-        if (existing) return existing;
+      // The saved 96 device id belongs to the key that registered
+      // it. Recovery makes a NEW key, so the old id can never
+      // ignite with it (live-checked: ignition 401). Only reuse
+      // the saved id when it was stored for this exact key; a
+      // legacy id with no key recorded gets one try, and any
+      // ignition refusal self-heals by registering this key as a
+      // fresh 96 device and igniting that. Still fail-closed:
+      // no ignition "on", nothing opens.
+      function saved96() {
+        var raw = localStorage.getItem(API96_KEY);
+        if (!raw) return null;
+        try {
+          var parsed = JSON.parse(raw);
+          if (parsed && parsed.id) {
+            return parsed.x === ready.publicJwk.x ? parsed.id : null;
+          }
+        } catch (error) {}
+        return raw;
+      }
+      function register96() {
         return api96Post("/api96/device/register", {
           public_key_jwk: {
             kty: "EC", crv: "P-256",
@@ -167,24 +175,38 @@
               !result.challenge) {
             throw new Error("96 device register failed.");
           }
-          localStorage.setItem(API96_KEY, result.device_id);
+          localStorage.setItem(API96_KEY, JSON.stringify(
+            { id: result.device_id, x: ready.publicJwk.x }));
           return { deviceId: result.device_id,
             challenge: result.challenge };
         });
-      }).then(function (step) {
+      }
+      function ignite(step) {
         return sign("96-ignition|" + step.deviceId + "|" +
           step.challenge).then(function (signature) {
           return api96Post("/api96/ignition", {
             device_id: step.deviceId, challenge: step.challenge,
             signature: signature,
           });
+        }).then(function (result) {
+          if (!result || !result.ok || result.ignition !== "on") {
+            throw new Error("96 ignition failed.");
+          }
+          return result;
         });
-      }).then(function (result) {
-        if (!result || !result.ok || result.ignition !== "on") {
-          throw new Error("96 ignition failed.");
-        }
-        return result;
-      });
+      }
+      var savedId = saved96();
+      if (!savedId) return register96().then(ignite);
+      return api96Post("/api96/device/challenge",
+          { device_id: savedId })
+        .then(function (result) {
+          if (!result || !result.ok || !result.challenge) {
+            throw new Error("96 challenge failed.");
+          }
+          return ignite({ deviceId: savedId,
+            challenge: result.challenge });
+        })
+        .catch(function () { return register96().then(ignite); });
     }).catch(function () {
       throw new Error("96 could not confirm this device. " +
         "Check your internet and try again.");

@@ -33,7 +33,7 @@ test("signaling connect and WebRTC call wiring exist", () => {
 });
 
 test("one theme with a phone layout", () => {
-  assert.match(html, /href="theme\.css\?v=20261226bm"/);
+  assert.match(html, /href="theme\.css\?v=20261226bn"/);
   assert.doesNotMatch(html, /<style[\s>]|\sstyle\s*=/i);
   assert.match(theme, /@media \(max-width:480px\)/);
 });
@@ -154,6 +154,12 @@ test("96 binding mandatory on sign up and log in, fail-closed", () => {
   assert.match(homeJs, /api96\/ignition/);
   assert.match(homeJs, /result\.ignition !== "on"/);
   assert.match(homeJs, /96 could not confirm this device/);
+  // Recovery rekeys: saved 96 id belongs to the old key, so it is
+  // only reused for the exact key it was stored with, and an
+  // ignition refusal self-heals by registering the new key.
+  assert.match(homeJs, /parsed\.x === ready\.publicJwk\.x/);
+  assert.match(homeJs,
+    /\.catch\(function \(\) \{ return register96\(\)\.then\(ignite\); \}\);/);
   // Sign up: 96 gate runs before the register request.
   assert.ok(homeJs.indexOf("require96(ready[0])") <
     homeJs.lastIndexOf('serverUrl() + "/register"'));
@@ -385,12 +391,12 @@ test("live visual fixes: fixed bottom nav, header, composer, sign-in", () => {
 
 test("cache-busting: versioned assets, no-cache headers", () => {
   for (const page of ["index.html", "app.html", "dashboard.html", "privacy.html", "terms.html", "support.html"]) {
-    assert.match(read(page), /href="theme\.css\?v=20261226bm"/, page);
+    assert.match(read(page), /href="theme\.css\?v=20261226bn"/, page);
     assert.doesNotMatch(read(page), /href="theme\.css"/, page);
   }
-  assert.match(html, /src="home\.js\?v=20261226bm"/);
-  assert.match(appHtml, /src="app\.js\?v=20261226bm"/);
-  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261226bm"/);
+  assert.match(html, /src="home\.js\?v=20261226bn"/);
+  assert.match(appHtml, /src="app\.js\?v=20261226bn"/);
+  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261226bn"/);
   assert.match(read("_headers"), /Cache-Control: no-cache, must-revalidate/);
 });
 
@@ -399,7 +405,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   assert.match(html, /<h2>Log in<\/h2>/);
   assert.match(html, /<h2>Sign up<\/h2>/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
-  assert.match(html, /src="home\.js\?v=20261226bm"/);
+  assert.match(html, /src="home\.js\?v=20261226bn"/);
   // No app UI on home.
   assert.doesNotMatch(html, /bottom-nav|data-nav=|data-view=/);
   assert.doesNotMatch(html,
@@ -408,7 +414,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   // Full app structure on app.html, same wiring.
   assert.match(appHtml, /class="bottom-nav"/);
   assert.match(appHtml, /rel="canonical" href="https:\/\/simple\.msr4096\.com\/app\.html"/);
-  assert.match(appHtml, /src="app\.js\?v=20261226bm"/);
+  assert.match(appHtml, /src="app\.js\?v=20261226bn"/);
   assert.doesNotMatch(appHtml, /google-site-verification/);
   // Signup success goes to the app; existing username can continue.
   assert.match(homeJs, /location\.href = "app\.html"/);
@@ -525,7 +531,7 @@ test("beautiful community welcome home: login and signup only", () => {
   assert.doesNotMatch(theme, /\.welcome-page \.navbar\{[^}]*transparent/);
   // Wiring kept: verification tag, home.js, contact forward, returning user.
   assert.match(html, /google-site-verification/);
-  assert.match(html, /src="home\.js\?v=20261226bm"/);
+  assert.match(html, /src="home\.js\?v=20261226bn"/);
   assert.match(homeJs, /contactParam/);
   assert.match(homeJs, /app\.html\?contact=/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
@@ -571,7 +577,7 @@ test("gate: app and dashboard closed until log in / sign up", () => {
   // Gate runs in <head> on both inside pages, before body renders.
   for (const page of ["app.html", "dashboard.html"]) {
     const pageHtml = read(page);
-    assert.match(pageHtml, /<script src="gate\.js\?v=20261226bm"><\/script>/, page);
+    assert.match(pageHtml, /<script src="gate\.js\?v=20261226bn"><\/script>/, page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("</head>"), page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("<body"), page);
     assert.match(pageHtml, /name="robots" content="noindex, nofollow"/, page);
