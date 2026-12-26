@@ -14,7 +14,7 @@
 <meta property="og:description" content="Your username, connection, recovery phrase and device safety. Messages stay on your device.">
 <meta property="og:url" content="https://simple.msr4096.com/dashboard.html">
 <meta name="twitter:card" content="summary">
-<link rel="stylesheet" href="theme.css?v=20261226c">
+<link rel="stylesheet" href="theme.css?v=20261226d">
 </head>
 <body>
 <header class="navbar">
@@ -24,14 +24,14 @@
 <main class="wrap">
   <section class="card">
     <h1>My Simple 96</h1>
-    <p class="muted">Your username is your address. Messages stay on this device, never on a server.</p>
+    <p class="muted">Messages stay on this device.</p>
     <div class="status" id="dash-username" role="status" aria-live="polite">Checking this device…</div>
     <div class="status" id="dash-connection" role="status" aria-live="polite"><span class="dot" id="dash-dot"></span>Checking connection…</div>
     <div class="status" id="dash-protection" role="status" aria-live="polite">Protected by 96</div>
     <div class="row">
       <a class="btn-link signin-btn" href="https://msr4096.com/signin">Sign in with 96</a>
     </div>
-    <p class="muted">One 96 login for everything. No separate password for Simple 96.</p>
+    <p class="muted">One 96 login. No separate password.</p>
     <div class="row">
       <a class="btn-link" href="app.html">Open chat</a>
       <a class="btn-link secondary" href="app.html">Start a group call</a>
@@ -40,7 +40,7 @@
 
   <section class="card">
     <h2>Recovery phrase</h2>
-    <p class="muted">It brings your username back on a new phone. Keep it safe: if it is lost, the username is lost too.</p>
+    <p class="muted">Brings your username back on a new phone. Keep it safe.</p>
     <div class="row">
       <button id="dash-show-phrase" class="secondary" type="button">Show recovery phrase</button>
     </div>
@@ -49,7 +49,7 @@
 
   <section class="card">
     <h2>Settings</h2>
-    <p class="muted">Friends who have your email or phone number can find you on Simple 96 — only if you add it, and only while this is on. We never keep your email or number itself, only a scrambled code that cannot be read back.</p>
+    <p class="muted">Friends who have your email or phone number can find you — only while this is on. We keep only a scrambled code.</p>
     <div class="status" id="dash-discover-state" role="status" aria-live="polite">Checking…</div>
     <label for="dash-email">Email (optional)</label>
     <input id="dash-email" type="email" autocomplete="email" placeholder="you@example.com">
@@ -59,12 +59,12 @@
       <button id="dash-discover-on" type="button">Turn on: let friends find me</button>
       <button id="dash-discover-off" class="secondary" type="button">Turn off</button>
     </div>
-    <p class="muted">Turning off works straight away. Your username and messages stay as they are.</p>
+    <p class="muted">Turning off works straight away.</p>
   </section>
 
   <section class="card">
     <h2>Device safety</h2>
-    <p class="muted">Refresh this device's key any time. If this device is lost or shared, remove it so nobody can use your username from here.</p>
+    <p class="muted">Lost or shared device? Remove it.</p>
     <div class="row">
       <button id="dash-rotate" class="secondary" type="button">Refresh device key</button>
       <button id="dash-revoke" class="danger" type="button">Remove this device</button>
@@ -73,6 +73,6 @@
   </section>
 </main>
 <footer class="footer">Simple 96 · Text, audio call, video call · Messages stay on your device · <a href="index.html">Home</a> · <a href="app.html">App</a> · <a href="dashboard.html">Dashboard</a> · <a href="how-it-works.html">How it works</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="support.html">Support</a></footer>
-<script src="dashboard.js?v=20261226c"></script>
+<script src="dashboard.js?v=20261226d"></script>
 </body>
 </html>

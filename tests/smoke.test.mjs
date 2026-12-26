@@ -16,7 +16,7 @@ test("only text, audio call and video call are offered", () => {
 });
 
 test("honest prototype status, no fake call", () => {
-  assert.match(appHtml, /early version/);
+  assert.match(appHtml, /Early version/);
   assert.match(app, /Tap Connect first, then call/);
 });
 
@@ -33,7 +33,7 @@ test("signaling connect and WebRTC call wiring exist", () => {
 });
 
 test("one theme with a phone layout", () => {
-  assert.match(html, /href="theme\.css\?v=20261226c"/);
+  assert.match(html, /href="theme\.css\?v=20261226d"/);
   assert.doesNotMatch(html, /<style[\s>]|\sstyle\s*=/i);
   assert.match(theme, /@media \(max-width:480px\)/);
 });
@@ -209,7 +209,7 @@ test("mandatory 96 signup and login flow", () => {
   assert.match(appHtml, /Get started/);
   assert.match(html, /href="https:\/\/msr4096\.com\/signin">Sign in with 96/);
   assert.match(html, /Choose a username/);
-  assert.match(html, /Tap Connect to reserve it/);
+  assert.match(homeJs, /Tap Connect to reserve it/);
   assert.match(html, /No separate password/);
   assert.match(dashboard, /href="https:\/\/msr4096\.com\/signin">Sign in with 96/);
 });
@@ -252,7 +252,7 @@ test("contacts: optional email/phone signup, find contacts, hash only", () => {
   assert.match(appHtml, /Find contacts/);
   assert.match(appHtml, /id="find-by-username"/);
   assert.match(appHtml, /id="find-by-phone"/);
-  assert.match(appHtml, /Enter a saved number|enter a saved phone number/i);
+  assert.match(appHtml, /Saved phone number/);
   assert.match(appHtml, /cannot read your phone's address book/);
   assert.match(appHtml, /Stop being found by email\/phone/);
   assert.match(app, /simple96-discover:/);
@@ -264,8 +264,8 @@ test("contacts: optional email/phone signup, find contacts, hash only", () => {
 
 test("send current location: one tap, one time, maps card", () => {
   assert.match(appHtml, /id="send-location"[^>]*>Send location</);
-  assert.match(appHtml, /one time only/);
-  assert.match(appHtml, /never live tracking/);
+  assert.match(appHtml, /One time only/);
+  assert.match(appHtml, /Never live tracking/);
   assert.match(app, /navigator\.geolocation\.getCurrentPosition/);
   assert.match(app, /type: "location"/);
   assert.match(app, /Current location/);
@@ -332,12 +332,12 @@ test("live visual fixes: fixed bottom nav, header, composer, sign-in", () => {
 test("cache-busting: versioned assets, no-cache headers", () => {
   for (const page of ["index.html", "app.html", "dashboard.html", "how-it-works.html",
     "privacy.html", "terms.html", "support.html"]) {
-    assert.match(read(page), /href="theme\.css\?v=20261226c"/, page);
+    assert.match(read(page), /href="theme\.css\?v=20261226d"/, page);
     assert.doesNotMatch(read(page), /href="theme\.css"/, page);
   }
-  assert.match(html, /src="home\.js\?v=20261226c"/);
-  assert.match(appHtml, /src="app\.js\?v=20261226c"/);
-  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261226c"/);
+  assert.match(html, /src="home\.js\?v=20261226d"/);
+  assert.match(appHtml, /src="app\.js\?v=20261226d"/);
+  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261226d"/);
   assert.match(read("_headers"), /Cache-Control: no-cache, must-revalidate/);
 });
 
@@ -346,7 +346,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   assert.match(html, /<h2>Log in<\/h2>/);
   assert.match(html, /<h2>Sign up<\/h2>/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
-  assert.match(html, /src="home\.js\?v=20261226c"/);
+  assert.match(html, /src="home\.js\?v=20261226d"/);
   // No app UI on home.
   assert.doesNotMatch(html, /bottom-nav|data-nav=|data-view=/);
   assert.doesNotMatch(html,
@@ -355,7 +355,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   // Full app structure on app.html, same wiring.
   assert.match(appHtml, /class="bottom-nav"/);
   assert.match(appHtml, /rel="canonical" href="https:\/\/simple\.msr4096\.com\/app\.html"/);
-  assert.match(appHtml, /src="app\.js\?v=20261226c"/);
+  assert.match(appHtml, /src="app\.js\?v=20261226d"/);
   assert.doesNotMatch(appHtml, /google-site-verification/);
   // Signup success goes to the app; existing username can continue.
   assert.match(homeJs, /location\.href = "app\.html"/);
@@ -371,4 +371,15 @@ test("home is only log in and sign up; app lives on app.html", () => {
   assert.match(read("dashboard.html"), /href="app\.html">Open chat</);
   assert.match(read("sitemap.xml"),
     /<loc>https:\/\/simple\.msr4096\.com\/app\.html<\/loc>/);
+});
+
+test("short wording only: no long explanatory paragraphs", () => {
+  for (const page of ["index.html", "app.html", "dashboard.html",
+    "how-it-works.html", "privacy.html", "terms.html", "support.html"]) {
+    const paras = read(page).match(/<p[^>]*>[^<]*<\/p>/g) || [];
+    for (const para of paras) {
+      const text = para.replace(/<[^>]*>/g, "");
+      assert.ok(text.length <= 160, page + ": " + text);
+    }
+  }
 });
