@@ -623,6 +623,9 @@
           "Connect your Gmail first. Typing it is not enough.");
         return;
       }
+      // Connected Gmail must be exactly the signup Gmail:
+      // its hash is checked server-side, any other Gmail
+      // gets the same generic refusal.
       gmail = recoverConnectedGmail;
       setStatus("recover-status", "Checking…");
       // Both match first, then fingerprint, then account moves.
