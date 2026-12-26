@@ -33,7 +33,7 @@ test("signaling connect and WebRTC call wiring exist", () => {
 });
 
 test("one theme with a phone layout", () => {
-  assert.match(html, /href="theme\.css\?v=20261226bk"/);
+  assert.match(html, /href="theme\.css\?v=20261226bl"/);
   assert.doesNotMatch(html, /<style[\s>]|\sstyle\s*=/i);
   assert.match(theme, /@media \(max-width:480px\)/);
 });
@@ -118,9 +118,9 @@ test("app structure: chats, calls, contacts, settings, bottom nav", () => {
 
 test("sign out: visible control ends the live session, idempotent", () => {
   assert.match(appHtml, /id="sign-out"[^>]*>Sign out</);
-  assert.match(app, /getElementById\("sign-out"\)\.addEventListener\("click", signOut\)/);
+  assert.match(app, /addEventListener\("click", signOutWithFingerprint\)/);
   const body = app.slice(app.indexOf("function signOut()"),
-    app.indexOf('getElementById("sign-out")'));
+    app.indexOf("function signOutWithFingerprint()"));
   // Live session torn down: relay socket, call peers, media stream.
   assert.match(body, /socket\.close\(\)/);
   assert.match(body, /socket = null/);
@@ -385,12 +385,12 @@ test("live visual fixes: fixed bottom nav, header, composer, sign-in", () => {
 
 test("cache-busting: versioned assets, no-cache headers", () => {
   for (const page of ["index.html", "app.html", "dashboard.html", "privacy.html", "terms.html", "support.html"]) {
-    assert.match(read(page), /href="theme\.css\?v=20261226bk"/, page);
+    assert.match(read(page), /href="theme\.css\?v=20261226bl"/, page);
     assert.doesNotMatch(read(page), /href="theme\.css"/, page);
   }
-  assert.match(html, /src="home\.js\?v=20261226bk"/);
-  assert.match(appHtml, /src="app\.js\?v=20261226bk"/);
-  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261226bk"/);
+  assert.match(html, /src="home\.js\?v=20261226bl"/);
+  assert.match(appHtml, /src="app\.js\?v=20261226bl"/);
+  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261226bl"/);
   assert.match(read("_headers"), /Cache-Control: no-cache, must-revalidate/);
 });
 
@@ -399,7 +399,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   assert.match(html, /<h2>Log in<\/h2>/);
   assert.match(html, /<h2>Sign up<\/h2>/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
-  assert.match(html, /src="home\.js\?v=20261226bk"/);
+  assert.match(html, /src="home\.js\?v=20261226bl"/);
   // No app UI on home.
   assert.doesNotMatch(html, /bottom-nav|data-nav=|data-view=/);
   assert.doesNotMatch(html,
@@ -408,7 +408,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   // Full app structure on app.html, same wiring.
   assert.match(appHtml, /class="bottom-nav"/);
   assert.match(appHtml, /rel="canonical" href="https:\/\/simple\.msr4096\.com\/app\.html"/);
-  assert.match(appHtml, /src="app\.js\?v=20261226bk"/);
+  assert.match(appHtml, /src="app\.js\?v=20261226bl"/);
   assert.doesNotMatch(appHtml, /google-site-verification/);
   // Signup success goes to the app; existing username can continue.
   assert.match(homeJs, /location\.href = "app\.html"/);
@@ -525,7 +525,7 @@ test("beautiful community welcome home: login and signup only", () => {
   assert.doesNotMatch(theme, /\.welcome-page \.navbar\{[^}]*transparent/);
   // Wiring kept: verification tag, home.js, contact forward, returning user.
   assert.match(html, /google-site-verification/);
-  assert.match(html, /src="home\.js\?v=20261226bk"/);
+  assert.match(html, /src="home\.js\?v=20261226bl"/);
   assert.match(homeJs, /contactParam/);
   assert.match(homeJs, /app\.html\?contact=/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
@@ -571,7 +571,7 @@ test("gate: app and dashboard closed until log in / sign up", () => {
   // Gate runs in <head> on both inside pages, before body renders.
   for (const page of ["app.html", "dashboard.html"]) {
     const pageHtml = read(page);
-    assert.match(pageHtml, /<script src="gate\.js\?v=20261226bk"><\/script>/, page);
+    assert.match(pageHtml, /<script src="gate\.js\?v=20261226bl"><\/script>/, page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("</head>"), page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("<body"), page);
     assert.match(pageHtml, /name="robots" content="noindex, nofollow"/, page);
@@ -584,7 +584,7 @@ test("gate: app and dashboard closed until log in / sign up", () => {
   assert.match(homeJs, /localStorage\.setItem\(SESSION_KEY, "1"\)/);
   assert.match(app, /localStorage\.setItem\(SESSION_KEY, "1"\)/);
   assert.match(app, /localStorage\.removeItem\(SESSION_KEY\)/);
-  assert.match(app, /location\.replace\("index\.html"\)/);
+  assert.match(app, /location\.replace\("index\.html#login"\)/);
   // Home exposes no inside links except the hidden returning-user
   // button inside the Log in card; sitemap/robots keep inside out.
   assert.doesNotMatch(html, /href="dashboard\.html"/);
@@ -809,7 +809,7 @@ test("signup: Gmail verified first, then key, then shares", () => {
   assert.match(homeJs, /Tick the Privacy \| Terms & Conditions box first\./);
   assert.match(homeJs, /connected-gmail-name/);
   assert.doesNotMatch(homeJs, /getElementById\("signup-gmail"\)/);
-  assert.match(homeJs, /Connect Gmail to verify/);
+  assert.doesNotMatch(homeJs, /Connect Gmail to verify/);
   // Gate check runs before any key generation in signup.
   const gateAt = homeJs.indexOf("Verified Gmail first");
   const keyAt = homeJs.indexOf("Promise.all([deviceKeypair()");
@@ -859,4 +859,50 @@ test("warning status red bold high tone, success green", () => {
   assert.match(homeJs, /classList\.toggle\("status-warning", kind === "warning"\)/);
   assert.match(homeJs, /"Recovery did not match\. Check and try again\."/);
   assert.match(homeJs, /taken \? "warning" : "success"/);
+});
+
+test("sign out asks fingerprint first, cancel stays signed in", () => {
+  const fp = read("fingerprint.js");
+  assert.match(fp, /navigator\.credentials\.get/);
+  assert.match(fp, /navigator\.credentials\.create/);
+  assert.match(fp, /userVerification: "required"/);
+  assert.match(fp, /window\.Simple96Fingerprint = \{ ask: ask \}/);
+  // App: fingerprint gate before signOut(), cancel keeps session.
+  assert.match(appHtml, /fingerprint\.js\?v=/);
+  assert.ok(appHtml.indexOf("fingerprint.js") < appHtml.indexOf("app.js"));
+  const gate = app.slice(app.indexOf("function signOutWithFingerprint()"));
+  assert.match(gate, /Confirm with your fingerprint to sign out/);
+  assert.ok(gate.indexOf("Simple96Fingerprint.ask()") <
+    gate.indexOf("signOut();"));
+  assert.match(gate,
+    /Fingerprint cancelled\. You are still signed in\.", "warning"/);
+  assert.doesNotMatch(gate.slice(gate.indexOf(".catch")),
+    /removeItem\(SESSION_KEY\)|location\.replace/);
+  // Dashboard: own Sign out button, same fingerprint gate.
+  const dash = read("dashboard.html");
+  const dashJs = read("dashboard.js");
+  assert.match(dash, /id="dash-sign-out"[^>]*>Sign out</);
+  assert.match(dash, /id="dash-signout-status"/);
+  assert.ok(dash.indexOf("fingerprint.js") < dash.indexOf("dashboard.js"));
+  assert.match(dashJs, /Confirm with your fingerprint to sign out/);
+  assert.ok(dashJs.indexOf("Simple96Fingerprint.ask()") <
+    dashJs.indexOf('removeItem("simple96_session")'));
+  assert.match(dashJs,
+    /Fingerprint cancelled\. You are still signed in\.", "warning"/);
+});
+
+test("after logout welcome opens Log in clean, no saved Gmail shown", () => {
+  // App + dashboard sign out land on the Log in tab.
+  assert.match(app, /setItem\("simple96_welcome_tab", "login"\)/);
+  assert.match(app, /location\.replace\("index\.html#login"\)/);
+  const dashJs = read("dashboard.js");
+  assert.match(dashJs, /setItem\("simple96_welcome_tab", "login"\)/);
+  assert.match(dashJs, /location\.replace\("index\.html#login"\)/);
+  // No saved-Gmail warning/address on welcome load.
+  assert.doesNotMatch(homeJs, /Connect Gmail to verify " \+/);
+  assert.doesNotMatch(homeJs, /var connectedGmail = localStorage/);
+  assert.match(homeJs, /gmailStatus\(""\);\s*setStatus\("signup-status", ""\)/);
+  // Username prefilled only for a signed-in session, never after logout.
+  assert.match(homeJs, /if \(signedIn\) \{\s*document\.getElementById\("username"\)\.value = savedName;/);
+  assert.match(homeJs, /setStatus\("username-status", ""\)/);
 });

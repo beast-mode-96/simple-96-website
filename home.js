@@ -770,11 +770,11 @@
         setStatus("recover-status", "");
       });
     });
-  var connectedGmail = localStorage.getItem(GMAIL_KEY);
-  if (connectedGmail) {
-    gmailStatus("Connect Gmail to verify " + connectedGmail +
-      " before sign up.", "warning");
-  }
+  // A saved Gmail from before is never shown on the welcome page
+  // and is not verification; signup status starts clean, above
+  // all after logout (Sultan 2026-12-26).
+  gmailStatus("");
+  setStatus("signup-status", "");
   refreshSignupGate();
 
   document.getElementById("connect")
@@ -1011,10 +1011,11 @@
       encodeURIComponent(normalize(contactParam)));
     return;
   }
-  if (savedName && validateUsername(savedName).ok) {
+  if (signedIn) {
     document.getElementById("username").value = savedName;
-    setStatus("signup-status", "");
   }
+  setStatus("signup-status", "");
+  setStatus("username-status", "");
   // Back from 96 sign-in with no session: one failed try.
   if (signedIn) {
     resetFails();

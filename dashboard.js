@@ -16,7 +16,12 @@
   function serverUrl() {
     return (localStorage.getItem(SERVER_KEY) || DEFAULT_SERVER).replace(/\/+$/, "");
   }
-  function setStatus(id, text) { document.getElementById(id).textContent = text; }
+  function setStatus(id, text, kind) {
+    var el = document.getElementById(id);
+    el.textContent = text;
+    el.classList.toggle("status-warning", kind === "warning");
+    el.classList.toggle("status-success", kind === "success");
+  }
 
   function bytesToBase64Url(buffer) {
     var bytes = new Uint8Array(buffer);
@@ -303,6 +308,28 @@
   document.getElementById("dash-discover-off").addEventListener("click", function () {
     setDiscover(false);
   });
+
+  // Sign out asks fingerprint first (Sultan 2026-12-26). Cancel or
+  // no fingerprint = stay signed in, clear red warning. Only a
+  // confirmed fingerprint clears the session and goes home.
+  document.getElementById("dash-sign-out")
+    .addEventListener("click", function () {
+      var button = document.getElementById("dash-sign-out");
+      button.disabled = true;
+      setStatus("dash-signout-status",
+        "Confirm with your fingerprint to sign out…");
+      window.Simple96Fingerprint.ask().then(function () {
+        try { localStorage.removeItem("simple96_session"); }
+        catch (error) {}
+        try { localStorage.setItem("simple96_welcome_tab", "login"); }
+        catch (error) {}
+        location.replace("index.html#login");
+      }).catch(function () {
+        button.disabled = false;
+        setStatus("dash-signout-status",
+          "Fingerprint cancelled. You are still signed in.", "warning");
+      });
+    });
 
   refreshConnection();
   refreshDiscoverState();

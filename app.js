@@ -545,7 +545,12 @@
     if (typeof renderChatList === "function") renderChatList();
   }
 
-  function setStatus(id, text) { document.getElementById(id).textContent = text; }
+  function setStatus(id, text, kind) {
+    var el = document.getElementById(id);
+    el.textContent = text;
+    el.classList.toggle("status-warning", kind === "warning");
+    el.classList.toggle("status-success", kind === "success");
+  }
   function newId() { return "m-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8); }
 
   function postJson(path, payload) {
@@ -885,12 +890,33 @@
     try { localStorage.removeItem(SERVER_KEY); } catch (error) {}
     try { localStorage.removeItem(SESSION_KEY); } catch (error) {}
     recordAudit("signout", username);
+    // After logout the welcome page opens the Log in tab clean,
+    // never Sign up with old fields/warnings (Sultan 2026-12-26).
+    try { localStorage.setItem("simple96_welcome_tab", "login"); }
+    catch (error) {}
     setStatus("server-status",
       "Signed out. Your username and messages stay on this device. Tap Connect to sign in again.");
     setStatus("call-status", "Signed out.");
-    location.replace("index.html");
+    location.replace("index.html#login");
   }
-  document.getElementById("sign-out").addEventListener("click", signOut);
+  // Sign out asks fingerprint first (Sultan 2026-12-26). Cancel or
+  // no fingerprint = stay signed in, clear red warning, nothing torn
+  // down. Only a confirmed fingerprint runs signOut().
+  function signOutWithFingerprint() {
+    var button = document.getElementById("sign-out");
+    button.disabled = true;
+    setStatus("server-status",
+      "Confirm with your fingerprint to sign out…");
+    window.Simple96Fingerprint.ask().then(function () {
+      signOut();
+    }).catch(function () {
+      button.disabled = false;
+      setStatus("server-status",
+        "Fingerprint cancelled. You are still signed in.", "warning");
+    });
+  }
+  document.getElementById("sign-out")
+    .addEventListener("click", signOutWithFingerprint);
 
   document.getElementById("connect").addEventListener("click", function () {
     var username = myUsername();
