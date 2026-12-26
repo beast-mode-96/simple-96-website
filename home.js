@@ -138,16 +138,27 @@
       return { emailHash: hashes[0], phoneHash: hashes[1] };
     });
   }
-  function registerPayload(username, discover) {
-    var emailHash = discover && discover.emailHash
-      ? discover.emailHash : null;
-    var phoneHash = discover && discover.phoneHash
-      ? discover.phoneHash : null;
-    if (!emailHash && !phoneHash) {
-      return JSON.stringify(["simple96", "register", username, deviceId()]);
+  function registerPayload(username) {
+    // Email/phone are optional and not tied to your key: never in
+    // the signed registration. They are a separate entry only.
+    return JSON.stringify(["simple96", "register", username, deviceId()]);
+  }
+  function saveDiscoverSeparate(username, discover) {
+    if (!discover || (!discover.emailHash && !discover.phoneHash)) {
+      return Promise.resolve();
     }
-    return JSON.stringify(["simple96", "register", username, deviceId(),
-      emailHash, phoneHash]);
+    var payload = JSON.stringify(["simple96", "discover-toggle", username,
+      true, discover.emailHash, discover.phoneHash]);
+    return signPayload(payload).then(function (signature) {
+      var base = serverUrl();
+      return fetch(base + "/discover/toggle", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ username: username, enabled: true,
+          emailHash: discover.emailHash, phoneHash: discover.phoneHash,
+          signature: signature }),
+      });
+    }).catch(function () {});
   }
 
   document.getElementById("check-name")
@@ -189,11 +200,13 @@
       button.disabled = true;
       button.textContent = "Connecting…";
       setStatus("server-status", "Connecting…");
+      var discoverToSave = null;
       Promise.all([deviceKeypair(), signupDiscover()])
         .then(function (ready) {
           var pair = ready[0];
           var discover = ready[1];
-          return signPayload(registerPayload(username, discover))
+          discoverToSave = discover;
+          return signPayload(registerPayload(username))
             .then(function (signature) {
               return fetch(serverUrl() + "/register", {
                 method: "POST",
@@ -202,8 +215,6 @@
                   username: username, deviceKeyId: deviceId(),
                   publicKey: pair.publicJwk,
                   recoveryPhrase: recoveryPhrase(),
-                  emailHash: discover.emailHash,
-                  phoneHash: discover.phoneHash,
                   signature: signature,
                 }),
               });
@@ -215,6 +226,7 @@
           }
           if (!response.ok) throw new Error("register failed");
           localStorage.setItem(SESSION_KEY, "1");
+          saveDiscoverSeparate(username, discoverToSave);
           setStatus("server-status",
             "Connected as @" + username + ". Opening Simple 96…");
           var pending = new URLSearchParams(location.search)

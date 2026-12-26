@@ -266,14 +266,27 @@
     });
   }
 
-  function registerPayload(username, discover) {
-    var emailHash = discover && discover.emailHash ? discover.emailHash : null;
-    var phoneHash = discover && discover.phoneHash ? discover.phoneHash : null;
-    if (!emailHash && !phoneHash) {
-      return JSON.stringify(["simple96", "register", username, deviceId()]);
+  function registerPayload(username) {
+    // Email/phone are optional and not tied to your key: never in
+    // the signed registration. They are a separate entry only.
+    return JSON.stringify(["simple96", "register", username, deviceId()]);
+  }
+  function saveDiscoverSeparate(username, discover) {
+    if (!discover || (!discover.emailHash && !discover.phoneHash)) {
+      return Promise.resolve();
     }
-    return JSON.stringify(
-      ["simple96", "register", username, deviceId(), emailHash, phoneHash]);
+    var payload = JSON.stringify(["simple96", "discover-toggle", username,
+      true, discover.emailHash, discover.phoneHash]);
+    return signPayload(payload).then(function (signature) {
+      var base = serverUrl || findBase();
+      return fetch(base + "/discover/toggle", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ username: username, enabled: true,
+          emailHash: discover.emailHash, phoneHash: discover.phoneHash,
+          signature: signature }),
+      });
+    }).catch(function () {});
   }
 
   function sendPayload(envelope) {
@@ -805,13 +818,15 @@
     Promise.all([deviceKeypair(), signupDiscover()]).then(function (ready) {
       var pair = ready[0];
       var discover = ready[1];
-      return signPayload(registerPayload(username, discover)).then(function (signature) {
+      return signPayload(registerPayload(username)).then(function (signature) {
         return postJson("/register", {
           username: username, deviceKeyId: deviceId(),
           publicKey: pair.publicJwk, recoveryPhrase: recoveryPhrase(),
-          emailHash: discover.emailHash, phoneHash: discover.phoneHash,
           signature: signature,
         });
+      }).then(function (result) {
+        saveDiscoverSeparate(username, discover);
+        return result;
       });
     }).then(function (result) {
       if (socket) socket.close();
