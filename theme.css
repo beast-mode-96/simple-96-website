@@ -168,6 +168,13 @@ button:focus-visible,.btn-link:focus-visible,a:focus-visible,summary:focus-visib
 .gmail-tick.verified{background:#137333;color:#fff;border-color:#137333}
 .connected-gmail-name{font-weight:700;color:#137333;overflow-wrap:anywhere}
 
-/* 96 stamp: navy and gold seal, CSS only. */
-.stamp-96{position:relative;display:flex;align-items:center;justify-content:center;width:84px;height:84px;margin:18px auto 4px;border-radius:50%;background:var(--navy);color:var(--gold);border:3px solid var(--gold);outline:2px solid var(--navy);outline-offset:3px;font-size:32px;font-weight:900;letter-spacing:1px;transform:rotate(-6deg);box-shadow:0 8px 20px rgba(22,35,63,.25)}
-.stamp-96::after{content:"";position:absolute;inset:6px;border:1.5px dashed var(--gold);border-radius:50%;opacity:.85}
+/* 96 stamp: MSR 4096 seal from Sultan screenshot — large navy circle,
+   thin gold outer ring, dashed inner ring, big gold serif 96,
+   small gold MSR / 4096 letters around. CSS only, no image. */
+.stamp-96{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;width:min(240px,72vw);aspect-ratio:1;margin:22px auto 6px;border-radius:50%;background:#0a1f3d;color:#e8c15a;border:1.5px solid #c9a24b;font-family:Georgia,"Times New Roman",serif;box-shadow:0 10px 28px rgba(10,31,61,.28)}
+.stamp-96::after{content:"";position:absolute;inset:15px;border:1px dashed rgba(232,193,90,.75);border-radius:50%;pointer-events:none}
+.stamp-num{font-size:92px;font-weight:700;line-height:1;letter-spacing:-2px;color:#f0c75e}
+.stamp-side{font-size:13px;font-weight:700;letter-spacing:3px;line-height:1.9;color:#e8c15a;text-align:left}
+.stamp-side-r{text-align:left;font-size:12px;letter-spacing:2px}
+.stamp-bottom{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);font-size:12px;font-weight:700;letter-spacing:5px;color:#e8c15a}
+@media (max-width:420px){.stamp-num{font-size:76px}.stamp-side{font-size:11px;letter-spacing:2px}}
