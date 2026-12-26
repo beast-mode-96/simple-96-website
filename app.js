@@ -1283,7 +1283,6 @@
     else if (/^\+?[\d\s\-()]+$/.test(raw) && raw.replace(/\D/g, "").length >= 7) findByContact("phone", raw);
     else searchByUsername(normalize(raw.replace(/^@/, "")));
   }
-  document.getElementById("global-search-btn").addEventListener("click", runGlobalSearch);
   document.getElementById("global-search").addEventListener("keydown", function (event) {
     if (event.key === "Enter") runGlobalSearch();
   });

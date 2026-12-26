@@ -9,7 +9,7 @@ const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
 const theme = readFileSync(new URL("../theme.css", import.meta.url), "utf8");
 
 test("only text, audio call and video call are offered", () => {
-  assert.match(appHtml, /Text message/);
+  assert.doesNotMatch(appHtml, /Text\. Audio call\. Video call\./);
   assert.match(appHtml, /Audio call/);
   assert.match(appHtml, /Video call/);
   assert.match(html, /No status, no story, no channel/);
@@ -33,13 +33,13 @@ test("signaling connect and WebRTC call wiring exist", () => {
 });
 
 test("one theme with a phone layout", () => {
-  assert.match(html, /href="theme\.css\?v=20261226br"/);
+  assert.match(html, /href="theme\.css\?v=20261226bs"/);
   assert.doesNotMatch(html, /<style[\s>]|\sstyle\s*=/i);
   assert.match(theme, /@media \(max-width:480px\)/);
 });
 
 test("every button is wired in app.js", () => {
-  for (const id of ["check-name", "connect", "audio-call", "video-call", "send", "share-name", "end-call", "group-audio-call", "group-video-call", "send-location", "global-search-btn"]) {
+  for (const id of ["check-name", "connect", "audio-call", "video-call", "send", "share-name", "end-call", "group-audio-call", "group-video-call", "send-location"]) {
     assert.match(appHtml, new RegExp(`id="${id}"`));
     assert.match(app, new RegExp(`getElementById\\("${id}"\\)`));
   }
@@ -105,6 +105,8 @@ test("app structure: chats, calls, contacts, settings, bottom nav", () => {
   }
   assert.match(appHtml, /id="chat-list"/);
   assert.match(appHtml, /id="global-search"/);
+  assert.doesNotMatch(appHtml, /global-search-btn/);
+  assert.match(theme, /\.header-search input\{width:100%/);
   assert.doesNotMatch(appHtml, /id="chat-search"|id="find-username"|id="find-phone"|id="find-gmail"/);
   assert.match(appHtml, /id="call-list"/);
   assert.match(appHtml, /id="new-call"/);
@@ -281,7 +283,7 @@ test("Google Search Console verification tag present", () => {
 });
 
 test("professional pass: wording, composer, button states, no tech words", () => {
-  assert.match(appHtml, /Text\. Audio call\. Video call\./);
+  assert.doesNotMatch(appHtml, /<h1>Text\. Audio call\. Video call\.<\/h1>/);
   assert.match(appHtml, /class="composer"/);
   assert.match(appHtml, /placeholder="Type a message"/);
   assert.match(appHtml, /id="end-call"[^>]*disabled>End call/);
@@ -395,12 +397,12 @@ test("live visual fixes: fixed bottom nav, header, composer, sign-in", () => {
 
 test("cache-busting: versioned assets, no-cache headers", () => {
   for (const page of ["index.html", "app.html", "dashboard.html", "privacy.html", "terms.html", "support.html"]) {
-    assert.match(read(page), /href="theme\.css\?v=20261226br"/, page);
+    assert.match(read(page), /href="theme\.css\?v=20261226bs"/, page);
     assert.doesNotMatch(read(page), /href="theme\.css"/, page);
   }
-  assert.match(html, /src="home\.js\?v=20261226br"/);
-  assert.match(appHtml, /src="app\.js\?v=20261226br"/);
-  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261226br"/);
+  assert.match(html, /src="home\.js\?v=20261226bs"/);
+  assert.match(appHtml, /src="app\.js\?v=20261226bs"/);
+  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261226bs"/);
   assert.match(read("_headers"), /Cache-Control: no-cache, must-revalidate/);
 });
 
@@ -409,7 +411,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   assert.match(html, /<h2>Log in<\/h2>/);
   assert.match(html, /<h2>Sign up<\/h2>/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
-  assert.match(html, /src="home\.js\?v=20261226br"/);
+  assert.match(html, /src="home\.js\?v=20261226bs"/);
   // No app UI on home.
   assert.doesNotMatch(html, /bottom-nav|data-nav=|data-view=/);
   assert.doesNotMatch(html,
@@ -418,7 +420,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   // Full app structure on app.html, same wiring.
   assert.match(appHtml, /class="bottom-nav"/);
   assert.match(appHtml, /rel="canonical" href="https:\/\/simple\.msr4096\.com\/app\.html"/);
-  assert.match(appHtml, /src="app\.js\?v=20261226br"/);
+  assert.match(appHtml, /src="app\.js\?v=20261226bs"/);
   assert.doesNotMatch(appHtml, /google-site-verification/);
   // Signup success goes to the app; existing username can continue.
   assert.match(homeJs, /location\.href = "app\.html"/);
@@ -534,7 +536,7 @@ test("beautiful community welcome home: login and signup only", () => {
   assert.doesNotMatch(theme, /\.welcome-page \.navbar\{[^}]*transparent/);
   // Wiring kept: verification tag, home.js, contact forward, returning user.
   assert.match(html, /google-site-verification/);
-  assert.match(html, /src="home\.js\?v=20261226br"/);
+  assert.match(html, /src="home\.js\?v=20261226bs"/);
   assert.match(homeJs, /contactParam/);
   assert.match(homeJs, /app\.html\?contact=/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
@@ -580,7 +582,7 @@ test("gate: app and dashboard closed until log in / sign up", () => {
   // Gate runs in <head> on both inside pages, before body renders.
   for (const page of ["app.html", "dashboard.html"]) {
     const pageHtml = read(page);
-    assert.match(pageHtml, /<script src="gate\.js\?v=20261226br"><\/script>/, page);
+    assert.match(pageHtml, /<script src="gate\.js\?v=20261226bs"><\/script>/, page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("</head>"), page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("<body"), page);
     assert.match(pageHtml, /name="robots" content="noindex, nofollow"/, page);

@@ -228,7 +228,6 @@ button:focus-visible,.btn-link:focus-visible,a:focus-visible,summary:focus-visib
 .call-sign{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex:none;border-radius:50%;background:var(--gold);color:var(--navy);box-shadow:0 2px 8px rgba(10,31,61,.18)}
 
 .navbar{flex-wrap:wrap}
-.header-search{display:flex;gap:8px;flex:1 1 100%;width:100%}
-.header-search input{flex:1 1 auto;min-width:0}
-.header-search button{flex:none}
+.header-search{display:block;flex:1 1 100%;width:100%}
+.header-search input{width:100%;min-width:0;border-radius:999px}
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
