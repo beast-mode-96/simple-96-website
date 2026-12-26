@@ -1486,13 +1486,21 @@
             ? "No favorites yet. Tap the star on a chat."
             : "No chats yet. Find a contact, then say hello.";
       box.appendChild(empty);
+      if (!query && chatFilter === "all") {
+        var find = document.createElement("button");
+        find.type = "button";
+        find.className = "chat-empty-action";
+        find.textContent = "Find a contact";
+        find.addEventListener("click", function () { showView("contacts"); });
+        box.appendChild(find);
+      }
       return;
     }
     names.forEach(function (name) {
       var item = byContact[name];
       var row = document.createElement("button");
       row.type = "button";
-      row.className = "chat-row";
+      row.className = "chat-row" + (counts[name] ? " unread" : "");
       row.setAttribute("role", "listitem");
       var avatar = document.createElement("div");
       avatar.className = "avatar";
@@ -1561,6 +1569,17 @@
   function showView(view) {
     view = validView(view);
     currentView = view;
+    document.body.setAttribute("data-current-view", view);
+    var fab = document.getElementById("new-chat-fab");
+    if (fab) fab.hidden = view !== "chats";
+    if (view === "settings") {
+      var saved = "";
+      try { saved = localStorage.getItem(NAME_KEY) || ""; } catch (error) {}
+      var display = document.getElementById("signup-name").value.trim();
+      document.getElementById("settings-profile-name").textContent = display || "Simple 96";
+      document.getElementById("settings-profile-username").textContent = saved ? "@" + saved : "Your username";
+      document.getElementById("settings-avatar").textContent = (display || saved || "?").charAt(0);
+    }
     document.querySelectorAll(".view-section").forEach(function (section) {
       section.hidden = section.getAttribute("data-view") !== view;
     });
@@ -1637,6 +1656,22 @@
     showView("contacts");
     document.getElementById("contact").focus();
     setStatus("find-status", "Enter a username, then tap Open chat, Audio call or Video call.");
+  });
+
+  document.getElementById("new-chat-fab").addEventListener("click", function () {
+    showView("contacts");
+    document.getElementById("contact").focus();
+  });
+  var searchInput = document.getElementById("global-search");
+  var searchClear = document.getElementById("search-clear");
+  searchInput.addEventListener("input", function () {
+    searchClear.hidden = !searchInput.value;
+  });
+  searchClear.addEventListener("click", function () {
+    searchInput.value = "";
+    searchClear.hidden = true;
+    renderChatList();
+    searchInput.focus();
   });
 
   // Refresh stays signed in: reaffirm the session on every load.

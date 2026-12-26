@@ -285,3 +285,37 @@ button:focus-visible,.btn-link:focus-visible,a:focus-visible,summary:focus-visib
   .chats-view .chat-row{padding:11px 12px;gap:12px}
   .filter-chips{padding:10px 12px 2px}
 }
+
+/* Interface research pass (2026-12-26): patterns learned from
+   public Telegram/WhatsApp layout sources, original design.
+   Search sign + clear, compose FAB, unread rows, one-line
+   conversation header, pinned composer, profile settings box. */
+.header-search{position:relative}
+.header-search input{padding-left:48px;padding-right:52px}
+.search-sign{position:absolute;left:16px;top:50%;transform:translateY(-50%);display:inline-flex;color:var(--muted);pointer-events:none}
+.search-clear{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;background:transparent;color:var(--muted);font-size:24px;line-height:1}
+.search-clear:hover{background:var(--soft-blue)}
+.fab{position:fixed;right:18px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:49;width:60px;height:60px;min-height:60px;padding:0;border-radius:50%;background:var(--gold);color:var(--navy);box-shadow:0 10px 24px rgba(22,35,63,.30)}
+.fab:hover{background:var(--gold-2)}
+.chat-row.unread .chat-row-name{font-weight:900}
+.chat-row.unread .chat-row-preview{color:var(--text);font-weight:700}
+.chat-row.unread .chat-row-meta{color:var(--ok);font-weight:800}
+.chat-empty-action{display:flex;margin:4px auto 24px;border-radius:999px;padding:13px 26px}
+.profile-box{display:flex;align-items:center;gap:16px;padding:18px 16px}
+.profile-avatar{width:64px;height:64px;font-size:26px;background:var(--soft-blue);border:2px solid var(--gold)}
+.profile-box .settings-main strong{font-size:20px}
+.chat-header{gap:10px}
+.chat-header-main{flex:1;min-width:0}
+.chat-header-main h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icon-btn{flex:none;width:48px;height:48px;min-height:48px;padding:0;border-radius:50%;background:var(--soft-blue);color:var(--navy);font-size:26px}
+.icon-btn:hover{background:var(--soft-blue-2)}
+.call-btn{background:var(--gold);color:var(--navy)}
+.slim-actions{margin-top:10px}
+.slim-actions button{min-height:44px;padding:9px 14px;font-size:14px}
+.composer{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom));z-index:5;align-items:center;gap:8px;margin-top:12px;padding:8px;background:var(--panel);border:1px solid var(--line);border-radius:999px;box-shadow:0 8px 20px rgba(22,35,63,.12)}
+.composer input{border:0;background:transparent;box-shadow:none;padding:10px 6px}
+.composer input:focus{box-shadow:none}
+.send-btn{flex:none;width:50px;height:50px;min-height:50px;padding:0;border-radius:50%}
+.location-btn{background:transparent}
+.composer-note{text-align:center;font-size:12px}
+@media (max-width:480px){.fab{right:14px;width:56px;height:56px;min-height:56px}}
