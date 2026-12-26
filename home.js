@@ -32,8 +32,13 @@
     }
     return { ok: true, username: name };
   }
-  function setStatus(id, text) {
-    document.getElementById(id).textContent = text;
+  // Warning/error status is red, bold, high tone (Sultan
+  // 2026-12-26); success stays green, progress stays normal.
+  function setStatus(id, text, kind) {
+    var el = document.getElementById(id);
+    el.textContent = text;
+    el.classList.toggle("status-warning", kind === "warning");
+    el.classList.toggle("status-success", kind === "success");
   }
   function serverUrl() {
     return (localStorage.getItem(SERVER_KEY) || DEFAULT_SERVER)
@@ -172,9 +177,11 @@
       .then(function (json) {
         if (normalize(document.getElementById("username").value) !==
             check.username) return;
-        setStatus("signup-status", json && json.ok && !mine
+        var taken = json && json.ok && !mine;
+        setStatus("signup-status", taken
           ? "@" + check.username + " is already taken."
-          : "@" + check.username + " is available.");
+          : "@" + check.username + " is available.",
+          taken ? "warning" : "success");
       })
       .catch(function () { setStatus("signup-status", ""); });
   }
@@ -265,7 +272,7 @@
     resetFails();
     if (isSignedIn()) {
       setStatus("login-status",
-        "Fingerprint confirmed. Opening Simple 96…");
+        "Fingerprint confirmed. Opening Simple 96…", "success");
       var pending = new URLSearchParams(location.search)
         .get("contact");
       location.href = "app.html" + (pending &&
@@ -274,7 +281,8 @@
         : "");
     } else {
       setStatus("login-status",
-        "Fingerprint confirmed. Sign up or recover your account first.");
+        "Fingerprint confirmed. Sign up or recover your account first.",
+        "warning");
     }
   }
   function fingerprintFailed(error) {
@@ -283,7 +291,7 @@
       error && error.name === "NotAllowedError"
         ? "Fingerprint was cancelled or timed out. Try again."
         : "Fingerprint did not work on this phone. " +
-          "Use Recover account below.");
+          "Use Recover account below.", "warning");
   }
   function verifyFingerprint(credentialId, done) {
     var options = {
@@ -380,7 +388,7 @@
         noteFail();
         setStatus("login-status",
           "Fingerprint is not available in this browser. " +
-          "Use Recover account below.");
+          "Use Recover account below.", "warning");
         return;
       }
       button.disabled = true;
@@ -560,7 +568,7 @@
   // The access token stays on this device (session storage,
   // never sent to our server); chat backup/storage will be
   // encrypted files in the user's own Drive app folder.
-  function gmailStatus(text) { setStatus("gmail-status", text); }
+  function gmailStatus(text, kind) { setStatus("gmail-status", text, kind); }
   function loadGoogleScript() {
     return new Promise(function (resolve, reject) {
       if (window.google && google.accounts && google.accounts.oauth2) {
@@ -578,7 +586,7 @@
   // connected address comes from Google, never from typing.
   function connectGmail(status, done) {
       if (!GOOGLE_CLIENT_ID) {
-        status("Connect Gmail is not switched on yet.");
+        status("Connect Gmail is not switched on yet.", "warning");
         return;
       }
       status("Opening Google…");
@@ -588,7 +596,7 @@
           scope: "email https://www.googleapis.com/auth/drive.appdata",
           callback: function (response) {
             if (!response || !response.access_token) {
-              status("Gmail was not connected. Try again.");
+              status("Gmail was not connected. Try again.", "warning");
               return;
             }
             sessionStorage.setItem("simple96_gmail_token",
@@ -603,16 +611,16 @@
                 done(email);
               }).catch(function () {
                 status("Gmail connected, but the address " +
-                  "could not be read. Try again.");
+                  "could not be read. Try again.", "warning");
               });
           },
           error_callback: function () {
-            status("Gmail was not connected. Try again.");
+            status("Gmail was not connected. Try again.", "warning");
           },
         });
         client.requestAccessToken();
       }).catch(function () {
-        status("Google could not load. Check internet.");
+        status("Google could not load. Check internet.", "warning");
       });
   }
   // Sign up order (Sultan 2026-12-26): Gmail connected and
@@ -646,7 +654,7 @@
     .addEventListener("click", function () {
       if (!GOOGLE_CLIENT_ID) {
         gmailStatus("Gmail connect is not switched on yet. " +
-          "Connect Gmail first, then sign up.");
+          "Connect Gmail first, then sign up.", "warning");
         refreshSignupGate();
         return;
       }
@@ -664,8 +672,8 @@
   var recoverConnectedGmail = "";
   document.getElementById("recover-connect-gmail")
     .addEventListener("click", function () {
-      connectGmail(function (text) {
-        setStatus("recover-status", text);
+      connectGmail(function (text, kind) {
+        setStatus("recover-status", text, kind);
       }, function (email) {
         recoverConnectedGmail = email;
         var tick = document.getElementById("recover-gmail-tick");
@@ -684,7 +692,7 @@
   var connectedGmail = localStorage.getItem(GMAIL_KEY);
   if (connectedGmail) {
     gmailStatus("Connect Gmail to verify " + connectedGmail +
-      " before sign up.");
+      " before sign up.", "warning");
   }
   refreshSignupGate();
 
@@ -692,22 +700,22 @@
     .addEventListener("click", function () {
       var check = validateUsername(
         document.getElementById("username").value);
-      if (!check.ok) { setStatus("signup-status", check.reason); return; }
+      if (!check.ok) { setStatus("signup-status", check.reason, "warning"); return; }
       var username = check.username;
       if (!document.getElementById("signup-name").value.trim()) {
-        setStatus("signup-status", "Name is required.");
+        setStatus("signup-status", "Name is required.", "warning");
         return;
       }
       // Verified Gmail first: no key is generated before this.
       if (!refreshSignupGate()) {
         setStatus("signup-status",
           "Connect Gmail first. Your key is made only after " +
-          "Gmail is verified.");
+          "Gmail is verified.", "warning");
         return;
       }
       if (!document.getElementById("terms-tick").checked) {
         setStatus("signup-status",
-          "Tick the Privacy | Terms & Conditions box first.");
+          "Tick the Privacy | Terms & Conditions box first.", "warning");
         return;
       }
       localStorage.setItem(NAME_KEY, username);
@@ -748,7 +756,7 @@
           }).then(function (sharesStatus) {
             setStatus("signup-status",
               "Connected as @" + username + ". " + sharesStatus +
-              " Opening Simple 96…");
+              " Opening Simple 96…", "success");
             var pending = new URLSearchParams(location.search)
               .get("contact");
             location.href = "app.html" + (pending &&
@@ -765,7 +773,8 @@
               ? "Username @" + username + " is already registered. If it is yours on this device, open Simple 96; if not, choose another name."
               : error && /Gmail|Phone/.test(error.message)
                 ? error.message
-                : "Could not connect. Check your internet and try again.");
+                : "Could not connect. Check your internet and try again.",
+            "warning");
         });
     });
 
@@ -782,12 +791,12 @@
       var gmail = recoverConnectedGmail;
       if (!check.ok || !phone) {
         setStatus("recover-status",
-          "Enter username and phone number.");
+          "Enter username and phone number.", "warning");
         return;
       }
       if (!/^\+?[1-9][\d\s\-()]{7,17}$/.test(phone)) {
         setStatus("recover-status",
-          "Enter your phone with country code.");
+          "Enter your phone with country code.", "warning");
         return;
       }
       // Typed Gmail is not proof: Connect Gmail is required.
@@ -796,12 +805,12 @@
       if (!GOOGLE_CLIENT_ID) {
         setStatus("recover-status",
           "Connect Gmail is not switched on yet. " +
-          "Recovery needs Google sign-in.");
+          "Recovery needs Google sign-in.", "warning");
         return;
       }
       if (!recoverConnectedGmail) {
         setStatus("recover-status",
-          "Connect your Gmail first.");
+          "Connect your Gmail first.", "warning");
         return;
       }
       // Connected Gmail must be exactly the signup Gmail:
@@ -868,7 +877,8 @@
               localStorage.setItem(SESSION_KEY, "1");
               resetFails();
               setStatus("recover-status",
-                "Recovered @" + check.username + ". Opening Simple 96…");
+                "Recovered @" + check.username + ". Opening Simple 96…",
+                "success");
               location.href = "app.html";
             });
         });
@@ -878,7 +888,7 @@
         setStatus("recover-status",
           error && error.message === "fingerprint-cancelled"
             ? "Fingerprint cancelled. Recovery not completed."
-            : "Recovery did not match. Check and try again.");
+            : "Recovery did not match. Check and try again.", "warning");
       });
     });
 
@@ -910,6 +920,7 @@
   if (signedIn) {
     document.getElementById("open-app").hidden = false;
     setStatus("welcome-back",
-      "Welcome back, @" + savedName + ". Continue in Simple 96.");
+      "Welcome back, @" + savedName + ". Continue in Simple 96.",
+      "success");
   }
 })();

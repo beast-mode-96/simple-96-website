@@ -162,6 +162,9 @@ button:focus-visible,.btn-link:focus-visible,a:focus-visible,summary:focus-visib
 }
 
 .small-line{font-size:13px;margin:8px 0 0;min-height:0}
+/* Warning/error: red, bold, high tone. Success: green. */
+.status-warning{color:var(--danger);font-weight:800;font-size:15px}
+.status-success{color:var(--ok);font-weight:700}
 .recover-wrap{text-align:center;margin-top:10px}
 .recover-plate{display:block;width:100%;background:var(--panel-2);color:var(--muted);border:1px solid var(--line);border-radius:10px;font-weight:600;font-size:14px;min-height:48px;padding:10px 16px}
 .recover-plate:hover{background:var(--soft-blue)}
