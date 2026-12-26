@@ -33,7 +33,7 @@ test("signaling connect and WebRTC call wiring exist", () => {
 });
 
 test("one theme with a phone layout", () => {
-  assert.match(html, /href="theme\.css\?v=20261226x"/);
+  assert.match(html, /href="theme\.css\?v=20261226y"/);
   assert.doesNotMatch(html, /<style[\s>]|\sstyle\s*=/i);
   assert.match(theme, /@media \(max-width:480px\)/);
 });
@@ -214,7 +214,7 @@ test("mandatory 96 signup and login flow", () => {
   const dashboard = readFileSync(new URL("../dashboard.html", import.meta.url), "utf8");
   assert.match(appHtml, /<h2>Settings<\/h2>/);
   assert.match(html, /id="login-btn" type="button">Device \/ fingerprint<\/button>/);
-  assert.match(html, /id="login-96" href="https:\/\/security\.msr4096\.com\/login\?next=simple">Sign in with 96</);
+  assert.doesNotMatch(html, /Sign in with 96|id="login-96"/);
   assert.match(html, />Username<\/label>/);
   assert.match(homeJs, /autoCheckUsername/);
   assert.match(dashboard, /href="https:\/\/security\.msr4096\.com\/login\?next=simple">Device \/ fingerprint/);
@@ -339,12 +339,12 @@ test("live visual fixes: fixed bottom nav, header, composer, sign-in", () => {
 test("cache-busting: versioned assets, no-cache headers", () => {
   for (const page of ["index.html", "app.html", "dashboard.html", "how-it-works.html",
     "privacy.html", "terms.html", "support.html"]) {
-    assert.match(read(page), /href="theme\.css\?v=20261226x"/, page);
+    assert.match(read(page), /href="theme\.css\?v=20261226y"/, page);
     assert.doesNotMatch(read(page), /href="theme\.css"/, page);
   }
-  assert.match(html, /src="home\.js\?v=20261226x"/);
-  assert.match(appHtml, /src="app\.js\?v=20261226x"/);
-  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261226x"/);
+  assert.match(html, /src="home\.js\?v=20261226y"/);
+  assert.match(appHtml, /src="app\.js\?v=20261226y"/);
+  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261226y"/);
   assert.match(read("_headers"), /Cache-Control: no-cache, must-revalidate/);
 });
 
@@ -353,7 +353,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   assert.match(html, /<h2>Log in<\/h2>/);
   assert.match(html, /<h2>Sign up<\/h2>/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
-  assert.match(html, /src="home\.js\?v=20261226x"/);
+  assert.match(html, /src="home\.js\?v=20261226y"/);
   // No app UI on home.
   assert.doesNotMatch(html, /bottom-nav|data-nav=|data-view=/);
   assert.doesNotMatch(html,
@@ -362,7 +362,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   // Full app structure on app.html, same wiring.
   assert.match(appHtml, /class="bottom-nav"/);
   assert.match(appHtml, /rel="canonical" href="https:\/\/simple\.msr4096\.com\/app\.html"/);
-  assert.match(appHtml, /src="app\.js\?v=20261226x"/);
+  assert.match(appHtml, /src="app\.js\?v=20261226y"/);
   assert.doesNotMatch(appHtml, /google-site-verification/);
   // Signup success goes to the app; existing username can continue.
   assert.match(homeJs, /location\.href = "app\.html"/);
@@ -461,7 +461,7 @@ test("beautiful community welcome home: login and signup only", () => {
   assert.doesNotMatch(theme, /\.welcome-page \.navbar\{[^}]*transparent/);
   // Wiring kept: verification tag, home.js, contact forward, returning user.
   assert.match(html, /google-site-verification/);
-  assert.match(html, /src="home\.js\?v=20261226x"/);
+  assert.match(html, /src="home\.js\?v=20261226y"/);
   assert.match(homeJs, /contactParam/);
   assert.match(homeJs, /app\.html\?contact=/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
@@ -478,7 +478,7 @@ test("login items inside login, signup items inside signup", () => {
   assert.match(loginCard, /id="welcome-back"/);
   assert.doesNotMatch(loginCard,
     /id="(username|signup-gmail|signup-phone|connect)"/);
-  // Quiet recovery plate sits under the login button only.
+  // Recovery button is permanent under the login button.
   assert.match(loginCard, /id="recover-toggle" class="recover-plate"/);
   assert.ok(loginCard.indexOf('id="login-btn"') <
     loginCard.indexOf('id="recover-toggle"'));
@@ -497,7 +497,7 @@ test("gate: app and dashboard closed until log in / sign up", () => {
   // Gate runs in <head> on both inside pages, before body renders.
   for (const page of ["app.html", "dashboard.html"]) {
     const pageHtml = read(page);
-    assert.match(pageHtml, /<script src="gate\.js\?v=20261226x"><\/script>/, page);
+    assert.match(pageHtml, /<script src="gate\.js\?v=20261226y"><\/script>/, page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("</head>"), page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("<body"), page);
     assert.match(pageHtml, /name="robots" content="noindex, nofollow"/, page);
@@ -545,9 +545,11 @@ test("recover account: username + email/phone, no phrase, honest custodian line"
   const loginCard = html.slice(html.indexOf("<h2>Log in</h2>"),
     html.indexOf("<h2>Sign up</h2>"));
   assert.match(loginCard, /id="recover-toggle" class="recover-plate"[^>]*>Recover account<\/button>/);
-  // Opens itself only after 3 failed tries; success resets.
+  // Button always visible; form opens on tap and by itself
+  // after 3 failed tries; success resets.
   assert.match(homeJs, /simple96_login_fails/);
-  assert.match(homeJs, /simple96_login_pending/);
+  assert.doesNotMatch(homeJs, /simple96_login_pending|login-96|Sign in with 96/);
+  assert.doesNotMatch(loginCard, /id="recover-toggle"[^>]*hidden/);
   assert.match(homeJs, /failCount\(\) >= 3/);
   assert.match(homeJs, /recover-hot/);
   assert.match(homeJs, /function noteFail\(\)/);
@@ -599,12 +601,13 @@ test("sign up only: Name, Username, Phone number, Gmail mandatory", () => {
 test("log in card only Device / fingerprint button", () => {
   const loginCard = html.slice(html.indexOf("<h2>Log in</h2>"),
     html.indexOf("<h2>Sign up</h2>"));
-  // Main button is a real button (WebAuthn prompt), not a link;
-  // 96 sign-in stays a small secondary link under it.
+  // Main button is a real button (WebAuthn prompt), not a link.
+  // No "Sign in with 96" link under it (Sultan 2026-12-26).
   assert.match(loginCard,
     /<button class="btn-link signin-btn" id="login-btn" type="button">Device \/ fingerprint<\/button>/);
-  assert.match(loginCard,
-    /id="login-96" href="https:\/\/security\.msr4096\.com\/login\?next=simple">Sign in with 96</);
+  assert.doesNotMatch(loginCard, /Sign in with 96|id="login-96"/);
+  assert.match(loginCard, /id="recover-toggle" class="recover-plate"[^>]*>Recover account<\/button>/);
+  assert.doesNotMatch(loginCard, /id="recover-toggle"[^>]*hidden/);
   assert.match(loginCard, /id="login-status" role="status"/);
   assert.match(loginCard, /id="open-app" href="app\.html" hidden>Open Simple 96</);
   assert.doesNotMatch(loginCard, /password/i);
@@ -656,8 +659,8 @@ test("fingerprint button asks the phone (WebAuthn platform)", () => {
     /Fingerprint was cancelled or timed out\. Try again\./);
   assert.match(homeJs, /Fingerprint is not available in this browser\./);
   assert.match(homeJs, /Waiting for your fingerprint…/);
-  // 96 sign-in is the small secondary link, pending-counted.
-  assert.match(homeJs, /getElementById\("login-96"\)/);
+  // No 96 sign-in link or handler remains on the login page.
+  assert.doesNotMatch(homeJs, /login-96|Sign in with 96/);
 });
 
 test("connect Gmail ready, honest until Google client is added", () => {

@@ -9,7 +9,6 @@
   var SESSION_KEY = "simple96_session";
   var TAB_KEY = "simple96_welcome_tab";
   var FAILS_KEY = "simple96_login_fails";
-  var PENDING_KEY = "simple96_login_pending";
   var PASSKEY_KEY = "simple96_passkey_id";
   var GMAIL_KEY = "simple96_connected_gmail";
   // CONFIG PLACEHOLDER: paste the free Google OAuth Web client ID
@@ -211,11 +210,11 @@
   window.addEventListener("hashchange", restoreCard);
   restoreCard();
 
-  // Recovery stays a quiet plate under the login button. It
-  // opens by itself only after 3 failed tries on this device.
-  // Honest counting: a cancelled/failed fingerprint try counts,
-  // a return from 96 sign-in with no session counts, and a
-  // failed recover match counts too. Success resets to zero.
+  // Recovery button is permanent under the login button: always
+  // visible, its form opens on tap. After 3 failed tries on this
+  // device the form also opens by itself and the plate highlights.
+  // A cancelled/failed fingerprint try and a failed recover match
+  // count; success resets to zero.
   function failCount() {
     return parseInt(localStorage.getItem(FAILS_KEY) || "0", 10) || 0;
   }
@@ -238,7 +237,6 @@
   }
   function resetFails() {
     localStorage.removeItem(FAILS_KEY);
-    localStorage.removeItem(PENDING_KEY);
   }
   // Device / fingerprint: real WebAuthn platform prompt on this
   // phone (fingerprint / face / screen lock). First tap enrols a
@@ -283,7 +281,7 @@
       error && error.name === "NotAllowedError"
         ? "Fingerprint was cancelled or timed out. Try again."
         : "Fingerprint did not work on this phone. " +
-          "Use Sign in with 96 or Recover account.");
+          "Use Recover account below.");
   }
   function verifyFingerprint(credentialId, done) {
     var options = {
@@ -380,7 +378,7 @@
         noteFail();
         setStatus("login-status",
           "Fingerprint is not available in this browser. " +
-          "Use Sign in with 96 or Recover account.");
+          "Use Recover account below.");
         return;
       }
       button.disabled = true;
@@ -412,10 +410,6 @@
       }).then(function () {
         button.disabled = false;
       });
-    });
-  document.getElementById("login-96")
-    .addEventListener("click", function () {
-      localStorage.setItem(PENDING_KEY, "1");
     });
   document.getElementById("recover-toggle")
     .addEventListener("click", function () {
@@ -671,7 +665,6 @@
   if (signedIn) {
     resetFails();
   } else if (localStorage.getItem(PENDING_KEY) === "1") {
-    localStorage.removeItem(PENDING_KEY);
     noteFail();
   } else {
     showRecoverState();
