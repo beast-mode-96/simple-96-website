@@ -1442,7 +1442,7 @@
   var FAVORITES_KEY = "simple96_favorites";
   var chatFilter = "all";
   var VIEW_KEY = "simple96_view";
-  var VIEWS = ["chats", "chat", "calls", "contacts", "settings"];
+  var VIEWS = ["chats", "chat", "calls", "contacts", "settings", "info"];
   var currentView = "chats";
   function loadJson(key, fallback) {
     try { return JSON.parse(localStorage.getItem(key) || "null") || fallback; }
@@ -1757,7 +1757,8 @@
     });
     document.querySelectorAll("[data-nav]").forEach(function (button) {
       if (button.getAttribute("data-nav") === view ||
-          (view === "chat" && button.getAttribute("data-nav") === "chats")) {
+          (view === "chat" && button.getAttribute("data-nav") === "chats") ||
+          (view === "info" && button.getAttribute("data-nav") === "settings")) {
         button.setAttribute("aria-current", "page");
       } else {
         button.removeAttribute("aria-current");
@@ -1791,6 +1792,7 @@
       catch (error) { view = "chats"; }
     }
     // A conversation needs a chosen contact; without one, Chats list.
+    if (view === "info") return "settings";
     if (view === "chat" &&
         !validateUsername(document.getElementById("contact").value).ok) {
       return "chats";
@@ -1841,6 +1843,26 @@
     });
   });
   document.getElementById("contact").addEventListener("input", updateChatHeader);
+  document.querySelectorAll("[data-info]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      var page = button.getAttribute("data-info");
+      var titles = { support: "Support", privacy: "Privacy Policy",
+        terms: "Terms & Conditions" };
+      document.getElementById("info-title").textContent = titles[page] || "Support";
+      var source = document.getElementById("info-" + page);
+      var body = document.getElementById("info-body");
+      body.replaceChildren();
+      if (source) {
+        Array.prototype.forEach.call(source.childNodes, function (node) {
+          body.appendChild(node.cloneNode(true));
+        });
+      }
+      showView("info");
+    });
+  });
+  document.getElementById("info-back").addEventListener("click", function () {
+    showView("settings", "replace");
+  });
   document.getElementById("back-to-chats").addEventListener("click", function () {
     showView("chats", "replace");
   });

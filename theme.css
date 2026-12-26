@@ -419,3 +419,8 @@ body:has(.bottom-nav){padding-bottom:70px}
 .profile-row{display:flex;justify-content:space-between;gap:14px;padding:11px 2px;border-bottom:1px solid var(--line)}
 .profile-row span{color:var(--muted)}
 .profile-row strong{text-align:right;overflow-wrap:anywhere}
+.info-view{padding:6px 16px 18px;background:var(--bg)}
+.info-head{display:flex;align-items:center;gap:12px}
+.info-head h2{margin:10px 0 8px}
+.info-body{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:6px 16px 14px}
+button.settings-link{width:100%;background:transparent;border:0;text-align:left;font:inherit;color:var(--text);cursor:pointer}
