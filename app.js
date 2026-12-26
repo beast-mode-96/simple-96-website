@@ -69,6 +69,12 @@
       : "Not saved on this device");
     row("profile-device-row", saved(API96_KEY)
       ? "This phone · Registered" : "This phone");
+    // Older accounts were made before phone/Gmail were saved on
+    // the device: offer to add them here (verified below).
+    var phoneAdd = document.getElementById("profile-phone-add");
+    if (phoneAdd) phoneAdd.hidden = phone.length > 4;
+    var gmailAdd = document.getElementById("profile-gmail-add");
+    if (gmailAdd) gmailAdd.hidden = gmail.indexOf("@") > 0;
   }
   function loadOwnName() {
     var username = "";
@@ -1371,6 +1377,55 @@
     openChat(foundUsername);
     startCall("video");
   });
+  // Add phone/Gmail to profile on this device: the value is
+  // hashed here, the account's own device signs, and the server
+  // only answers match or not. Saved on device only after a match.
+  function addProfileContact(kind) {
+    var username = myUsername();
+    var input = document.getElementById(
+      kind === "phone" ? "profile-phone-input" : "profile-gmail-input");
+    var raw = input.value.trim();
+    if (kind === "phone" && !isValidPhone(raw)) {
+      setStatus("profile-status",
+        "Enter your phone with country code, like +971 50 1234567.", "warning");
+      return;
+    }
+    if (kind === "email" && !/^[^\s@]+@gmail\.com$/i.test(raw)) {
+      setStatus("profile-status", "Enter your Gmail, like you@gmail.com.", "warning");
+      return;
+    }
+    setStatus("profile-status", "Checking…");
+    discoverHash(kind, raw).then(function (hash) {
+      var payload = JSON.stringify(
+        ["simple96", "profile-check", username, kind, hash]);
+      return signPayload(payload).then(function (signature) {
+        serverUrl = findBase();
+        return postJson("/profile/check", { username: username,
+          kind: kind, hash: hash, signature: signature });
+      });
+    }).then(function (result) {
+      if (!result.json.ok || !result.json.match) {
+        setStatus("profile-status", kind === "phone"
+          ? "That phone does not match this account. Check and try again."
+          : "That Gmail does not match this account. Check and try again.",
+          "warning");
+        return;
+      }
+      try {
+        localStorage.setItem(kind === "phone" ? PHONE_KEY : GMAIL_KEY, raw);
+      } catch (error) {}
+      input.value = "";
+      paintProfile();
+      setStatus("profile-status",
+        kind === "phone" ? "Phone added." : "Gmail added.", "success");
+    }).catch(function () {
+      setStatus("profile-status", "Could not check. Try again.", "warning");
+    });
+  }
+  document.getElementById("profile-phone-save")
+    .addEventListener("click", function () { addProfileContact("phone"); });
+  document.getElementById("profile-gmail-save")
+    .addEventListener("click", function () { addProfileContact("email"); });
   document.getElementById("discover-on").addEventListener("click", function () {
     var username = myUsername();
     if (!validateUsername(username).ok) {
