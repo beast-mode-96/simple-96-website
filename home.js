@@ -7,6 +7,7 @@
   var DEVICE_KEY = "simple96_device_id";
   var KEYPAIR_KEY = "simple96_device_keypair";
   var PHRASE_KEY = "simple96_recovery_phrase";
+  var SESSION_KEY = "simple96_session";
   var DEFAULT_SERVER =
     "https://simple-96-signaling.sultanramzanrana.workers.dev";
 
@@ -213,9 +214,15 @@
             throw new Error("taken");
           }
           if (!response.ok) throw new Error("register failed");
+          localStorage.setItem(SESSION_KEY, "1");
           setStatus("server-status",
             "Connected as @" + username + ". Opening Simple 96…");
-          location.href = "app.html";
+          var pending = new URLSearchParams(location.search)
+            .get("contact");
+          location.href = "app.html" + (pending &&
+            validateUsername(pending).ok
+            ? "?contact=" + encodeURIComponent(normalize(pending))
+            : "");
         })
         .catch(function (error) {
           button.disabled = false;
@@ -232,12 +239,18 @@
   // Already signed up on this device: offer to continue straight
   // into the app. A shared contact link also goes to the app.
   var contactParam = new URLSearchParams(location.search).get("contact");
-  if (contactParam && validateUsername(contactParam).ok) {
+  var savedName = localStorage.getItem(NAME_KEY);
+  var signedIn = savedName && validateUsername(savedName).ok &&
+    localStorage.getItem(SESSION_KEY) === "1";
+  if (contactParam && validateUsername(contactParam).ok && signedIn) {
     location.replace("app.html?contact=" +
       encodeURIComponent(normalize(contactParam)));
     return;
   }
-  var savedName = localStorage.getItem(NAME_KEY);
+  document.getElementById("open-app")
+    .addEventListener("click", function () {
+      localStorage.setItem(SESSION_KEY, "1");
+    });
   if (savedName && validateUsername(savedName).ok) {
     document.getElementById("username").value = savedName;
     document.getElementById("open-app").hidden = false;

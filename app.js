@@ -11,6 +11,7 @@
   var KEYPAIR_KEY = "simple96_device_keypair";
   var PHRASE_KEY = "simple96_recovery_phrase";
   var API96_KEY = "simple96_api96_device";
+  var SESSION_KEY = "simple96_session";
   var API96_BASE = "https://msr-4096.sultanramzanrana.workers.dev";
 
   var serverUrl = "";
@@ -774,6 +775,7 @@
     setCallActive(false);
     serverUrl = "";
     try { localStorage.removeItem(SERVER_KEY); } catch (error) {}
+    try { localStorage.removeItem(SESSION_KEY); } catch (error) {}
     phraseShown = false;
     document.getElementById("show-phrase").textContent = "Show recovery phrase";
     setStatus("phrase-status",
@@ -782,6 +784,7 @@
     setStatus("server-status",
       "Signed out. Your username and messages stay on this device. Tap Connect to sign in again.");
     setStatus("call-status", "Signed out.");
+    location.replace("index.html");
   }
   document.getElementById("sign-out").addEventListener("click", signOut);
 
@@ -829,6 +832,7 @@
         }
         if (envelope.from && isBlocked(envelope.from)) return;
         if (envelope.type === "connected") {
+          try { localStorage.setItem(SESSION_KEY, "1"); } catch (error) {}
           document.getElementById("connect").textContent = "Connected";
           { const el = document.getElementById("server-status");
             const dot = document.createElement("span"); dot.className = "dot on";

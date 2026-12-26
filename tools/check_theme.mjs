@@ -13,8 +13,13 @@ for (const page of pages) {
   if ((html.match(/class="navbar"/g) || []).length !== 1) failures.push(page + ": navbar count is not 1");
   if ((html.match(/class="footer"/g) || []).length !== 1) failures.push(page + ": footer count is not 1");
   if (!/name="viewport"/.test(html)) failures.push(page + ": viewport meta missing (phone layout)");
-  // Home is login/signup only: no nav/footer links except privacy/terms.
-  if (page !== "index.html" && !html.includes('href="dashboard.html"')) failures.push(page + ": dashboard not linked");
+  // Inside pages link each other; public pages never expose inside.
+  if ((page === "app.html" || page === "dashboard.html") &&
+      !html.includes('href="dashboard.html"')) failures.push(page + ": dashboard not linked");
+  if (page !== "app.html" && page !== "dashboard.html" &&
+      /href="(app|dashboard)\.html"/.test(html) && page !== "index.html") {
+    failures.push(page + ": public page links inside");
+  }
   if (!/rel="canonical" href="https:\/\/simple\.msr4096\.com\//.test(html)) {
     failures.push(page + ": canonical missing");
   }
