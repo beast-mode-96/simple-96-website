@@ -33,7 +33,7 @@ test("signaling connect and WebRTC call wiring exist", () => {
 });
 
 test("one theme with a phone layout", () => {
-  assert.match(html, /href="theme\.css\?v=20261226cc"/);
+  assert.match(html, /href="theme\.css\?v=20261226cd"/);
   assert.doesNotMatch(html, /<style[\s>]|\sstyle\s*=/i);
   assert.match(theme, /@media \(max-width:480px\)/);
 });
@@ -399,12 +399,12 @@ test("live visual fixes: fixed bottom nav, header, composer, sign-in", () => {
 
 test("cache-busting: versioned assets, no-cache headers", () => {
   for (const page of ["index.html", "app.html", "dashboard.html", "privacy.html", "terms.html", "support.html"]) {
-    assert.match(read(page), /href="theme\.css\?v=20261226cc"/, page);
+    assert.match(read(page), /href="theme\.css\?v=20261226cd"/, page);
     assert.doesNotMatch(read(page), /href="theme\.css"/, page);
   }
-  assert.match(html, /src="home\.js\?v=20261226cc"/);
-  assert.match(appHtml, /src="app\.js\?v=20261226cc"/);
-  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261226cc"/);
+  assert.match(html, /src="home\.js\?v=20261226cd"/);
+  assert.match(appHtml, /src="app\.js\?v=20261226cd"/);
+  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261226cd"/);
   assert.match(read("_headers"), /Cache-Control: no-cache, must-revalidate/);
 });
 
@@ -413,7 +413,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   assert.match(html, /<h2>Log in<\/h2>/);
   assert.match(html, /<h2>Sign up<\/h2>/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
-  assert.match(html, /src="home\.js\?v=20261226cc"/);
+  assert.match(html, /src="home\.js\?v=20261226cd"/);
   // No app UI on home.
   assert.doesNotMatch(html, /bottom-nav|data-nav=|data-view=/);
   assert.doesNotMatch(html,
@@ -422,10 +422,10 @@ test("home is only log in and sign up; app lives on app.html", () => {
   // Full app structure on app.html, same wiring.
   assert.match(appHtml, /class="bottom-nav"/);
   assert.match(appHtml, /rel="canonical" href="https:\/\/simple\.msr4096\.com\/app\.html"/);
-  assert.match(appHtml, /src="app\.js\?v=20261226cc"/);
+  assert.match(appHtml, /src="app\.js\?v=20261226cd"/);
   assert.doesNotMatch(appHtml, /google-site-verification/);
   // Signup success goes to the app; existing username can continue.
-  assert.match(homeJs, /location\.href = "app\.html"/);
+  assert.match(homeJs, /location\.replace\("app\.html"/);
   assert.match(homeJs, /getElementById\("open-app"\)\.hidden = false/);
   assert.match(homeJs, /Welcome back/);
   assert.match(homeJs, /simple96-discover:/);
@@ -538,7 +538,7 @@ test("beautiful community welcome home: login and signup only", () => {
   assert.doesNotMatch(theme, /\.welcome-page \.navbar\{[^}]*transparent/);
   // Wiring kept: verification tag, home.js, contact forward, returning user.
   assert.match(html, /google-site-verification/);
-  assert.match(html, /src="home\.js\?v=20261226cc"/);
+  assert.match(html, /src="home\.js\?v=20261226cd"/);
   assert.match(homeJs, /contactParam/);
   assert.match(homeJs, /app\.html\?contact=/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
@@ -584,7 +584,7 @@ test("gate: app and dashboard closed until log in / sign up", () => {
   // Gate runs in <head> on both inside pages, before body renders.
   for (const page of ["app.html", "dashboard.html"]) {
     const pageHtml = read(page);
-    assert.match(pageHtml, /<script src="gate\.js\?v=20261226cc"><\/script>/, page);
+    assert.match(pageHtml, /<script src="gate\.js\?v=20261226cd"><\/script>/, page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("</head>"), page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("<body"), page);
     assert.match(pageHtml, /name="robots" content="noindex, nofollow"/, page);
@@ -966,14 +966,14 @@ test("bottom nav stays on chosen view and refresh keeps it", () => {
   assert.match(app, /var VIEWS = \["chats", "chat", "calls", "contacts", "settings"\]/);
   assert.match(app, /function validView\(view\)/);
   assert.match(app, /localStorage\.setItem\(VIEW_KEY, view\)/);
-  assert.match(app, /history\.replaceState\(null, "",\s*location\.pathname \+ location\.search \+ "#" \+ view\)/);
+  assert.match(app, /history\.pushState\(\{ simple96View: view \}/);
   // Delegated tap handling on the bar, badge/label taps included.
   assert.match(app, /bottomNav\.addEventListener\("click"/);
   assert.match(app, /event\.target\.closest\("\[data-nav\]"\)/);
   assert.match(app, /event\.preventDefault\(\);\s*showView\(button\.getAttribute\("data-nav"\)\)/);
   assert.match(app, /addEventListener\("hashchange"/);
   // Refresh restores hash/saved view; load never forces Chats.
-  assert.match(app, /showView\(contactParam \? "chat" : restoreView\(\)\)/);
+  assert.match(app, /showView\(contactParam \? "chat" : restoreView\(\), "root"\)/);
   assert.doesNotMatch(app, /updateChatHeader\(\);\s*showView\("chats"\)/);
   // Active state follows the chosen view only.
   assert.match(app, /button\.setAttribute\("aria-current", "page"\)/);
@@ -1087,4 +1087,30 @@ test("space saver: customer sees only essential rows, backend hidden", () => {
   assert.match(app, /if \(savedName\) document\.getElementById\("connect"\)\.click\(\);/);
   assert.doesNotMatch(read("dashboard.html"), /Protected by|custodian|Refresh device/);
   assert.match(theme, /Space saver, easy app/);
+});
+
+test("back button stays in app, only sign out leaves", () => {
+  // Sultan 2026-12-26: back after login went to welcome/logout.
+  // Login/signup/recovery replace welcome in history.
+  assert.doesNotMatch(homeJs, /location\.href = "app\.html"/);
+  assert.match(homeJs, /location\.replace\("app\.html"/);
+  assert.match(homeJs, /navEntry\.type === "back_forward"/);
+  // Views are history entries; back walks views, root stays.
+  assert.match(app, /history\.pushState\(\{ simple96View: view \}/);
+  assert.match(app, /addEventListener\("popstate"/);
+  assert.match(app, /simple96Root/);
+  assert.match(app, /simple96Guard/);
+  assert.match(app, /showView\("chats", "replace"\)/);
+  // Only sign out clears the session and leaves.
+  assert.match(app, /setItem\("simple96_signed_out", "1"\)[\s\S]*location\.replace\("index\.html#login"\)/);
+});
+
+test("profile shows real account name, never app name", () => {
+  assert.match(app, /var DISPLAY_KEY = "simple96_display_name"/);
+  assert.match(app, /function paintProfile\(\)/);
+  assert.match(app, /function loadOwnName\(\)/);
+  assert.match(app, /\/lookup\?username=/);
+  assert.doesNotMatch(app, /display \|\| "Simple 96"/);
+  assert.doesNotMatch(appHtml, /settings-profile-name">Simple 96</);
+  assert.match(homeJs, /localStorage\.setItem\(DISPLAY_KEY/);
 });

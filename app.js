@@ -11,6 +11,7 @@
   var KEYPAIR_KEY = "simple96_device_keypair";
   var API96_KEY = "simple96_api96_device";
   var SESSION_KEY = "simple96_session";
+  var DISPLAY_KEY = "simple96_display_name";
   var API96_BASE = "https://msr4096.com";
 
   var serverUrl = "";
@@ -19,6 +20,46 @@
   var localStream = null;
 
   function normalize(raw) { return String(raw || "").trim().toLowerCase(); }
+  // Profile shows the person's real account name, never the app
+  // name (Sultan 2026-12-26: profile said "Simple 96 @sultan").
+  function displayName() {
+    var saved = "";
+    try { saved = localStorage.getItem(DISPLAY_KEY) || ""; } catch (error) {}
+    var field = document.getElementById("signup-name");
+    var typed = field ? field.value.trim() : "";
+    var username = "";
+    try { username = localStorage.getItem(NAME_KEY) || ""; } catch (error) {}
+    return saved || typed || username || "Your name";
+  }
+  function paintProfile() {
+    var username = "";
+    try { username = localStorage.getItem(NAME_KEY) || ""; } catch (error) {}
+    var display = displayName();
+    var nameEl = document.getElementById("settings-profile-name");
+    if (nameEl) nameEl.textContent = display;
+    var userEl = document.getElementById("settings-profile-username");
+    if (userEl) userEl.textContent = username ? "@" + username : "Your username";
+    var avatar = document.getElementById("settings-avatar");
+    if (avatar) avatar.textContent = display.charAt(0).toUpperCase();
+    var cn = document.getElementById("contacts-profile-name");
+    if (cn) cn.textContent = display;
+    var field = document.getElementById("signup-name");
+    if (field && !field.value.trim() && display !== username && display !== "Your name") field.value = display;
+  }
+  function loadOwnName() {
+    var username = "";
+    try { username = localStorage.getItem(NAME_KEY) || ""; } catch (error) {}
+    if (!username || !validateUsername(username).ok) return;
+    var base = (localStorage.getItem(SERVER_KEY) || "https://simple-96-signaling.sultanramzanrana.workers.dev").replace(/\/+$/, "");
+    fetch(base + "/lookup?username=" + encodeURIComponent(username))
+      .then(function (response) { return response.json(); })
+      .then(function (json) {
+        if (json && json.ok && json.name) {
+          try { localStorage.setItem(DISPLAY_KEY, json.name); } catch (error) {}
+          paintProfile();
+        }
+      }).catch(function () {});
+  }
 
   function validateUsername(raw) {
     var name = normalize(raw);
@@ -951,7 +992,7 @@
       return signPayload(registerPayload(username)).then(function (signature) {
         return postJson("/register", {
           username: username, deviceKeyId: deviceId(),
-          name: document.getElementById("signup-name").value.trim(),
+          name: document.getElementById("signup-name").value.trim() || displayName(),
           publicKey: pair.publicJwk,           signature: signature,
         });
       }).then(function (result) {
@@ -1491,9 +1532,7 @@
   function renderContacts() {
     var saved = "";
     try { saved = localStorage.getItem(NAME_KEY) || ""; } catch (error) {}
-    var display = document.getElementById("signup-name").value.trim();
-    var cn = document.getElementById("contacts-profile-name");
-    if (cn) cn.textContent = display || "Simple 96";
+    paintProfile();
     var box = document.getElementById("contact-list");
     if (!box) return;
     var query = normalize(document.getElementById("global-search").value);
@@ -1681,20 +1720,14 @@
   function validView(view) {
     return VIEWS.indexOf(view) !== -1 ? view : "chats";
   }
-  function showView(view) {
+  function showView(view, historyMode) {
     view = validView(view);
+    var changed = view !== currentView;
     currentView = view;
     document.body.setAttribute("data-current-view", view);
     var fab = document.getElementById("new-chat-fab");
     if (fab) fab.hidden = view !== "chats";
-    if (view === "settings") {
-      var saved = "";
-      try { saved = localStorage.getItem(NAME_KEY) || ""; } catch (error) {}
-      var display = document.getElementById("signup-name").value.trim();
-      document.getElementById("settings-profile-name").textContent = display || "Simple 96";
-      document.getElementById("settings-profile-username").textContent = saved ? "@" + saved : "Your username";
-      document.getElementById("settings-avatar").textContent = (display || saved || "?").charAt(0);
-    }
+    if (view === "settings" || view === "contacts") paintProfile();
     document.querySelectorAll(".view-section").forEach(function (section) {
       section.hidden = section.getAttribute("data-view") !== view;
     });
@@ -1707,9 +1740,18 @@
       }
     });
     try { localStorage.setItem(VIEW_KEY, view); } catch (error) {}
+    // Back stays inside the app (Sultan 2026-12-26): each view is
+    // a history entry, so back walks views, never to welcome.
+    // Welcome was replaced at login, so it is not in history.
+    // Only explicit sign out leaves the app.
     try {
-      history.replaceState(null, "",
-        location.pathname + location.search + "#" + view);
+      var url = location.pathname + location.search + "#" + view;
+      if (historyMode === "push" || (!historyMode && changed)) {
+        history.pushState({ simple96View: view }, "", url);
+      } else if (historyMode !== "none") {
+        history.replaceState({ simple96View: view,
+          simple96Root: historyMode === "root" }, "", url);
+      }
     } catch (error) {}
     if (view === "chats") renderChatList();
     if (view === "calls") renderCalls();
@@ -1742,8 +1784,26 @@
       showView(button.getAttribute("data-nav"));
     });
   }
+  window.addEventListener("popstate", function (event) {
+    var view = event.state && event.state.simple96View;
+    if (event.state && event.state.simple96Root) {
+      // Back at the first app view: stay in the app.
+      try {
+        history.pushState({ simple96View: view || "chats",
+          simple96Guard: true }, "", location.href);
+      } catch (error) {}
+      showView(view || "chats", "none");
+    } else if (view && VIEWS.indexOf(view) !== -1) {
+      showView(view, "none");
+    } else {
+      // Back past the first app view: stay in the app on Chats.
+      showView("chats", "push");
+    }
+  });
   window.addEventListener("hashchange", function () {
-    if (location.hash) showView(restoreView());
+    if (location.hash && restoreView() !== currentView) {
+      showView(restoreView(), "none");
+    }
   });
   document.getElementById("global-search").addEventListener("input", function () { renderChatList(); renderContacts(); });
   document.querySelectorAll("[data-filter]").forEach(function (chip) {
@@ -1758,7 +1818,7 @@
   });
   document.getElementById("contact").addEventListener("input", updateChatHeader);
   document.getElementById("back-to-chats").addEventListener("click", function () {
-    showView("chats");
+    showView("chats", "replace");
   });
   document.getElementById("open-contact-chat").addEventListener("click", function () {
     var name = normalize(document.getElementById("contact").value);
@@ -1810,10 +1870,16 @@
   }
   var savedServer = localStorage.getItem(SERVER_KEY) || "https://simple-96-signaling.sultanramzanrana.workers.dev";
   document.getElementById("server").value = savedServer;
+  paintProfile();
+  loadOwnName();
   renderMessages();
   updateChatHeader();
   // Refresh keeps the chosen bottom view; a contact link opens that chat.
-  showView(contactParam ? "chat" : restoreView());
+  showView(contactParam ? "chat" : restoreView(), "root");
+  try {
+    history.pushState({ simple96View: currentView,
+      simple96Guard: true }, "", location.href);
+  } catch (error) {}
   protect96();
   if (savedName) document.getElementById("connect").click();
 })();

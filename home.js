@@ -7,6 +7,7 @@
   var DEVICE_KEY = "simple96_device_id";
   var KEYPAIR_KEY = "simple96_device_keypair";
   var SESSION_KEY = "simple96_session";
+  var DISPLAY_KEY = "simple96_display_name";
   var TAB_KEY = "simple96_welcome_tab";
   var FAILS_KEY = "simple96_login_fails";
   var PASSKEY_KEY = "simple96_passkey_id";
@@ -368,9 +369,9 @@
     setStatus("login-status",
       "Fingerprint confirmed. Opening Simple 96…", "success");
     var pending = new URLSearchParams(location.search).get("contact");
-    location.href = "app.html" + (pending &&
+    location.replace("app.html" + (pending &&
       validateUsername(pending).ok
-      ? "?contact=" + encodeURIComponent(normalize(pending)) : "");
+      ? "?contact=" + encodeURIComponent(normalize(pending)) : ""));
   }
   // After sign out the session flag is gone, but the account and
   // device key stay on this phone. Fingerprint login restores the
@@ -398,6 +399,7 @@
             "Fingerprint confirmed. Sign up or recover your account first.");
         }
         var displayName = json.name || "";
+        if (displayName) { try { localStorage.setItem(DISPLAY_KEY, displayName); } catch (error) {} }
         return signPayload(registerPayload(username, displayName))
           .then(function (signature) {
             return fetch(serverUrl() + "/register", {
@@ -922,6 +924,7 @@
               });
           }
           localStorage.setItem(SESSION_KEY, "1");
+          try { localStorage.setItem(DISPLAY_KEY, document.getElementById("signup-name").value.trim()); } catch (error) {}
         try { localStorage.removeItem("simple96_signed_out"); } catch (error) {}
           resetFails();
           saveDiscoverSeparate(username, discoverToSave);
@@ -933,10 +936,10 @@
               " Opening Simple 96…", "success");
             var pending = new URLSearchParams(location.search)
               .get("contact");
-            location.href = "app.html" + (pending &&
+            location.replace("app.html" + (pending &&
               validateUsername(pending).ok
               ? "?contact=" + encodeURIComponent(normalize(pending))
-              : "");
+              : ""));
           });
         })
         .catch(function (error) {
@@ -1065,7 +1068,7 @@
               setStatus("recover-status",
                 "Recovered @" + check.username + ". Opening Simple 96…",
                 "success");
-              location.href = "app.html";
+              location.replace("app.html");
             });
         });
       });
@@ -1117,6 +1120,20 @@
   }
   // "Open Simple 96" is for a returning signed-up session only.
   // Everyone else sees only the Device / fingerprint button.
+  document.getElementById("open-app")
+    .addEventListener("click", function (event) {
+      event.preventDefault();
+      location.replace("app.html");
+    });
+  // Back button must never look like logout: an old welcome entry
+  // behind the app bounces straight back in while signed in.
+  // Only explicit sign out (session cleared) stays on welcome.
+  var navEntry = performance.getEntriesByType &&
+    performance.getEntriesByType("navigation")[0];
+  if (signedIn && navEntry && navEntry.type === "back_forward") {
+    location.replace("app.html");
+    return;
+  }
   if (signedIn) {
     document.getElementById("open-app").hidden = false;
     setStatus("welcome-back",
