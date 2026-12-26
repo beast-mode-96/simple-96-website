@@ -1371,6 +1371,8 @@
   // device's storage; the server stores nothing.
   var CALLS_KEY = "simple96_calls";
   var UNREAD_KEY = "simple96_unread";
+  var VIEW_KEY = "simple96_view";
+  var VIEWS = ["chats", "calls", "contacts", "settings"];
   var currentView = "chats";
   function loadJson(key, fallback) {
     try { return JSON.parse(localStorage.getItem(key) || "null") || fallback; }
@@ -1518,7 +1520,11 @@
     updateBlockButton();
     refreshPresence();
   }
+  function validView(view) {
+    return VIEWS.indexOf(view) !== -1 ? view : "chats";
+  }
   function showView(view) {
+    view = validView(view);
     currentView = view;
     document.querySelectorAll(".view-section").forEach(function (section) {
       section.hidden = section.getAttribute("data-view") !== view;
@@ -1530,14 +1536,34 @@
         button.removeAttribute("aria-current");
       }
     });
+    try { localStorage.setItem(VIEW_KEY, view); } catch (error) {}
+    try {
+      history.replaceState(null, "",
+        location.pathname + location.search + "#" + view);
+    } catch (error) {}
     if (view === "chats") renderChatList();
     if (view === "calls") renderCalls();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: "auto" });
   }
-  document.querySelectorAll("[data-nav]").forEach(function (button) {
-    button.addEventListener("click", function () {
+  function restoreView() {
+    var fromHash = validView(String(location.hash || "").replace(/^#/, ""));
+    if (location.hash) return fromHash;
+    try { return validView(localStorage.getItem(VIEW_KEY)); }
+    catch (error) { return "chats"; }
+  }
+  // One delegated listener on the bar itself: a tap anywhere on a
+  // bottom button (label or badge) switches and stays on that view.
+  var bottomNav = document.querySelector(".bottom-nav");
+  if (bottomNav) {
+    bottomNav.addEventListener("click", function (event) {
+      var button = event.target.closest("[data-nav]");
+      if (!button) return;
+      event.preventDefault();
       showView(button.getAttribute("data-nav"));
     });
+  }
+  window.addEventListener("hashchange", function () {
+    if (location.hash) showView(restoreView());
   });
   document.getElementById("global-search").addEventListener("input", renderChatList);
   document.getElementById("contact").addEventListener("input", updateChatHeader);
@@ -1559,6 +1585,7 @@
   document.getElementById("server").value = savedServer;
   renderMessages();
   updateChatHeader();
-  showView("chats");
+  // Refresh keeps the chosen bottom view; a contact link opens Chats.
+  showView(contactParam ? "chats" : restoreView());
   protect96();
 })();

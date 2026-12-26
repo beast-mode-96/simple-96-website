@@ -33,7 +33,7 @@ test("signaling connect and WebRTC call wiring exist", () => {
 });
 
 test("one theme with a phone layout", () => {
-  assert.match(html, /href="theme\.css\?v=20261226bu"/);
+  assert.match(html, /href="theme\.css\?v=20261226bv"/);
   assert.doesNotMatch(html, /<style[\s>]|\sstyle\s*=/i);
   assert.match(theme, /@media \(max-width:480px\)/);
 });
@@ -399,12 +399,12 @@ test("live visual fixes: fixed bottom nav, header, composer, sign-in", () => {
 
 test("cache-busting: versioned assets, no-cache headers", () => {
   for (const page of ["index.html", "app.html", "dashboard.html", "privacy.html", "terms.html", "support.html"]) {
-    assert.match(read(page), /href="theme\.css\?v=20261226bu"/, page);
+    assert.match(read(page), /href="theme\.css\?v=20261226bv"/, page);
     assert.doesNotMatch(read(page), /href="theme\.css"/, page);
   }
-  assert.match(html, /src="home\.js\?v=20261226bu"/);
-  assert.match(appHtml, /src="app\.js\?v=20261226bu"/);
-  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261226bu"/);
+  assert.match(html, /src="home\.js\?v=20261226bv"/);
+  assert.match(appHtml, /src="app\.js\?v=20261226bv"/);
+  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261226bv"/);
   assert.match(read("_headers"), /Cache-Control: no-cache, must-revalidate/);
 });
 
@@ -413,7 +413,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   assert.match(html, /<h2>Log in<\/h2>/);
   assert.match(html, /<h2>Sign up<\/h2>/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
-  assert.match(html, /src="home\.js\?v=20261226bu"/);
+  assert.match(html, /src="home\.js\?v=20261226bv"/);
   // No app UI on home.
   assert.doesNotMatch(html, /bottom-nav|data-nav=|data-view=/);
   assert.doesNotMatch(html,
@@ -422,7 +422,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   // Full app structure on app.html, same wiring.
   assert.match(appHtml, /class="bottom-nav"/);
   assert.match(appHtml, /rel="canonical" href="https:\/\/simple\.msr4096\.com\/app\.html"/);
-  assert.match(appHtml, /src="app\.js\?v=20261226bu"/);
+  assert.match(appHtml, /src="app\.js\?v=20261226bv"/);
   assert.doesNotMatch(appHtml, /google-site-verification/);
   // Signup success goes to the app; existing username can continue.
   assert.match(homeJs, /location\.href = "app\.html"/);
@@ -538,7 +538,7 @@ test("beautiful community welcome home: login and signup only", () => {
   assert.doesNotMatch(theme, /\.welcome-page \.navbar\{[^}]*transparent/);
   // Wiring kept: verification tag, home.js, contact forward, returning user.
   assert.match(html, /google-site-verification/);
-  assert.match(html, /src="home\.js\?v=20261226bu"/);
+  assert.match(html, /src="home\.js\?v=20261226bv"/);
   assert.match(homeJs, /contactParam/);
   assert.match(homeJs, /app\.html\?contact=/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
@@ -584,7 +584,7 @@ test("gate: app and dashboard closed until log in / sign up", () => {
   // Gate runs in <head> on both inside pages, before body renders.
   for (const page of ["app.html", "dashboard.html"]) {
     const pageHtml = read(page);
-    assert.match(pageHtml, /<script src="gate\.js\?v=20261226bu"><\/script>/, page);
+    assert.match(pageHtml, /<script src="gate\.js\?v=20261226bv"><\/script>/, page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("</head>"), page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("<body"), page);
     assert.match(pageHtml, /name="robots" content="noindex, nofollow"/, page);
@@ -958,4 +958,24 @@ test("customer wording never mentions key, 96 error honest", () => {
   // 96 binding failure must not blame the internet.
   assert.match(homeJs, /96 could not confirm this device\. " \+\s*"Try again\. If it keeps happening, use Recover account\."/);
   assert.doesNotMatch(homeJs, /96 could not confirm this device[^;]*internet/);
+});
+
+test("bottom nav stays on chosen view and refresh keeps it", () => {
+  // Sultan 2026-12-26: Calls/Contacts/Settings went back to Chats.
+  assert.match(app, /var VIEW_KEY = "simple96_view"/);
+  assert.match(app, /var VIEWS = \["chats", "calls", "contacts", "settings"\]/);
+  assert.match(app, /function validView\(view\)/);
+  assert.match(app, /localStorage\.setItem\(VIEW_KEY, view\)/);
+  assert.match(app, /history\.replaceState\(null, "",\s*location\.pathname \+ location\.search \+ "#" \+ view\)/);
+  // Delegated tap handling on the bar, badge/label taps included.
+  assert.match(app, /bottomNav\.addEventListener\("click"/);
+  assert.match(app, /event\.target\.closest\("\[data-nav\]"\)/);
+  assert.match(app, /event\.preventDefault\(\);\s*showView\(button\.getAttribute\("data-nav"\)\)/);
+  assert.match(app, /addEventListener\("hashchange"/);
+  // Refresh restores hash/saved view; load never forces Chats.
+  assert.match(app, /showView\(contactParam \? "chats" : restoreView\(\)\)/);
+  assert.doesNotMatch(app, /updateChatHeader\(\);\s*showView\("chats"\)/);
+  // Active state follows the chosen view only.
+  assert.match(app, /button\.setAttribute\("aria-current", "page"\)/);
+  assert.match(app, /button\.removeAttribute\("aria-current"\)/);
 });
