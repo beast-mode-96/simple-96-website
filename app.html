@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<script src="gate.js?v=20261226bs"></script>
+<script src="gate.js?v=20261226bt"></script>
 <title>Simple 96 App — Chats, Calls, Contacts</title>
 <meta name="description" content="Simple 96: text messages, audio calls and video calls only. No status, no story, no channel. Messages stay on your device, never on a server.">
 <link rel="canonical" href="https://simple.msr4096.com/app.html">
@@ -17,7 +17,7 @@
 <meta property="og:url" content="https://simple.msr4096.com/app.html">
 <meta name="twitter:card" content="summary">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
-<link rel="stylesheet" href="theme.css?v=20261226bs">
+<link rel="stylesheet" href="theme.css?v=20261226bt">
 </head>
 <body>
 <header class="navbar">
@@ -28,27 +28,46 @@
   </div>
 </header>
 <main class="wrap">
-  <section class="card view-section" data-view="settings" hidden>
+  <section class="view-section settings-view" data-view="settings" hidden>
     <h2>Settings</h2>
-    <p class="muted">One 96 login. No separate password.</p>
-    <ol class="steps">
-      <li>Sign in with 96.</li>
-      <li>Choose your username.</li>
-      <li>Tap Connect.</li>
-    </ol>
-    <div class="row">
-      <a class="btn-link signin-btn" href="https://security.msr4096.com/login?next=simple">Device / fingerprint</a>
+    <div class="settings-box">
+      <div class="settings-row">
+        <span class="settings-icon" aria-hidden="true">96</span>
+        <div class="settings-main">
+          <strong>Account</strong>
+          <span>One 96 login. No separate password.</span>
+        </div>
+      </div>
+      <div class="row">
+        <a class="btn-link signin-btn" href="https://security.msr4096.com/login?next=simple">Device / fingerprint</a>
+      </div>
+      <p class="muted">New to 96? Same button creates your account.</p>
     </div>
-    <p class="muted">New to 96? Same button creates your account.</p>
-    <div class="row">
-      <a class="btn-link secondary" href="dashboard.html">Dashboard</a>
-      <a class="btn-link secondary" href="support.html">Support</a>
-      <a class="btn-link secondary" href="terms.html">Terms &amp; Conditions</a>
+    <div class="settings-box">
+      <a class="settings-row settings-link" href="dashboard.html">
+        <span class="settings-icon" aria-hidden="true">D</span>
+        <div class="settings-main"><strong>Dashboard</strong><span>Your account and device</span></div>
+        <span class="settings-chevron" aria-hidden="true">›</span>
+      </a>
+      <a class="settings-row settings-link" href="support.html">
+        <span class="settings-icon" aria-hidden="true">?</span>
+        <div class="settings-main"><strong>Support</strong><span>Help when you need it</span></div>
+        <span class="settings-chevron" aria-hidden="true">›</span>
+      </a>
+      <a class="settings-row settings-link" href="terms.html">
+        <span class="settings-icon" aria-hidden="true">§</span>
+        <div class="settings-main"><strong>Terms &amp; Conditions</strong><span>Simple rules, plain words</span></div>
+        <span class="settings-chevron" aria-hidden="true">›</span>
+      </a>
     </div>
   </section>
 
-  <section class="card view-section" data-view="settings" hidden>
-    <h2>Your username</h2>
+  <section class="view-section settings-view" data-view="settings" hidden>
+    <div class="settings-box">
+    <div class="settings-row">
+      <span class="settings-icon" aria-hidden="true">@</span>
+      <div class="settings-main"><strong>Profile</strong><span>Your name and username</span></div>
+    </div>
     <label for="signup-name">Name</label>
     <input id="signup-name" autocomplete="name" placeholder="Your name">
     <label for="username">Username</label>
@@ -62,12 +81,19 @@
     <label for="signup-gmail">Gmail</label>
     <input id="signup-gmail" type="email" autocomplete="email" placeholder="you@gmail.com">
     <p class="status" role="status">Your Gmail is your backup and chat storage. It connects after sign up.</p>
-    <div class="row">
-      <button id="discover-on" type="button">Turn on: let friends find me</button>
-      <button id="stop-discover" class="secondary" type="button">Turn off: Stop being found by email/phone</button>
     </div>
-    <div class="row">
-      <button id="share-name" class="secondary" type="button">Copy my username link</button>
+    <div class="settings-box">
+      <div class="settings-row">
+        <span class="settings-icon" aria-hidden="true">◉</span>
+        <div class="settings-main"><strong>Privacy</strong><span>Let friends find you, or not</span></div>
+      </div>
+      <div class="row">
+        <button id="discover-on" type="button">Turn on: let friends find me</button>
+        <button id="stop-discover" class="secondary" type="button">Turn off: Stop being found by email/phone</button>
+      </div>
+      <div class="row">
+        <button id="share-name" class="secondary" type="button">Copy my username link</button>
+      </div>
     </div>
   </section>
 
@@ -147,9 +173,13 @@
     <p class="muted">One time only. Never live tracking, never stored.</p>
   </section>
 
-  <section class="card view-section" data-view="settings" hidden>
-    <h2>Good to know</h2>
-    <p class="muted">Early version. Messages stay on your device.</p>
+  <section class="view-section settings-view" data-view="settings" hidden>
+    <div class="settings-box">
+      <div class="settings-row">
+        <span class="settings-icon" aria-hidden="true">i</span>
+        <div class="settings-main"><strong>Good to know</strong><span>Early version. Messages stay on your device.</span></div>
+      </div>
+    </div>
   </section>
 </main>
 <nav class="bottom-nav" aria-label="Simple 96 sections">
@@ -158,7 +188,7 @@
   <button type="button" data-nav="contacts">Contacts</button>
   <button type="button" data-nav="settings">Settings</button>
 </nav>
-<script src="fingerprint.js?v=20261226bs"></script>
-<script src="app.js?v=20261226bs"></script>
+<script src="fingerprint.js?v=20261226bt"></script>
+<script src="app.js?v=20261226bt"></script>
 </body>
 </html>

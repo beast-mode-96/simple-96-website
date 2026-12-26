@@ -60,6 +60,19 @@ button:focus-visible,.btn-link:focus-visible,a:focus-visible,summary:focus-visib
 .three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center;margin:14px 0}
 .three div{background:var(--panel-2);border:1px solid var(--line-2);border-radius:var(--radius);padding:16px 6px;font-weight:700}
 .steps{margin:10px 0;padding-left:22px;line-height:1.7}
+/* Box settings: each group in its own rounded box, icon rows. */
+.settings-view{margin:14px 0}
+.settings-view>h2{font-size:24px;margin:4px 2px 12px}
+.settings-box{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:8px 16px 16px;margin:0 0 14px;box-shadow:0 8px 24px rgba(22,35,63,.08)}
+.settings-row{display:flex;align-items:center;gap:14px;min-height:64px;padding:10px 0}
+.settings-row+.settings-row{border-top:1px solid var(--line)}
+.settings-icon{flex:none;width:44px;height:44px;border-radius:50%;background:var(--soft-blue);color:var(--navy);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;border:2px solid var(--gold)}
+.settings-main{flex:1;min-width:0;display:flex;flex-direction:column}
+.settings-main strong{font-size:17px}
+.settings-main span{color:var(--muted);font-size:14px}
+.settings-link{text-decoration:none;color:var(--text)}
+.settings-link:visited{color:var(--text)}
+.settings-chevron{flex:none;color:var(--muted);font-size:26px;line-height:1}
 /* Chat: history panel, bubbles, composer row. */
 .messages{display:flex;flex-direction:column;gap:8px;min-height:140px;max-height:420px;overflow-y:auto;margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:16px;background:#fbf7ec}
 .messages .empty-state{margin:auto;text-align:center;max-width:320px}
