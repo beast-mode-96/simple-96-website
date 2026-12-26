@@ -15,6 +15,7 @@
   var PHONE_KEY = "simple96_phone";
   var GMAIL_KEY = "simple96_connected_gmail";
   var API96_BASE = "https://msr4096.com";
+  var SHARES_KEY = "simple96_key_shares";
 
   var serverUrl = "";
   var socket = null;
@@ -1426,6 +1427,364 @@
     .addEventListener("click", function () { addProfileContact("phone"); });
   document.getElementById("profile-gmail-save")
     .addEventListener("click", function () { addProfileContact("email"); });
+  // 96 layer is mandatory before profile save (Sultan
+  // 2026-12-26): ignition must be "on", fail-closed, nothing
+  // changes if 96 cannot confirm this device.
+  function require96() {
+    return protect96().then(function (result) {
+      if (!result || !result.ok || result.ignition !== "on") {
+        throw Object.assign(new Error("96 could not confirm"),
+          { name: "Require96Error" });
+      }
+      return result;
+    });
+  }
+  // Sealed recovery parts (2-of-3): custodian part belongs to
+  // the customer in his own Gmail Drive; distribution part is
+  // sealed ready on this device, sent: false, because the 96
+  // Distribution share endpoint is not live yet. Never fake sent.
+  function gfMul(a, b) {
+    var result = 0;
+    while (b) {
+      if (b & 1) result ^= a;
+      a = ((a << 1) ^ ((a & 0x80) ? 0x1b : 0)) & 0xff;
+      b >>= 1;
+    }
+    return result;
+  }
+  function shamirSplit(secret) {
+    var coeff = crypto.getRandomValues(new Uint8Array(secret.length));
+    return [1, 2, 3].map(function (pos) {
+      var share = new Uint8Array(secret.length + 1);
+      share[0] = pos;
+      for (var i = 0; i < secret.length; i++) {
+        share[i + 1] = secret[i] ^ gfMul(coeff[i], pos);
+      }
+      return share;
+    });
+  }
+  function sealShare(holder, share) {
+    var saved = JSON.parse(localStorage.getItem(KEYPAIR_KEY) || "null");
+    if (!saved || !saved.privateKey || !saved.privateKey.d) {
+      return Promise.reject(new Error("device protection unavailable"));
+    }
+    return crypto.subtle.importKey("raw",
+      base64UrlToBytes(saved.privateKey.d), "HKDF", false,
+      ["deriveKey"]).then(function (base) {
+      return crypto.subtle.deriveKey(
+        { name: "HKDF", hash: "SHA-256",
+          salt: new TextEncoder().encode("simple96-share-seal"),
+          info: new TextEncoder().encode(holder) },
+        base, { name: "AES-GCM", length: 256 }, false, ["encrypt"]);
+    }).then(function (key) {
+      var iv = crypto.getRandomValues(new Uint8Array(12));
+      return crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key,
+        share).then(function (cipher) {
+        return { holder: holder, position: share[0],
+          sealed: bytesToBase64Url(cipher),
+          iv: bytesToBase64Url(iv), sent: false };
+      });
+    });
+  }
+  function uploadCustodianShare(sealed) {
+    var token = "";
+    try { token = sessionStorage.getItem("simple96_gmail_token") || ""; }
+    catch (error) {}
+    if (!token) return Promise.resolve(false);
+    var body = JSON.stringify({ holder: "custodian",
+      position: sealed.position, sealed: sealed.sealed, iv: sealed.iv });
+    var listUrl = "https://www.googleapis.com/drive/v3/files" +
+      "?spaces=appDataFolder&q=name%3D%27" +
+      "simple96-custodian-share.json%27&fields=files(id)";
+    return fetch(listUrl, { headers: { Authorization: "Bearer " + token } })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        var existing = data && data.files && data.files[0];
+        var boundary = "simple96custodian";
+        var payload = "--" + boundary + "\r\nContent-Type: " +
+          "application/json; charset=UTF-8\r\n\r\n" +
+          JSON.stringify(existing ? {} :
+            { name: "simple96-custodian-share.json",
+              parents: ["appDataFolder"] }) +
+          "\r\n--" + boundary + "\r\nContent-Type: " +
+          "application/json\r\n\r\n" + body +
+          "\r\n--" + boundary + "--";
+        var url = existing
+          ? "https://www.googleapis.com/upload/drive/v3/files/" +
+            existing.id + "?uploadType=multipart"
+          : "https://www.googleapis.com/upload/drive/v3/files" +
+            "?uploadType=multipart";
+        return fetch(url, { method: existing ? "PATCH" : "POST",
+          headers: { Authorization: "Bearer " + token,
+            "Content-Type": "multipart/related; boundary=" + boundary },
+          body: payload });
+      }).then(function (r) { return !!(r && r.ok); })
+      .catch(function () { return false; });
+  }
+  // After a Gmail change: custodian sealed part goes to the new
+  // Gmail Drive, distribution sealed part is updated ready on
+  // this device (sent: false, endpoint missing, honest).
+  function updateSealedParts(username) {
+    var record = null;
+    try {
+      record = JSON.parse(localStorage.getItem(SHARES_KEY) || "null");
+    } catch (error) {}
+    var ready = record && record.pending
+      ? Promise.resolve(record)
+      : (function () {
+          var secret = crypto.getRandomValues(new Uint8Array(32));
+          var shares = shamirSplit(secret);
+          secret.fill(0);
+          return Promise.all([
+            sealShare("distribution", shares[1]),
+            sealShare("custodian", shares[2]),
+          ]).then(function (sealed) {
+            return { username: username, threshold: 2, total: 3,
+              device: { holder: "device", position: 1,
+                share: bytesToBase64Url(shares[0]) },
+              pending: sealed,
+              createdAt: new Date().toISOString() };
+          });
+        })();
+    return ready.then(function (rec) {
+      rec.username = username;
+      rec.distribution = { sent: false,
+        blocker: "96 Distribution share endpoint not live yet",
+        updatedAt: new Date().toISOString() };
+      var custodian = rec.pending.filter(function (part) {
+        return part.holder === "custodian";
+      })[0];
+      return uploadCustodianShare(custodian).then(function (inDrive) {
+        custodian.inDrive = inDrive;
+        custodian.sent = false;
+        rec.status = inDrive
+          ? "Sealed recovery part updated in your Gmail Drive."
+          : "Sealed recovery part ready for your Gmail Drive.";
+        try {
+          localStorage.setItem(SHARES_KEY, JSON.stringify(rec));
+        } catch (error) {}
+        return rec.status;
+      });
+    }).catch(function () {
+      return "Sealed recovery part ready for your Gmail Drive.";
+    });
+  }
+  // Edit profile (Sultan 2026-12-26): name, username, phone and
+  // Gmail can change; registered device stays read-only. Gmail
+  // change needs Connect Gmail, save needs fingerprint, and the
+  // change is written to the account database, not only here.
+  var editConnectedGmail = "";
+  function loadGoogleScript() {
+    if (window.google && google.accounts) return Promise.resolve();
+    return new Promise(function (resolve, reject) {
+      var script = document.createElement("script");
+      script.src = "https://accounts.google.com/gsi/client";
+      script.async = true;
+      script.onload = resolve;
+      script.onerror = reject;
+      document.head.appendChild(script);
+    });
+  }
+  document.getElementById("edit-connect-gmail")
+    .addEventListener("click", function () {
+      setStatus("profile-status", "Opening Google…");
+      loadGoogleScript().then(function () {
+        var client = google.accounts.oauth2.initTokenClient({
+          client_id:
+            "382526795992-ddk7920ogs59lnk2anum26u3aljpqfso.apps.googleusercontent.com",
+          scope: "email https://www.googleapis.com/auth/drive.appdata",
+          callback: function (response) {
+            if (!response || !response.access_token) {
+              setStatus("profile-status",
+                "Gmail was not connected. Try again.", "warning");
+              return;
+            }
+            try {
+              sessionStorage.setItem("simple96_gmail_token",
+                response.access_token);
+            } catch (error) {}
+            fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+              headers: { Authorization: "Bearer " + response.access_token },
+            }).then(function (r) { return r.json(); })
+              .then(function (info) {
+                var email = String(info && info.email || "").trim().toLowerCase();
+                if (!email) throw new Error("no email");
+                editConnectedGmail = email;
+                document.getElementById("edit-gmail-name").textContent =
+                  "✓ " + email;
+                setStatus("profile-status", "Gmail connected.", "success");
+              }).catch(function () {
+                setStatus("profile-status",
+                  "Gmail connected, but the address could not be read. Try again.",
+                  "warning");
+              });
+          },
+          error_callback: function () {
+            setStatus("profile-status",
+              "Gmail was not connected. Try again.", "warning");
+          },
+        });
+        client.requestAccessToken();
+      }).catch(function () {
+        setStatus("profile-status",
+          "Google could not load. Check internet.", "warning");
+      });
+    });
+  document.getElementById("profile-edit")
+    .addEventListener("click", function () {
+      document.getElementById("edit-name").value = displayName();
+      document.getElementById("edit-username").value = myUsername();
+      var phone = "";
+      try { phone = localStorage.getItem(PHONE_KEY) || ""; } catch (e) {}
+      document.getElementById("edit-phone").value = phone;
+      editConnectedGmail = "";
+      document.getElementById("edit-gmail-name").textContent = "";
+      document.getElementById("profile-edit-form").hidden = false;
+      document.getElementById("profile-edit").hidden = true;
+    });
+  document.getElementById("profile-edit-cancel")
+    .addEventListener("click", function () {
+      document.getElementById("profile-edit-form").hidden = true;
+      document.getElementById("profile-edit").hidden = false;
+    });
+  var editNameTimer = null;
+  document.getElementById("edit-username")
+    .addEventListener("input", function () {
+      var wanted = normalize(this.value.replace(/^@/, ""));
+      clearTimeout(editNameTimer);
+      if (!wanted || wanted === myUsername()) {
+        setStatus("edit-username-status", "");
+        return;
+      }
+      if (!validateUsername(wanted).ok) {
+        setStatus("edit-username-status",
+          "Use 3 to 20 letters, numbers, dots or underscores.", "warning");
+        return;
+      }
+      editNameTimer = setTimeout(function () {
+        fetch(findBase() + "/lookup?username=" + encodeURIComponent(wanted))
+          .then(function (r) { return r.json(); })
+          .then(function (json) {
+            if (normalize(document.getElementById("edit-username")
+                .value.replace(/^@/, "")) !== wanted) return;
+            if (json && json.ok) {
+              setStatus("edit-username-status",
+                "@" + wanted + " is already taken.", "warning");
+            } else {
+              setStatus("edit-username-status",
+                "@" + wanted + " is available.", "success");
+            }
+          }).catch(function () {});
+      }, 450);
+    });
+  document.getElementById("profile-save")
+    .addEventListener("click", function () {
+      var username = myUsername();
+      var name = document.getElementById("edit-name").value.trim();
+      var newUsername = normalize(document.getElementById("edit-username")
+        .value.replace(/^@/, ""));
+      var phone = document.getElementById("edit-phone").value.trim();
+      if (!name) {
+        setStatus("profile-status", "Name is required.", "warning");
+        return;
+      }
+      if (!validateUsername(newUsername).ok) {
+        setStatus("profile-status", "Username is not valid.", "warning");
+        return;
+      }
+      if (phone && !isValidPhone(phone)) {
+        setStatus("profile-status",
+          "Enter your phone with country code, like +971 50 1234567.",
+          "warning");
+        return;
+      }
+      var savedPhone = "";
+      var savedGmail = "";
+      try {
+        savedPhone = localStorage.getItem(PHONE_KEY) || "";
+        savedGmail = localStorage.getItem(GMAIL_KEY) || "";
+      } catch (error) {}
+      var phoneChanged = phone && normalizePhone(phone) !==
+        normalizePhone(savedPhone);
+      var gmailChanged = editConnectedGmail &&
+        editConnectedGmail !== savedGmail;
+      if (!phone && !savedPhone) {
+        setStatus("profile-status", "Phone number is required.", "warning");
+        return;
+      }
+      if (!editConnectedGmail && !savedGmail) {
+        setStatus("profile-status",
+          "Connect Gmail first, then save.", "warning");
+        return;
+      }
+      // Fingerprint confirms the change before anything is saved.
+      setStatus("profile-status", "Confirm with fingerprint…");
+      window.Simple96Fingerprint.ask().then(function () {
+        setStatus("profile-status", "Confirming with 96…");
+        return require96();
+      }).then(function () {
+        return Promise.all([
+          phoneChanged ? discoverHash("phone", phone) : Promise.resolve(null),
+          gmailChanged ? discoverHash("email", editConnectedGmail)
+            : Promise.resolve(null),
+        ]);
+      }).then(function (hashes) {
+        var payload = JSON.stringify(["simple96", "profile-update",
+          username, newUsername, name, hashes[0], hashes[1]]);
+        return signPayload(payload).then(function (signature) {
+          serverUrl = findBase();
+          return postJson("/profile/update", { username: username,
+            newUsername: newUsername, name: name,
+            phoneHash: hashes[0], emailHash: hashes[1],
+            signature: signature });
+        });
+      }).then(function (result) {
+        if (!result.json.ok) {
+          setStatus("profile-status",
+            result.json.reason || "Could not save. Try again.", "warning");
+          return;
+        }
+        try {
+          localStorage.setItem(NAME_KEY, result.json.username);
+          localStorage.setItem(DISPLAY_KEY, result.json.name);
+          if (phone) localStorage.setItem(PHONE_KEY, phone);
+          if (editConnectedGmail) {
+            localStorage.setItem(GMAIL_KEY, editConnectedGmail);
+          }
+        } catch (error) {}
+        document.getElementById("profile-edit-form").hidden = true;
+        document.getElementById("profile-edit").hidden = false;
+        paintProfile();
+        var done = function (extra) {
+          setStatus("profile-status",
+            "Profile saved." + (extra ? " " + extra : ""), "success");
+        };
+        if (gmailChanged) {
+          updateSealedParts(result.json.username).then(done);
+        } else if (result.json.username !== username) {
+          updateSealedParts(result.json.username).then(function () {
+            done("");
+          });
+        } else {
+          done("");
+        }
+        if (result.json.username !== username) {
+          // Username changed in the database: reload so chats and
+          // connection use the new username everywhere.
+          setTimeout(function () {
+            location.hash = "settings";
+            location.reload();
+          }, gmailChanged ? 3000 : 600);
+        }
+      }).catch(function (error) {
+        setStatus("profile-status",
+          error && error.name === "NotAllowedError"
+            ? "Fingerprint cancelled. Nothing was changed."
+            : error && error.name === "Require96Error"
+              ? "96 could not confirm this device. Nothing was changed."
+              : "Could not save. Try again.", "warning");
+      });
+    });
   document.getElementById("discover-on").addEventListener("click", function () {
     var username = myUsername();
     if (!validateUsername(username).ok) {

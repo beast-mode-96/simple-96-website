@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' https: wss:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' https: wss:; frame-src https://accounts.google.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<script src="gate.js?v=20261226ch"></script>
+<script src="gate.js?v=20261226cj"></script>
 <title>Simple 96 App — Chats, Calls, Contacts</title>
 <meta name="description" content="Simple 96: text messages, audio calls and video calls only. No status, no story, no channel. Messages stay on your device, never on a server.">
 <link rel="canonical" href="https://simple.msr4096.com/app.html">
@@ -17,7 +17,7 @@
 <meta property="og:url" content="https://simple.msr4096.com/app.html">
 <meta name="twitter:card" content="summary">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
-<link rel="stylesheet" href="theme.css?v=20261226ch">
+<link rel="stylesheet" href="theme.css?v=20261226cj">
 </head>
 <body class="app-page">
 <header class="navbar">
@@ -56,6 +56,21 @@
             <label for="profile-gmail-input">Add your Gmail</label>
             <input id="profile-gmail-input" type="email" autocomplete="email" placeholder="you@gmail.com">
             <button id="profile-gmail-save" type="button">Add Gmail</button>
+          </div>
+          <button id="profile-edit" class="secondary" type="button">Edit profile</button>
+          <div id="profile-edit-form" hidden>
+            <label for="edit-name">Name</label>
+            <input id="edit-name" autocomplete="name">
+            <label for="edit-username">Username</label>
+            <input id="edit-username" autocomplete="off">
+            <div class="status" id="edit-username-status" role="status" aria-live="polite"></div>
+            <label for="edit-phone">Phone number</label>
+            <input id="edit-phone" type="tel" autocomplete="tel" placeholder="+971 50 1234567">
+            <label>Gmail</label>
+            <button id="edit-connect-gmail" class="secondary" type="button">Connect Gmail</button>
+            <span id="edit-gmail-name"></span>
+            <button id="profile-save" type="button">Save changes</button>
+            <button id="profile-edit-cancel" class="secondary" type="button">Cancel</button>
           </div>
           <div class="status" id="profile-status" role="status" aria-live="polite"></div>
           <input id="signup-name" type="hidden">
@@ -171,7 +186,7 @@
   <button type="button" data-nav="contacts"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span><span class="nav-label">Contacts</span></button>
   <button type="button" data-nav="settings"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span class="nav-label">Settings</span></button>
 </nav>
-<script src="fingerprint.js?v=20261226ch"></script>
-<script src="app.js?v=20261226ch"></script>
+<script src="fingerprint.js?v=20261226cj"></script>
+<script src="app.js?v=20261226cj"></script>
 </body>
 </html>
