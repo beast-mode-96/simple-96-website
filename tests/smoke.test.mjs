@@ -33,7 +33,7 @@ test("signaling connect and WebRTC call wiring exist", () => {
 });
 
 test("one theme with a phone layout", () => {
-  assert.match(html, /href="theme\.css\?v=20261226s"/);
+  assert.match(html, /href="theme\.css\?v=20261226t"/);
   assert.doesNotMatch(html, /<style[\s>]|\sstyle\s*=/i);
   assert.match(theme, /@media \(max-width:480px\)/);
 });
@@ -216,7 +216,7 @@ test("mandatory 96 signup and login flow", () => {
   assert.match(html, /href="https:\/\/security\.msr4096\.com\/login\?next=simple">Device \/ fingerprint/);
   assert.match(html, />Username<\/label>/);
   assert.match(homeJs, /autoCheckUsername/);
-  assert.match(dashboard, /href="https:\/\/msr4096\.com\/signin">Sign in with 96/);
+  assert.match(dashboard, /href="https:\/\/security\.msr4096\.com\/login\?next=simple">Device \/ fingerprint/);
 });
 
 test("Google Search Console verification tag present", () => {
@@ -329,7 +329,7 @@ test("live visual fixes: fixed bottom nav, header, composer, sign-in", () => {
   assert.match(theme, /\.composer input\{flex:1 1 auto;min-width:0/);
   // Sign in clearly visible in friendly palette, home + dashboard.
   assert.match(html, /class="btn-link signin-btn"[^>]*>Device \/ fingerprint</);
-  assert.match(read("dashboard.html"), /class="btn-link signin-btn"[^>]*>Sign in with 96</);
+  assert.match(read("dashboard.html"), /class="btn-link signin-btn"[^>]*>Device \/ fingerprint/);
   assert.match(theme, /\.btn-link\.signin-btn\{background:var\(--navy\);color:#ffffff/);
   // Friendly cream palette present.
   assert.match(theme, /--bg:#f7f3ea/);
@@ -338,12 +338,12 @@ test("live visual fixes: fixed bottom nav, header, composer, sign-in", () => {
 test("cache-busting: versioned assets, no-cache headers", () => {
   for (const page of ["index.html", "app.html", "dashboard.html", "how-it-works.html",
     "privacy.html", "terms.html", "support.html"]) {
-    assert.match(read(page), /href="theme\.css\?v=20261226s"/, page);
+    assert.match(read(page), /href="theme\.css\?v=20261226t"/, page);
     assert.doesNotMatch(read(page), /href="theme\.css"/, page);
   }
-  assert.match(html, /src="home\.js\?v=20261226s"/);
-  assert.match(appHtml, /src="app\.js\?v=20261226s"/);
-  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261226s"/);
+  assert.match(html, /src="home\.js\?v=20261226t"/);
+  assert.match(appHtml, /src="app\.js\?v=20261226t"/);
+  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261226t"/);
   assert.match(read("_headers"), /Cache-Control: no-cache, must-revalidate/);
 });
 
@@ -352,7 +352,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   assert.match(html, /<h2>Log in<\/h2>/);
   assert.match(html, /<h2>Sign up<\/h2>/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
-  assert.match(html, /src="home\.js\?v=20261226s"/);
+  assert.match(html, /src="home\.js\?v=20261226t"/);
   // No app UI on home.
   assert.doesNotMatch(html, /bottom-nav|data-nav=|data-view=/);
   assert.doesNotMatch(html,
@@ -361,7 +361,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   // Full app structure on app.html, same wiring.
   assert.match(appHtml, /class="bottom-nav"/);
   assert.match(appHtml, /rel="canonical" href="https:\/\/simple\.msr4096\.com\/app\.html"/);
-  assert.match(appHtml, /src="app\.js\?v=20261226s"/);
+  assert.match(appHtml, /src="app\.js\?v=20261226t"/);
   assert.doesNotMatch(appHtml, /google-site-verification/);
   // Signup success goes to the app; existing username can continue.
   assert.match(homeJs, /location\.href = "app\.html"/);
@@ -460,7 +460,7 @@ test("beautiful community welcome home: login and signup only", () => {
   assert.doesNotMatch(theme, /\.welcome-page \.navbar\{[^}]*transparent/);
   // Wiring kept: verification tag, home.js, contact forward, returning user.
   assert.match(html, /google-site-verification/);
-  assert.match(html, /src="home\.js\?v=20261226s"/);
+  assert.match(html, /src="home\.js\?v=20261226t"/);
   assert.match(homeJs, /contactParam/);
   assert.match(homeJs, /app\.html\?contact=/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
@@ -497,7 +497,7 @@ test("gate: app and dashboard closed until log in / sign up", () => {
   // Gate runs in <head> on both inside pages, before body renders.
   for (const page of ["app.html", "dashboard.html"]) {
     const pageHtml = read(page);
-    assert.match(pageHtml, /<script src="gate\.js\?v=20261226s"><\/script>/, page);
+    assert.match(pageHtml, /<script src="gate\.js\?v=20261226t"><\/script>/, page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("</head>"), page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("<body"), page);
     assert.match(pageHtml, /name="robots" content="noindex, nofollow"/, page);
