@@ -285,7 +285,7 @@
         : "Fingerprint did not work on this phone. " +
           "Use Sign in with 96 or Recover account.");
   }
-  function verifyFingerprint(credentialId) {
+  function verifyFingerprint(credentialId, done) {
     var options = {
       challenge: crypto.getRandomValues(new Uint8Array(32)),
       rpId: location.hostname,
@@ -304,10 +304,10 @@
         if (!credential) throw new Error("no credential");
         localStorage.setItem(PASSKEY_KEY,
           bytesToBase64Url(credential.rawId));
-        fingerprintDone();
+        (done || fingerprintDone)();
       });
   }
-  function enrolFingerprint() {
+  function enrolFingerprint(done) {
     var name = localStorage.getItem(NAME_KEY);
     var label = name && validateUsername(name).ok
       ? normalize(name) : "simple96-user";
@@ -337,13 +337,38 @@
       if (!credential) throw new Error("no credential");
       localStorage.setItem(PASSKEY_KEY,
         bytesToBase64Url(credential.rawId));
-      fingerprintDone();
+      (done || fingerprintDone)();
     }).catch(function (error) {
       // A passkey already exists on this phone: verify with it.
       if (error && error.name === "InvalidStateError") {
-        return verifyFingerprint(null);
+        return verifyFingerprint(null, done);
       }
       throw error;
+    });
+  }
+
+  function askFingerprint() {
+    return new Promise(function (resolve, reject) {
+      if (!window.PublicKeyCredential || !navigator.credentials ||
+          !navigator.credentials.create || !navigator.credentials.get) {
+        reject(Object.assign(new Error("unavailable"),
+          { name: "NotSupportedError" }));
+        return;
+      }
+      var availability =
+        PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable
+          ? PublicKeyCredential
+              .isUserVerifyingPlatformAuthenticatorAvailable()
+          : Promise.resolve(true);
+      availability.then(function (available) {
+        if (!available) {
+          throw Object.assign(new Error("unavailable"),
+            { name: "NotSupportedError" });
+        }
+        var savedId = localStorage.getItem(PASSKEY_KEY);
+        return savedId ? verifyFingerprint(savedId, resolve)
+          : enrolFingerprint(resolve);
+      }).catch(reject);
     });
   }
   document.getElementById("login-btn")
@@ -557,7 +582,28 @@
       }
       var kind = contact.indexOf("@") >= 0 ? "email" : "phone";
       setStatus("recover-status", "Checking…");
-      Promise.all([discoverHash(kind, contact),
+      // Match first, then fingerprint, then the account moves.
+      // Cancel fingerprint = recovery not completed.
+      discoverHash(kind, contact).then(function (hash) {
+        return fetch(serverUrl() + "/reclaim/check", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ username: check.username,
+            recoveryKind: kind, recoveryHash: hash }),
+        }).then(function (response) {
+          if (!response.ok) throw new Error("no match");
+          setStatus("recover-status",
+            "Matched. Confirm with your fingerprint…");
+          return askFingerprint();
+        }).catch(function (error) {
+          if (error && (error.name === "NotAllowedError" ||
+              error.name === "NotSupportedError")) {
+            throw new Error("fingerprint-cancelled");
+          }
+          throw error;
+        });
+      }).then(function () {
+      return Promise.all([discoverHash(kind, contact),
         crypto.subtle.generateKey(
           { name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]),
       ]).then(function (ready) {
@@ -596,10 +642,13 @@
               location.href = "app.html";
             });
         });
-      }).catch(function () {
+      });
+      }).catch(function (error) {
         noteFail();
         setStatus("recover-status",
-          "Recovery did not match. Check and try again.");
+          error && error.message === "fingerprint-cancelled"
+            ? "Fingerprint cancelled. Recovery not completed."
+            : "Recovery did not match. Check and try again.");
       });
     });
 
