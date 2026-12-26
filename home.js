@@ -7,6 +7,7 @@
   var DEVICE_KEY = "simple96_device_id";
   var KEYPAIR_KEY = "simple96_device_keypair";
   var SESSION_KEY = "simple96_session";
+  var TAB_KEY = "simple96_welcome_tab";
   var FAILS_KEY = "simple96_login_fails";
   var PENDING_KEY = "simple96_login_pending";
   var DEFAULT_SERVER =
@@ -177,6 +178,8 @@
     });
 
   // One card at a time: Log in by default, Sign up on tap.
+  // The chosen tab is remembered, so a refresh on Sign up
+  // stays on Sign up. #signup / #login in the address wins.
   function showCard(signup) {
     document.getElementById("login-card").hidden = signup;
     document.getElementById("signup-card").hidden = !signup;
@@ -184,11 +187,23 @@
       .setAttribute("aria-selected", String(!signup));
     document.getElementById("show-signup")
       .setAttribute("aria-selected", String(signup));
+    try {
+      localStorage.setItem(TAB_KEY, signup ? "signup" : "login");
+    } catch (error) {}
+  }
+  function restoreCard() {
+    if (location.hash === "#signup") { showCard(true); return; }
+    if (location.hash === "#login") { showCard(false); return; }
+    var saved = null;
+    try { saved = localStorage.getItem(TAB_KEY); } catch (error) {}
+    showCard(saved === "signup");
   }
   document.getElementById("show-login")
     .addEventListener("click", function () { showCard(false); });
   document.getElementById("show-signup")
     .addEventListener("click", function () { showCard(true); });
+  window.addEventListener("hashchange", restoreCard);
+  restoreCard();
 
   // Recovery stays a quiet plate under the login button. It
   // opens by itself only after 3 failed tries on this device.
