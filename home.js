@@ -6,7 +6,6 @@
   var SERVER_KEY = "simple96_server";
   var DEVICE_KEY = "simple96_device_id";
   var KEYPAIR_KEY = "simple96_device_keypair";
-  var PHRASE_KEY = "simple96_recovery_phrase";
   var SESSION_KEY = "simple96_session";
   var DEFAULT_SERVER =
     "https://simple-96-signaling.sultanramzanrana.workers.dev";
@@ -37,18 +36,6 @@
       localStorage.setItem(DEVICE_KEY, id);
     }
     return id;
-  }
-  function recoveryPhrase() {
-    var phrase = localStorage.getItem(PHRASE_KEY);
-    if (!phrase) {
-      var words = ["river", "stone", "morning", "light",
-        "garden", "silver", "window", "harbor"];
-      phrase = [0, 1, 2, 3].map(function () {
-        return words[Math.floor(Math.random() * words.length)];
-      }).join(" ");
-      localStorage.setItem(PHRASE_KEY, phrase);
-    }
-    return phrase;
   }
 
   // Device keypair: private key stays on this device, only the
@@ -99,7 +86,7 @@
     }).then(bytesToBase64Url);
   }
 
-  // Optional email/phone: validated and hashed on this device,
+  // Phone/Gmail required: validated and hashed on this device,
   // only the scrambled code is sent.
   function normalizeEmail(raw) {
     return String(raw || "").trim().toLowerCase();
@@ -120,28 +107,26 @@
       });
   }
   function signupDiscover() {
-    var email = document.getElementById("signup-email").value.trim();
+    var gmail = document.getElementById("signup-gmail").value.trim();
     var phone = document.getElementById("signup-phone").value.trim();
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
-        .test(normalizeEmail(email))) {
-      return Promise.reject(new Error(
-        "That email does not look right. Fix it or leave it empty."));
+    if (!/^[^\s@]+@gmail\.com$/i.test(gmail)) {
+      return Promise.reject(new Error("Gmail is required, like you@gmail.com."));
     }
-    if (phone && !/^\+[1-9]\d{7,14}$/.test(normalizePhone(phone))) {
-      return Promise.reject(new Error(
-        "Phone needs a country code, like +92 300 1234567. Fix it or leave it empty."));
+    if (!/^\+[1-9]\d{7,14}$/.test(normalizePhone(phone))) {
+      return Promise.reject(new Error("Phone number is required with country code, like +92 300 1234567."));
     }
     return Promise.all([
-      email ? discoverHash("email", email) : Promise.resolve(null),
-      phone ? discoverHash("phone", phone) : Promise.resolve(null),
+      discoverHash("email", gmail), discoverHash("phone", phone),
     ]).then(function (hashes) {
       return { emailHash: hashes[0], phoneHash: hashes[1] };
     });
   }
   function registerPayload(username) {
-    // Email/phone are optional and not tied to your key: never in
-    // the signed registration. They are a separate entry only.
-    return JSON.stringify(["simple96", "register", username, deviceId()]);
+    // Phone/Gmail are not tied to your key: never in the signed
+    // registration. They are a separate recovery entry only.
+    var nameEl = document.getElementById("signup-name");
+    return JSON.stringify(["simple96", "register", username, deviceId(),
+      nameEl ? nameEl.value.trim() : ""]);
   }
   function saveDiscoverSeparate(username, discover) {
     if (!discover || (!discover.emailHash && !discover.phoneHash)) {
@@ -195,6 +180,10 @@
         document.getElementById("username").value);
       if (!check.ok) { setStatus("name-status", check.reason); return; }
       var username = check.username;
+      if (!document.getElementById("signup-name").value.trim()) {
+        setStatus("name-status", "Name is required.");
+        return;
+      }
       localStorage.setItem(NAME_KEY, username);
       var button = document.getElementById("connect");
       button.disabled = true;
@@ -213,9 +202,9 @@
                 headers: { "content-type": "application/json" },
                 body: JSON.stringify({
                   username: username, deviceKeyId: deviceId(),
+                  name: document.getElementById("signup-name").value.trim(),
                   publicKey: pair.publicJwk,
-                  recoveryPhrase: recoveryPhrase(),
-                  signature: signature,
+                                    signature: signature,
                 }),
               });
             });
@@ -242,10 +231,69 @@
           setStatus("server-status",
             error && error.message === "taken"
               ? "Username @" + username + " is already registered. If it is yours on this device, open Simple 96; if not, choose another name."
-              : error && /email|Phone/.test(error.message)
+              : error && /Gmail|Phone/.test(error.message)
                 ? error.message
                 : "Could not connect. Check your internet and try again.");
         });
+    });
+
+  // Recover account: username + email/phone match moves the
+  // account to a fresh device key on this device. No phrase.
+  document.getElementById("recover-account")
+    .addEventListener("click", function () {
+      var check = validateUsername(
+        document.getElementById("recover-username").value);
+      var contact = document.getElementById("recover-contact")
+        .value.trim();
+      if (!check.ok || !contact) {
+        setStatus("recover-status",
+          "Enter username and your email or phone.");
+        return;
+      }
+      var kind = contact.indexOf("@") >= 0 ? "email" : "phone";
+      setStatus("recover-status", "Checking…");
+      Promise.all([discoverHash(kind, contact),
+        crypto.subtle.generateKey(
+          { name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]),
+      ]).then(function (ready) {
+        var hash = ready[0];
+        var pair = ready[1];
+        return Promise.all([
+          crypto.subtle.exportKey("jwk", pair.privateKey),
+          crypto.subtle.exportKey("jwk", pair.publicKey),
+        ]).then(function (jwks) {
+          var payload = JSON.stringify(
+            ["simple96", "reclaim", check.username, deviceId()]);
+          return crypto.subtle.sign(
+            { name: "ECDSA", hash: "SHA-256" }, pair.privateKey,
+            new TextEncoder().encode(payload))
+            .then(bytesToBase64Url)
+            .then(function (signature) {
+              return fetch(serverUrl() + "/reclaim", {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({
+                  username: check.username, deviceKeyId: deviceId(),
+                  publicKey: jwks[1],
+                  recoveryKind: kind, recoveryHash: hash,
+                  signature: signature,
+                }),
+              });
+            }).then(function (response) {
+              if (!response.ok) throw new Error("no match");
+              localStorage.setItem(KEYPAIR_KEY, JSON.stringify(
+                { privateKey: jwks[0], publicKey: jwks[1] }));
+              localStorage.setItem(NAME_KEY, check.username);
+              localStorage.setItem(SESSION_KEY, "1");
+              setStatus("recover-status",
+                "Recovered @" + check.username + ". Opening Simple 96…");
+              location.href = "app.html";
+            });
+        });
+      }).catch(function () {
+        setStatus("recover-status",
+          "Recovery did not match. Check and try again.");
+      });
     });
 
   // Already signed up on this device: offer to continue straight

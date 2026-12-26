@@ -9,7 +9,6 @@
   var SERVER_KEY = "simple96_server";
   var DEVICE_KEY = "simple96_device_id";
   var KEYPAIR_KEY = "simple96_device_keypair";
-  var PHRASE_KEY = "simple96_recovery_phrase";
   var API96_KEY = "simple96_api96_device";
   var SESSION_KEY = "simple96_session";
   var API96_BASE = "https://msr-4096.sultanramzanrana.workers.dev";
@@ -41,17 +40,6 @@
     return id;
   }
 
-  function recoveryPhrase() {
-    var phrase = localStorage.getItem(PHRASE_KEY);
-    if (!phrase) {
-      var words = ["river", "stone", "morning", "light", "garden", "silver", "window", "harbor"];
-      phrase = [0, 1, 2, 3].map(function () {
-        return words[Math.floor(Math.random() * words.length)];
-      }).join(" ");
-      localStorage.setItem(PHRASE_KEY, phrase);
-    }
-    return phrase;
-  }
 
   function myUsername() { return normalize(localStorage.getItem(NAME_KEY) || ""); }
 
@@ -232,7 +220,7 @@
   function normalizeEmail(raw) { return String(raw || "").trim().toLowerCase(); }
   function normalizePhone(raw) { return String(raw || "").replace(/[\s\-()]/g, ""); }
   function isValidEmail(raw) {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(normalizeEmail(raw));
+    return /^[^\s@]+@gmail\.com$/.test(normalizeEmail(raw));
   }
   function isValidPhone(raw) {
     return /^\+[1-9]\d{7,14}$/.test(normalizePhone(raw));
@@ -247,29 +235,30 @@
       }).join("");
     });
   }
-  // Optional signup email/phone: validated here, hashed here, only
+  // Phone/Gmail required: validated here, hashed here, only
   // the scrambled code is sent so friends can find this username.
   function signupDiscover() {
-    var email = document.getElementById("signup-email").value.trim();
+    var gmail = document.getElementById("signup-gmail").value.trim();
     var phone = document.getElementById("signup-phone").value.trim();
-    if (email && !isValidEmail(email)) {
-      return Promise.reject(new Error("That email does not look right. Fix it or leave it empty."));
+    if (!/^[^\s@]+@gmail\.com$/i.test(gmail)) {
+      return Promise.reject(new Error("Gmail is required, like you@gmail.com."));
     }
-    if (phone && !isValidPhone(phone)) {
-      return Promise.reject(new Error("Phone needs a country code, like +92 300 1234567. Fix it or leave it empty."));
+    if (!/^\+[1-9]\d{7,14}$/.test(normalizePhone(phone))) {
+      return Promise.reject(new Error("Phone number is required with country code, like +92 300 1234567."));
     }
     return Promise.all([
-      email ? discoverHash("email", email) : Promise.resolve(null),
-      phone ? discoverHash("phone", phone) : Promise.resolve(null),
+      discoverHash("email", gmail), discoverHash("phone", phone),
     ]).then(function (hashes) {
       return { emailHash: hashes[0], phoneHash: hashes[1] };
     });
   }
 
   function registerPayload(username) {
-    // Email/phone are optional and not tied to your key: never in
-    // the signed registration. They are a separate entry only.
-    return JSON.stringify(["simple96", "register", username, deviceId()]);
+    // Phone/Gmail are not tied to your key: never in the signed
+    // registration. They are a separate recovery entry only.
+    var nameEl = document.getElementById("signup-name");
+    return JSON.stringify(["simple96", "register", username, deviceId(),
+      nameEl ? nameEl.value.trim() : ""]);
   }
   function saveDiscoverSeparate(username, discover) {
     if (!discover || (!discover.emailHash && !discover.phoneHash)) {
@@ -756,8 +745,8 @@
   // Sign out: end the live session on this device. Closes the relay
   // connection, every call peer and the microphone/camera stream,
   // clears in-memory keys/caches and the stored connection address,
-  // hides the recovery phrase, and records an audit entry. The
-  // username, device key, recovery phrase and messages stay on this
+  // and records an audit entry. The username, device key and
+  // messages stay on this
   // device (identity and customer data, not a session) so the same
   // person can connect again. Idempotent: signing out while signed
   // out is an ok no-op.
@@ -789,10 +778,6 @@
     serverUrl = "";
     try { localStorage.removeItem(SERVER_KEY); } catch (error) {}
     try { localStorage.removeItem(SESSION_KEY); } catch (error) {}
-    phraseShown = false;
-    document.getElementById("show-phrase").textContent = "Show recovery phrase";
-    setStatus("phrase-status",
-      "Your recovery phrase is hidden. It brings your username back on a new phone — if it is lost, the username is lost too.");
     recordAudit("signout", username);
     setStatus("server-status",
       "Signed out. Your username and messages stay on this device. Tap Connect to sign in again.");
@@ -821,8 +806,8 @@
       return signPayload(registerPayload(username)).then(function (signature) {
         return postJson("/register", {
           username: username, deviceKeyId: deviceId(),
-          publicKey: pair.publicJwk, recoveryPhrase: recoveryPhrase(),
-          signature: signature,
+          name: document.getElementById("signup-name").value.trim(),
+          publicKey: pair.publicJwk,           signature: signature,
         });
       }).then(function (result) {
         saveDiscoverSeparate(username, discover);
@@ -906,7 +891,7 @@
     }).catch(function (error) {
       document.getElementById("connect").textContent = "Connect";
       serverUrl = "";
-      setStatus("server-status", error && /email|Phone/.test(error.message)
+      setStatus("server-status", error && /Gmail|Phone/.test(error.message)
         ? error.message
         : "Could not connect. Check your internet and try again.");
     });
@@ -956,15 +941,6 @@
     }
   });
 
-  var phraseShown = false;
-  document.getElementById("show-phrase").addEventListener("click", function () {
-    phraseShown = !phraseShown;
-    document.getElementById("show-phrase").textContent =
-      phraseShown ? "Hide recovery phrase" : "Show recovery phrase";
-    setStatus("phrase-status", phraseShown
-      ? "Write these words down and keep them safe: " + recoveryPhrase()
-      : "Your recovery phrase is hidden. It brings your username back on a new phone — if it is lost, the username is lost too.");
-  });
 
   document.getElementById("end-call").addEventListener("click", function () {
     Object.keys(peers).forEach(function (name) { peers[name].close(); });
@@ -1143,7 +1119,7 @@
       return;
     }
     if (kind === "email" && !isValidEmail(raw)) {
-      showNotFound("That email does not look right.");
+      showNotFound("Enter a Gmail address, like friend@gmail.com.");
       return;
     }
     setStatus("find-status", "Checking…");
@@ -1165,7 +1141,7 @@
     findByContact("phone", "find-phone");
   });
   document.getElementById("find-by-email").addEventListener("click", function () {
-    findByContact("email", "find-email");
+    findByContact("email", "find-gmail");
   });
   document.getElementById("find-message").addEventListener("click", function () {
     if (!foundUsername) return;
@@ -1189,7 +1165,7 @@
       setStatus("name-status", "Choose and connect your username first.");
       return;
     }
-    var email = document.getElementById("signup-email").value.trim();
+    var email = document.getElementById("signup-gmail").value.trim();
     var phone = document.getElementById("signup-phone").value.trim();
     if (!email && !phone) {
       setStatus("name-status", "Add your email or phone above first, then turn this on.");
@@ -1230,7 +1206,7 @@
       })
       .then(function (result) {
         if (!result.json.ok) throw new Error("refused");
-        document.getElementById("signup-email").value = "";
+        document.getElementById("signup-gmail").value = "";
         document.getElementById("signup-phone").value = "";
         setStatus("name-status",
           "Done. Nobody can find @" + username + " by email or phone now.");

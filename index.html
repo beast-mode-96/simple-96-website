@@ -15,7 +15,7 @@
 <meta property="og:description" content="Simple 96: text messages, audio calls and video calls only. No status, no story, no channel. Messages stay on your device, never on a server.">
 <meta property="og:url" content="https://simple.msr4096.com/">
 <meta name="twitter:card" content="summary">
-<link rel="stylesheet" href="theme.css?v=20261226i">
+<link rel="stylesheet" href="theme.css?v=20261226m">
 </head>
 <body class="welcome-page">
 <header class="navbar">
@@ -49,36 +49,48 @@
   <div class="welcome-cards">
     <section class="card welcome-card">
       <h2>Log in</h2>
-      <p class="muted">One 96 login. No separate password.</p>
       <div class="row">
-        <a class="btn-link signin-btn" href="https://msr4096.com/signin">Sign in with 96</a>
+        <a class="btn-link signin-btn" href="https://security.msr4096.com/login?next=simple">Device / fingerprint</a>
         <a class="btn-link secondary" id="open-app" href="app.html" hidden>Open Simple 96</a>
       </div>
       <p class="muted" id="welcome-back" role="status" aria-live="polite"></p>
     </section>
     <section class="card welcome-card">
       <h2>Sign up</h2>
-      <p class="muted">Your username is your address.</p>
-      <label for="username">Choose a username</label>
+      <label for="signup-name">Name</label>
+      <input id="signup-name" autocomplete="name" placeholder="Your name">
+      <label for="username">Username</label>
       <input id="username" autocomplete="off" placeholder="e.g. sultan96">
       <div class="row">
         <button id="check-name" type="button">Check username</button>
       </div>
       <div class="status" id="name-status" role="status" aria-live="polite">No username checked yet.</div>
-      <p class="status" role="status">Optional. Not tied to your key. Friends can find you by email or phone. Turn off in Settings.</p>
-      <label for="signup-email">Email (optional)</label>
-      <input id="signup-email" type="email" autocomplete="email" placeholder="you@example.com">
-      <label for="signup-phone">Phone with country code (optional)</label>
+      <label for="signup-phone">Phone number</label>
       <input id="signup-phone" type="tel" autocomplete="tel" placeholder="+92 300 1234567">
+      <label for="signup-gmail">Gmail</label>
+      <input id="signup-gmail" type="email" autocomplete="email" placeholder="you@gmail.com">
+      <p class="status" role="status">Your Gmail is your backup and chat storage. It connects after sign up.</p>
       <div class="row">
         <button id="connect" type="button">Connect</button>
       </div>
       <div class="status" id="server-status" role="status" aria-live="polite">Not connected yet.</div>
-      <p class="muted">Recovery phrase: in Settings after Connect. Keep it safe.</p>
     </section>
   </div>
+  <section class="card">
+      <h3>Recover account</h3>
+      <p class="muted">Username + your phone or Gmail.</p>
+      <label for="recover-username">Username</label>
+      <input id="recover-username" autocomplete="off" placeholder="e.g. sultan96">
+      <label for="recover-contact">Phone or Gmail</label>
+      <input id="recover-contact" autocomplete="off" placeholder="+92 300 1234567 or you@gmail.com">
+      <div class="row">
+        <button id="recover-account" class="secondary" type="button">Recover account</button>
+      </div>
+      <div class="status" id="recover-status" role="status" aria-live="polite">Lost your phone? Recover here.</div>
+      <p class="muted">Custodian approval coming with 96.</p>
+  </section>
 </main>
 <footer class="footer"><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></footer>
-<script src="home.js?v=20261226i"></script>
+<script src="home.js?v=20261226m"></script>
 </body>
 </html>

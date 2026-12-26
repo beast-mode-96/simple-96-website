@@ -7,7 +7,6 @@
   var SERVER_KEY = "simple96_server";
   var DEVICE_KEY = "simple96_device_id";
   var KEYPAIR_KEY = "simple96_device_keypair";
-  var PHRASE_KEY = "simple96_recovery_phrase";
   var API96_KEY = "simple96_api96_device";
   var API96_BASE = "https://msr-4096.sultanramzanrana.workers.dev";
   var DEFAULT_SERVER = "https://simple-96-signaling.sultanramzanrana.workers.dev";
@@ -129,20 +128,6 @@
     }).catch(function () { /* fail-soft, no technical words */ });
   }
 
-  var phraseShown = false;
-  document.getElementById("dash-show-phrase").addEventListener("click", function () {
-    var phrase = localStorage.getItem(PHRASE_KEY);
-    if (!phrase) {
-      setStatus("dash-phrase", "No recovery phrase on this device yet. Connect once on the home page first.");
-      return;
-    }
-    phraseShown = !phraseShown;
-    document.getElementById("dash-show-phrase").textContent =
-      phraseShown ? "Hide recovery phrase" : "Show recovery phrase";
-    setStatus("dash-phrase", phraseShown
-      ? "Write these words down and keep them safe: " + phrase
-      : "Your recovery phrase is hidden.");
-  });
 
   // Refresh device key: the current key signs the new key in, then
   // this device keeps only the new key.
@@ -197,7 +182,7 @@
       revokeArmed = true;
       document.getElementById("dash-revoke").textContent = "Tap again to remove this device";
       setStatus("dash-safety",
-        "This releases @" + username + " from this device. Your recovery phrase can bring it back on a new phone.");
+        "This releases @" + username + " from this device. Recover with your email or phone on the home page.");
       return;
     }
     var deviceId = localStorage.getItem(DEVICE_KEY) || "";
@@ -209,7 +194,7 @@
       revokeArmed = false;
       document.getElementById("dash-revoke").textContent = "Remove this device";
       setStatus("dash-safety",
-        "This device is removed. @" + username + " is released; use your recovery phrase on a new phone to bring it back.");
+        "This device is removed. @" + username + " is released; recover with your email or phone on the home page.");
       refreshConnection();
     }).catch(function () {
       revokeArmed = false;
@@ -273,10 +258,10 @@
         "Choose and connect your username on the home page first.");
       return;
     }
-    var email = document.getElementById("dash-email").value.trim();
+    var email = document.getElementById("dash-gmail").value.trim();
     var phone = document.getElementById("dash-phone").value.trim();
-    if (enabled && email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(normalizeEmail(email))) {
-      setStatus("dash-discover-state", "That email does not look right. Fix it or leave it empty.");
+    if (enabled && email && !/^[^\s@]+@gmail\.com$/.test(normalizeEmail(email))) {
+      setStatus("dash-discover-state", "Gmail is required, like you@gmail.com.");
       return;
     }
     if (enabled && phone && !/^\+[1-9]\d{7,14}$/.test(normalizePhone(phone))) {
@@ -299,7 +284,7 @@
       });
     }).then(function (result) {
       if (!result.json.ok) throw new Error("refused");
-      document.getElementById("dash-email").value = "";
+      document.getElementById("dash-gmail").value = "";
       document.getElementById("dash-phone").value = "";
       showDiscoverState(result.json);
     }).catch(function () {

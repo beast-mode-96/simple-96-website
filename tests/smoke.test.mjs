@@ -33,13 +33,13 @@ test("signaling connect and WebRTC call wiring exist", () => {
 });
 
 test("one theme with a phone layout", () => {
-  assert.match(html, /href="theme\.css\?v=20261226i"/);
+  assert.match(html, /href="theme\.css\?v=20261226m"/);
   assert.doesNotMatch(html, /<style[\s>]|\sstyle\s*=/i);
   assert.match(theme, /@media \(max-width:480px\)/);
 });
 
 test("every button is wired in app.js", () => {
-  for (const id of ["check-name", "connect", "audio-call", "video-call", "send", "share-name", "show-phrase", "end-call", "group-audio-call", "group-video-call", "send-location", "find-by-username", "find-by-phone"]) {
+  for (const id of ["check-name", "connect", "audio-call", "video-call", "send", "share-name", "end-call", "group-audio-call", "group-video-call", "send-location", "find-by-username", "find-by-phone"]) {
     assert.match(appHtml, new RegExp(`id="${id}"`));
     assert.match(app, new RegExp(`getElementById\\("${id}"\\)`));
   }
@@ -68,10 +68,10 @@ test("HKDF context-bound text key", () => {
   assert.match(app, /simple96-text:/);
 });
 
-test("end-level customer surface: no technical words, phrase and share", () => {
+test("end-level customer surface: no technical words, share", () => {
   assert.doesNotMatch(appHtml, /signaling server/i);
   assert.match(appHtml, /Copy my username link/);
-  assert.match(appHtml, /Show recovery phrase/);
+  assert.doesNotMatch(appHtml, /recovery phrase/i);
   assert.match(html, /aria-live="polite"/);
   assert.match(app, /contactParam/);
   assert.match(app, /Call ended/);
@@ -133,12 +133,12 @@ test("sign out: visible control ends the live session, idempotent", () => {
   assert.match(body, /keypairPromise = null/);
   assert.match(body, /localStorage\.removeItem\(SERVER_KEY\)/);
   assert.match(body, /serverUrl = ""/);
-  // Recovery phrase hidden again, audit entry recorded, guest status.
-  assert.match(body, /phraseShown = false/);
+  // Audit entry recorded, guest status.
+  assert.match(body, /recordAudit\("signout", username\)/);
   assert.match(body, /recordAudit\("signout", username\)/);
   assert.match(body, /Signed out\. Your username and messages stay on this device/);
   // Identity and customer data are NOT deleted by sign out.
-  assert.doesNotMatch(body, /removeItem\((NAME_KEY|DEVICE_KEY|KEYPAIR_KEY|PHRASE_KEY|MSG_KEY)\)/);
+  assert.doesNotMatch(body, /removeItem\((NAME_KEY|DEVICE_KEY|KEYPAIR_KEY|MSG_KEY)\)/);
   // Idempotent: every teardown step is guarded or a plain reset, so a
   // second sign-out while signed out cannot throw on a live handle.
   assert.match(body, /if \(socket\) \{/);
@@ -157,11 +157,11 @@ test("96 API background protection, fail-soft", () => {
 
 const read = (name) => readFileSync(new URL("../" + name, import.meta.url), "utf8");
 
-test("dashboard: username, connection, protection, phrase, rotate, revoke", () => {
+test("dashboard: username, connection, protection, recovery, rotate, revoke", () => {
   const dash = read("dashboard.html");
   const dashJs = read("dashboard.js");
   for (const id of ["dash-username", "dash-connection", "dash-protection",
-    "dash-show-phrase", "dash-rotate", "dash-revoke"]) {
+    "dash-rotate", "dash-revoke"]) {
     assert.match(dash, new RegExp(`id="${id}"`));
     assert.match(dashJs, new RegExp(`"${id}"`));
   }
@@ -213,10 +213,9 @@ test("every page: one navbar/footer, canonical + OG; inside linked only inside",
 test("mandatory 96 signup and login flow", () => {
   const dashboard = readFileSync(new URL("../dashboard.html", import.meta.url), "utf8");
   assert.match(appHtml, /<h2>Settings<\/h2>/);
-  assert.match(html, /href="https:\/\/msr4096\.com\/signin">Sign in with 96/);
-  assert.match(html, /Choose a username/);
+  assert.match(html, /href="https:\/\/security\.msr4096\.com\/login\?next=simple">Device \/ fingerprint/);
+  assert.match(html, />Username<\/label>/);
   assert.match(homeJs, /Tap Connect to reserve it/);
-  assert.match(html, /No separate password/);
   assert.match(dashboard, /href="https:\/\/msr4096\.com\/signin">Sign in with 96/);
 });
 
@@ -250,11 +249,12 @@ test("professional pass: wording, composer, button states, no tech words", () =>
   assert.doesNotMatch(appHtml, /id="(status|story|channel|attach|photo|file)"/i);
 });
 
-test("contacts: optional email/phone signup, find contacts, hash only", () => {
-  assert.match(html, /id="signup-email"/);
+test("contacts: phone/Gmail signup, find contacts, hash only", () => {
+  assert.match(html, /id="signup-gmail"/);
   assert.match(html, /id="signup-phone"/);
-  assert.match(html, /Email \(optional\)/);
-  assert.match(html, /Phone with country code \(optional\)/);
+  assert.match(html, />Gmail<\/label>/);
+  assert.match(html, />Phone number<\/label>/);
+  assert.doesNotMatch(html, /optional/i);
   assert.match(appHtml, /Find contacts/);
   assert.match(appHtml, /id="find-by-username"/);
   assert.match(appHtml, /id="find-by-phone"/);
@@ -265,7 +265,7 @@ test("contacts: optional email/phone signup, find contacts, hash only", () => {
   assert.match(app, /emailHash: discover\.emailHash/);
   assert.match(app, /\/discover\/remove/);
   // Plain email/phone values are never put in a server payload.
-  assert.doesNotMatch(app, /postJson\([^)]*(signup-email|signup-phone)/);
+  assert.doesNotMatch(app, /postJson\([^)]*(signup-gmail|signup-phone)/);
 });
 
 test("send current location: one tap, one time, maps card", () => {
@@ -281,9 +281,9 @@ test("send current location: one tap, one time, maps card", () => {
 });
 
 test("signup message and settings toggle for being found", () => {
-  assert.match(html, /Optional\. Not tied to your key\./);
-  assert.ok(html.indexOf("Friends who have your email") <
-    html.indexOf('id="signup-email"'));
+  assert.match(html, /Your Gmail is your backup and chat storage\. It connects after sign up\./);
+  assert.ok(html.indexOf('id="signup-phone"') <
+    html.indexOf('id="signup-gmail"'));
   const dash = read("dashboard.html");
   const dashJs = read("dashboard.js");
   assert.match(dash, /<h2>Settings<\/h2>/);
@@ -328,7 +328,7 @@ test("live visual fixes: fixed bottom nav, header, composer, sign-in", () => {
   assert.match(theme, /\.composer\{display:flex;gap:12px/);
   assert.match(theme, /\.composer input\{flex:1 1 auto;min-width:0/);
   // Sign in clearly visible in friendly palette, home + dashboard.
-  assert.match(html, /class="btn-link signin-btn"[^>]*>Sign in with 96</);
+  assert.match(html, /class="btn-link signin-btn"[^>]*>Device \/ fingerprint</);
   assert.match(read("dashboard.html"), /class="btn-link signin-btn"[^>]*>Sign in with 96</);
   assert.match(theme, /\.btn-link\.signin-btn\{background:var\(--navy\);color:#ffffff/);
   // Friendly cream palette present.
@@ -338,12 +338,12 @@ test("live visual fixes: fixed bottom nav, header, composer, sign-in", () => {
 test("cache-busting: versioned assets, no-cache headers", () => {
   for (const page of ["index.html", "app.html", "dashboard.html", "how-it-works.html",
     "privacy.html", "terms.html", "support.html"]) {
-    assert.match(read(page), /href="theme\.css\?v=20261226i"/, page);
+    assert.match(read(page), /href="theme\.css\?v=20261226m"/, page);
     assert.doesNotMatch(read(page), /href="theme\.css"/, page);
   }
-  assert.match(html, /src="home\.js\?v=20261226i"/);
-  assert.match(appHtml, /src="app\.js\?v=20261226i"/);
-  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261226i"/);
+  assert.match(html, /src="home\.js\?v=20261226m"/);
+  assert.match(appHtml, /src="app\.js\?v=20261226m"/);
+  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261226m"/);
   assert.match(read("_headers"), /Cache-Control: no-cache, must-revalidate/);
 });
 
@@ -352,7 +352,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   assert.match(html, /<h2>Log in<\/h2>/);
   assert.match(html, /<h2>Sign up<\/h2>/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
-  assert.match(html, /src="home\.js\?v=20261226i"/);
+  assert.match(html, /src="home\.js\?v=20261226m"/);
   // No app UI on home.
   assert.doesNotMatch(html, /bottom-nav|data-nav=|data-view=/);
   assert.doesNotMatch(html,
@@ -361,7 +361,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   // Full app structure on app.html, same wiring.
   assert.match(appHtml, /class="bottom-nav"/);
   assert.match(appHtml, /rel="canonical" href="https:\/\/simple\.msr4096\.com\/app\.html"/);
-  assert.match(appHtml, /src="app\.js\?v=20261226i"/);
+  assert.match(appHtml, /src="app\.js\?v=20261226m"/);
   assert.doesNotMatch(appHtml, /google-site-verification/);
   // Signup success goes to the app; existing username can continue.
   assert.match(homeJs, /location\.href = "app\.html"/);
@@ -413,11 +413,11 @@ test("home literally only log in and sign up; Settings heading", () => {
   assert.doesNotMatch(html, /<nav|aria-label="Pages"/);
   assert.doesNotMatch(html, /href="(dashboard|how-it-works|support)\.html"/);
   assert.match(html, /<footer class="footer"><a href="privacy\.html">Privacy<\/a> · <a href="terms\.html">Terms<\/a><\/footer>/);
-  // Log in = Sign in with 96 button only, fields live under Sign up once.
+  // Log in = Device / fingerprint button only.
   assert.equal((html.match(/id="username"/g) || []).length, 1);
-  assert.equal((html.match(/id="signup-email"/g) || []).length, 1);
+  assert.equal((html.match(/id="signup-gmail"/g) || []).length, 1);
   assert.equal((html.match(/id="connect"/g) || []).length, 1);
-  assert.ok(html.indexOf("Sign in with 96") < html.indexOf("<h2>Sign up</h2>"));
+  assert.ok(html.indexOf("Device / fingerprint") < html.indexOf("<h2>Sign up</h2>"));
   assert.ok(html.indexOf('id="username"') > html.indexOf("<h2>Sign up</h2>"));
   assert.match(appHtml, /data-view="settings" hidden>\s*<h2>Settings<\/h2>/);
   assert.doesNotMatch(appHtml, /<h2>Get started<\/h2>/);
@@ -454,7 +454,7 @@ test("beautiful community welcome home: login and signup only", () => {
   assert.doesNotMatch(theme, /\.welcome-page \.navbar\{[^}]*transparent/);
   // Wiring kept: verification tag, home.js, contact forward, returning user.
   assert.match(html, /google-site-verification/);
-  assert.match(html, /src="home\.js\?v=20261226i"/);
+  assert.match(html, /src="home\.js\?v=20261226m"/);
   assert.match(homeJs, /contactParam/);
   assert.match(homeJs, /app\.html\?contact=/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
@@ -464,22 +464,23 @@ test("login items inside login, signup items inside signup", () => {
   const loginCard = html.slice(html.indexOf("<h2>Log in</h2>"),
     html.indexOf("<h2>Sign up</h2>"));
   const signupCard = html.slice(html.indexOf("<h2>Sign up</h2>"),
-    html.indexOf("</main>"));
+    html.indexOf("<h3>Recover account</h3>"));
   // Log in card: only login items.
-  assert.match(loginCard, /Sign in with 96/);
+  assert.match(loginCard, /Device \/ fingerprint/);
   assert.match(loginCard, /id="open-app"[^>]*>Open Simple 96</);
   assert.match(loginCard, /id="welcome-back"/);
   assert.doesNotMatch(loginCard,
-    /id="(username|check-name|signup-email|signup-phone|connect)"/);
+    /id="(username|check-name|signup-gmail|signup-phone|connect)"/);
+  assert.doesNotMatch(loginCard, /recover-account|Recover account/);
   assert.doesNotMatch(loginCard, /Choose a username|Recovery phrase/);
   // Sign up card: only signup items.
   for (const id of ["username", "check-name", "name-status",
-    "signup-email", "signup-phone", "connect", "server-status"]) {
+    "signup-gmail", "signup-phone", "connect", "server-status"]) {
     assert.match(signupCard, new RegExp(`id="${id}"`), id);
   }
-  assert.match(signupCard, /Optional. Not tied to your key/);
-  assert.match(signupCard, /Recovery phrase/);
-  assert.doesNotMatch(signupCard, /Sign in with 96|Open Simple 96|welcome-back/);
+  assert.match(signupCard, /Your Gmail is your backup and chat storage\./);
+  assert.match(signupCard, /backup and chat storage/);
+  assert.doesNotMatch(signupCard, /Device \/ fingerprint|Open Simple 96|welcome-back/);
 });
 
 test("gate: app and dashboard closed until log in / sign up", () => {
@@ -487,7 +488,7 @@ test("gate: app and dashboard closed until log in / sign up", () => {
   // Gate runs in <head> on both inside pages, before body renders.
   for (const page of ["app.html", "dashboard.html"]) {
     const pageHtml = read(page);
-    assert.match(pageHtml, /<script src="gate\.js\?v=20261226i"><\/script>/, page);
+    assert.match(pageHtml, /<script src="gate\.js\?v=20261226m"><\/script>/, page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("</head>"), page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("<body"), page);
     assert.match(pageHtml, /name="robots" content="noindex, nofollow"/, page);
@@ -510,16 +511,16 @@ test("gate: app and dashboard closed until log in / sign up", () => {
   assert.match(read("robots.txt"), /Disallow: \/dashboard\.html/);
 });
 
-test("email/phone optional, not tied to key, separate entry", () => {
+test("phone/Gmail required, separate entry, Gmail backup wording", () => {
   // Fields stay on signup, wording says optional + not tied to key.
-  assert.match(html, /id="signup-email"/);
+  assert.match(html, /id="signup-gmail"/);
   assert.match(html, /id="signup-phone"/);
-  assert.match(html, /Optional\. Not tied to your key\./);
-  assert.match(appHtml, /Optional\. Not tied to your key\./);
-  assert.match(read("dashboard.html"), /Optional\. Not tied to your key\./);
-  assert.match(read("privacy.html"), /not tied to your key/);
+  assert.match(html, /Your Gmail is your backup and chat storage\. It connects after sign up\./);
+  assert.match(appHtml, /Your Gmail is your backup and chat storage\./);
+  assert.match(read("dashboard.html"), /Your Gmail is your backup and chat storage\./);
+  assert.match(read("privacy.html"), /Gmail backup connects after sign up/);
   // Signed registration never carries hashes; separate save only.
-  assert.doesNotMatch(homeJs, /recoveryPhrase: recoveryPhrase\(\),\s*emailHash/);
+  assert.doesNotMatch(homeJs, /recoveryPhrase/);
   assert.match(homeJs, /function registerPayload\(username\)/);
   assert.match(homeJs, /saveDiscoverSeparate\(username, discoverToSave\)/);
   assert.match(app, /function registerPayload\(username\)/);
@@ -529,4 +530,54 @@ test("email/phone optional, not tied to key, separate entry", () => {
   assert.match(appHtml, /id="find-by-email"/);
   assert.match(appHtml, /id="discover-on"/);
   assert.match(read("dashboard.html"), /id="dash-discover-on"/);
+});
+
+test("recover account: username + email/phone, no phrase, honest custodian line", () => {
+  const loginCard = html.slice(html.indexOf("<h2>Log in</h2>"),
+    html.indexOf("<h2>Sign up</h2>"));
+  assert.doesNotMatch(loginCard, /Recover account/);
+  assert.match(html, /<h3>Recover account<\/h3>/);
+  for (const id of ["recover-username", "recover-contact",
+    "recover-account", "recover-status"]) {
+    assert.match(html, new RegExp(`id="${id}"`), id);
+  }
+  assert.match(html, /Custodian approval coming with 96\./);
+  assert.match(html, /Your Gmail is your backup and chat storage\./);
+  assert.match(homeJs, /recoveryKind: kind, recoveryHash: hash/);
+  assert.match(homeJs, /"\/reclaim"/);
+  assert.match(homeJs, /Recovery did not match\. Check and try again\./);
+});
+
+test("no recovery phrase anywhere in the product", () => {
+  for (const page of ["index.html", "app.html", "dashboard.html",
+    "how-it-works.html", "privacy.html", "terms.html", "support.html"]) {
+    assert.doesNotMatch(read(page), /recovery phrase/i, page);
+  }
+  for (const js of [html, appHtml, homeJs, app, read("dashboard.js")]) {
+    assert.doesNotMatch(js, /recoveryPhrase|PHRASE_KEY|show-phrase/);
+  }
+});
+
+test("sign up only: Name, Username, Phone number, Gmail mandatory", () => {
+  const signupCard = html.slice(html.indexOf("<h2>Sign up</h2>"),
+    html.indexOf("</main>"));
+  for (const label of ["Name", "Username", "Phone number", "Gmail"]) {
+    assert.match(signupCard, new RegExp(`>${label}</label>`), label);
+  }
+  assert.doesNotMatch(signupCard, /optional/i);
+  assert.match(homeJs, /Gmail is required, like you@gmail\.com/);
+  assert.match(homeJs, /@gmail\\\.com/);
+  assert.match(homeJs, /Phone number is required/);
+  assert.match(homeJs, /Name is required/);
+  assert.match(signupCard,
+    /Your Gmail is your backup and chat storage\. It connects after sign up\./);
+});
+
+test("log in card only Device / fingerprint button", () => {
+  const loginCard = html.slice(html.indexOf("<h2>Log in</h2>"),
+    html.indexOf("<h2>Sign up</h2>"));
+  assert.match(loginCard,
+    /href="https:\/\/security\.msr4096\.com\/login\?next=simple">Device \/ fingerprint</);
+  assert.match(loginCard, /id="open-app" href="app\.html" hidden>Open Simple 96</);
+  assert.doesNotMatch(loginCard, /<input|<label|Recover|password/i);
 });

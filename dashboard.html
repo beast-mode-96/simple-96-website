@@ -6,17 +6,17 @@
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<script src="gate.js?v=20261226i"></script>
+<script src="gate.js?v=20261226m"></script>
 <title>My Simple 96 — Dashboard</title>
-<meta name="description" content="Your Simple 96 dashboard: your username, connection, recovery phrase and device safety. Messages stay on your device.">
+<meta name="description" content="Your Simple 96 dashboard: your username, connection, recovery and device safety. Messages stay on your device.">
 <link rel="canonical" href="https://simple.msr4096.com/dashboard.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Simple 96">
 <meta property="og:title" content="My Simple 96 — Dashboard">
-<meta property="og:description" content="Your username, connection, recovery phrase and device safety. Messages stay on your device.">
+<meta property="og:description" content="Your username, connection, recovery and device safety. Messages stay on your device.">
 <meta property="og:url" content="https://simple.msr4096.com/dashboard.html">
 <meta name="twitter:card" content="summary">
-<link rel="stylesheet" href="theme.css?v=20261226i">
+<link rel="stylesheet" href="theme.css?v=20261226m">
 </head>
 <body>
 <header class="navbar">
@@ -41,21 +41,18 @@
   </section>
 
   <section class="card">
-    <h2>Recovery phrase</h2>
-    <p class="muted">Brings your username back on a new phone. Keep it safe.</p>
-    <div class="row">
-      <button id="dash-show-phrase" class="secondary" type="button">Show recovery phrase</button>
-    </div>
-    <div class="status phrase" id="dash-phrase" role="status" aria-live="polite">Your recovery phrase is hidden.</div>
+    <h2>Recovery</h2>
+    <p class="muted">Recover with your phone or Gmail on the home page.</p>
+    <p class="muted">Custodian approval coming with 96.</p>
   </section>
 
   <section class="card">
     <h2>Settings</h2>
-    <p class="muted">Optional. Not tied to your key. Friends can find you by email or phone while this is on.</p>
+    <p class="muted">Your Gmail is your backup and chat storage. It connects after sign up.</p>
     <div class="status" id="dash-discover-state" role="status" aria-live="polite">Checking…</div>
-    <label for="dash-email">Email (optional)</label>
-    <input id="dash-email" type="email" autocomplete="email" placeholder="you@example.com">
-    <label for="dash-phone">Phone with country code (optional)</label>
+    <label for="dash-gmail">Gmail</label>
+    <input id="dash-gmail" type="email" autocomplete="email" placeholder="you@gmail.com">
+    <label for="dash-phone">Phone number</label>
     <input id="dash-phone" type="tel" autocomplete="tel" placeholder="+92 300 1234567">
     <div class="row">
       <button id="dash-discover-on" type="button">Turn on: let friends find me</button>
@@ -75,6 +72,6 @@
   </section>
 </main>
 <footer class="footer">Simple 96 · Text, audio call, video call · Messages stay on your device · <a href="index.html">Home</a> · <a href="app.html">App</a> · <a href="dashboard.html">Dashboard</a> · <a href="how-it-works.html">How it works</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="support.html">Support</a></footer>
-<script src="dashboard.js?v=20261226i"></script>
+<script src="dashboard.js?v=20261226m"></script>
 </body>
 </html>
