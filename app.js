@@ -11,6 +11,8 @@
   var DEVICE_KEY = "simple96_device_id";
   var KEYPAIR_KEY = "simple96_device_keypair";
   var PHRASE_KEY = "simple96_recovery_phrase";
+  var API96_KEY = "simple96_api96_device";
+  var API96_BASE = "https://msr-4096.sultanramzanrana.workers.dev";
 
   var serverUrl = "";
   var socket = null;
@@ -107,6 +109,61 @@
         new TextEncoder().encode(payload),
       );
     }).then(bytesToBase64Url);
+  }
+
+  // 96 background protection through the 96 API: register this
+  // device and turn ignition on silently. Fail-soft by design:
+  // if the 96 API is unreachable, text and calls keep working.
+  function api96Post(path, body) {
+    return fetch(API96_BASE + path, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    }).then(function (response) { return response.json(); });
+  }
+
+  function protect96() {
+    return deviceKeypair().then(function (pair) {
+      var savedId = localStorage.getItem(API96_KEY);
+      var challengeStep = savedId
+        ? api96Post("/api96/device/challenge", { device_id: savedId })
+            .then(function (result) {
+              if (result && result.ok && result.challenge) {
+                return { deviceId: savedId, challenge: result.challenge };
+              }
+              throw new Error("challenge refused");
+            })
+            .catch(function () { return null; })
+        : Promise.resolve(null);
+      return challengeStep.then(function (existing) {
+        if (existing) return existing;
+        return api96Post("/api96/device/register", {
+          public_key_jwk: { x: pair.publicJwk.x, y: pair.publicJwk.y },
+          label: "simple-96",
+        }).then(function (result) {
+          if (!result || !result.ok || !result.device_id || !result.challenge) {
+            throw new Error("register refused");
+          }
+          localStorage.setItem(API96_KEY, result.device_id);
+          return { deviceId: result.device_id, challenge: result.challenge };
+        });
+      });
+    }).then(function (step) {
+      return signPayload(String(step.challenge)).then(function (signature) {
+        return api96Post("/api96/ignition", {
+          device_id: step.deviceId, signature: signature,
+        });
+      });
+    }).then(function (result) {
+      var badge = document.getElementById("protection-status");
+      if (badge && result && result.ok && result.ignition === "on") {
+        badge.textContent = "Protected by 96";
+      }
+      return result;
+    }).catch(function () {
+      // Fail-soft: never block the user, never show technical words.
+      return null;
+    });
   }
 
   function registerPayload(username) {
@@ -224,7 +281,7 @@
   function renderMessages() {
     var box = document.getElementById("messages");
     var messages = loadMessages();
-    box.innerHTML = "";
+    box.replaceChildren();
     if (!messages.length) {
       var empty = document.createElement("p");
       empty.className = "muted";
@@ -528,6 +585,61 @@
     }
   }
 
+  var AUDIT_KEY = "simple96_audit";
+  function recordAudit(action, username) {
+    try {
+      var log = JSON.parse(localStorage.getItem(AUDIT_KEY) || "[]");
+      if (!Array.isArray(log)) log = [];
+      log.push({ action: action, username: username || "", at: Date.now() });
+      localStorage.setItem(AUDIT_KEY, JSON.stringify(log.slice(-50)));
+    } catch (error) {}
+  }
+
+  // Sign out: end the live session on this device. Closes the relay
+  // connection, every call peer and the microphone/camera stream,
+  // clears in-memory keys/caches and the stored connection address,
+  // hides the recovery phrase, and records an audit entry. The
+  // username, device key, recovery phrase and messages stay on this
+  // device (identity and customer data, not a session) so the same
+  // person can connect again. Idempotent: signing out while signed
+  // out is an ok no-op.
+  function signOut() {
+    var username = myUsername();
+    if (socket) {
+      socket.onmessage = null;
+      socket.onerror = null;
+      socket.onclose = null;
+      try { socket.close(); } catch (error) {}
+      socket = null;
+    }
+    Object.keys(peers).forEach(function (name) {
+      try { peers[name].close(); } catch (error) {}
+    });
+    peers = {};
+    pendingIce = {};
+    publicKeyCache = {};
+    seenEnvelopeIds = {};
+    keypairPromise = null;
+    if (localStream) {
+      localStream.getTracks().forEach(function (track) { track.stop(); });
+      localStream = null;
+    }
+    var local = document.getElementById("local-video");
+    if (local) { local.srcObject = null; local.classList.remove("live"); }
+    document.getElementById("call-grid").replaceChildren();
+    serverUrl = "";
+    try { localStorage.removeItem(SERVER_KEY); } catch (error) {}
+    phraseShown = false;
+    document.getElementById("show-phrase").textContent = "Show recovery phrase";
+    setStatus("phrase-status",
+      "Your recovery phrase is hidden. It brings your username back on a new phone — if it is lost, the username is lost too.");
+    recordAudit("signout", username);
+    setStatus("server-status",
+      "Signed out. Your username and messages stay on this device. Tap Connect to sign in again.");
+    setStatus("call-status", "Signed out.");
+  }
+  document.getElementById("sign-out").addEventListener("click", signOut);
+
   document.getElementById("connect").addEventListener("click", function () {
     var username = myUsername();
     if (!validateUsername(username).ok) {
@@ -567,9 +679,10 @@
           seenEnvelopeIds[envelope.id] = true;
         }
         if (envelope.type === "connected") {
-          document.getElementById("server-status").innerHTML =
-            '<span class="dot on"></span>Connected as @' + username +
-            ". Messages stay on your device.";
+          { const el = document.getElementById("server-status");
+            const dot = document.createElement("span"); dot.className = "dot on";
+            el.replaceChildren(dot, document.createTextNode(
+              "Connected as @" + username + ". Messages stay on your device.")); }
         } else if (envelope.type === "text") {
           if (envelope.body && envelope.body.e2e === 1) {
             lookupPublicKey(envelope.from).then(function (publicKey) {
@@ -641,7 +754,7 @@
     Object.keys(peers).forEach(function (name) { peers[name].close(); });
     peers = {};
     pendingIce = {};
-    document.getElementById("call-grid").innerHTML = "";
+    document.getElementById("call-grid").replaceChildren();
     if (localStream) {
       localStream.getTracks().forEach(function (track) { track.stop(); });
       localStream = null;
@@ -709,4 +822,5 @@
   var savedServer = localStorage.getItem(SERVER_KEY) || "https://simple-96-signaling.sultanramzanrana.workers.dev";
   document.getElementById("server").value = savedServer;
   renderMessages();
+  protect96();
 })();

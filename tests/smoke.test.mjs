@@ -97,3 +97,42 @@ test("group audio/video call: mesh peers, member list, video grid", () => {
   assert.match(app, /call-tile/);
   assert.match(theme, /\.call-grid/);
 });
+
+test("sign out: visible control ends the live session, idempotent", () => {
+  assert.match(html, /id="sign-out"[^>]*>Sign out</);
+  assert.match(app, /getElementById\("sign-out"\)\.addEventListener\("click", signOut\)/);
+  const body = app.slice(app.indexOf("function signOut()"),
+    app.indexOf('getElementById("sign-out")'));
+  // Live session torn down: relay socket, call peers, media stream.
+  assert.match(body, /socket\.close\(\)/);
+  assert.match(body, /socket = null/);
+  assert.match(body, /peers\[name\]\.close\(\)/);
+  assert.match(body, /peers = \{\}/);
+  assert.match(body, /track\.stop\(\)/);
+  assert.match(body, /localStream = null/);
+  // In-memory caches/keys and stored connection address cleared.
+  assert.match(body, /publicKeyCache = \{\}/);
+  assert.match(body, /keypairPromise = null/);
+  assert.match(body, /localStorage\.removeItem\(SERVER_KEY\)/);
+  assert.match(body, /serverUrl = ""/);
+  // Recovery phrase hidden again, audit entry recorded, guest status.
+  assert.match(body, /phraseShown = false/);
+  assert.match(body, /recordAudit\("signout", username\)/);
+  assert.match(body, /Signed out\. Your username and messages stay on this device/);
+  // Identity and customer data are NOT deleted by sign out.
+  assert.doesNotMatch(body, /removeItem\((NAME_KEY|DEVICE_KEY|KEYPAIR_KEY|PHRASE_KEY|MSG_KEY)\)/);
+  // Idempotent: every teardown step is guarded or a plain reset, so a
+  // second sign-out while signed out cannot throw on a live handle.
+  assert.match(body, /if \(socket\) \{/);
+  assert.match(body, /if \(localStream\) \{/);
+  assert.match(body, /catch \(error\) \{\}/);
+  assert.doesNotMatch(app, /\.innerHTML|insertAdjacentHTML|\.outerHTML|document\.write/);
+});
+
+test("96 API background protection, fail-soft", () => {
+  assert.match(html, /Protected by 96/);
+  assert.match(app, /api96\/device\/register/);
+  assert.match(app, /api96\/ignition/);
+  assert.match(app, /protect96\(\);/);
+  assert.match(app, /Fail-soft/);
+});
