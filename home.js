@@ -11,6 +11,11 @@
   var FAILS_KEY = "simple96_login_fails";
   var PENDING_KEY = "simple96_login_pending";
   var PASSKEY_KEY = "simple96_passkey_id";
+  var GMAIL_KEY = "simple96_connected_gmail";
+  // CONFIG PLACEHOLDER: paste the free Google OAuth Web client ID
+  // here (public ID only, never a secret). Until then Connect
+  // Gmail honestly says it is not switched on yet.
+  var GOOGLE_CLIENT_ID = "";
   var DEFAULT_SERVER =
     "https://simple-96-signaling.sultanramzanrana.workers.dev";
 
@@ -396,6 +401,82 @@
         document.getElementById("recover-username").focus();
       }
     });
+
+
+  // Connect Gmail: Google Identity Services, scope email +
+  // drive.appdata (this app's own hidden Drive folder only).
+  // The access token stays on this device (session storage,
+  // never sent to our server); chat backup/storage will be
+  // encrypted files in the user's own Drive app folder.
+  function gmailStatus(text) { setStatus("gmail-status", text); }
+  function loadGoogleScript() {
+    return new Promise(function (resolve, reject) {
+      if (window.google && google.accounts && google.accounts.oauth2) {
+        resolve(); return;
+      }
+      var script = document.createElement("script");
+      script.src = "https://accounts.google.com/gsi/client";
+      script.async = true;
+      script.onload = resolve;
+      script.onerror = reject;
+      document.head.appendChild(script);
+    });
+  }
+  document.getElementById("connect-gmail")
+    .addEventListener("click", function () {
+      if (!GOOGLE_CLIENT_ID) {
+        gmailStatus("Gmail connect is not switched on yet. " +
+          "Type your Gmail above and tap Connect.");
+        return;
+      }
+      gmailStatus("Opening Google…");
+      loadGoogleScript().then(function () {
+        var client = google.accounts.oauth2.initTokenClient({
+          client_id: GOOGLE_CLIENT_ID,
+          scope: "email https://www.googleapis.com/auth/drive.appdata",
+          callback: function (response) {
+            if (!response || !response.access_token) {
+              gmailStatus("Gmail was not connected. Try again.");
+              return;
+            }
+            sessionStorage.setItem("simple96_gmail_token",
+              response.access_token);
+            fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+              headers: { Authorization: "Bearer " +
+                response.access_token },
+            }).then(function (r) { return r.json(); })
+              .then(function (info) {
+                var email = normalizeEmail(info && info.email);
+                var typed = normalizeEmail(
+                  document.getElementById("signup-gmail").value);
+                if (!email) throw new Error("no email");
+                if (typed && typed !== email) {
+                  gmailStatus("Connected Gmail is " + email +
+                    ". It must match the Gmail above.");
+                  return;
+                }
+                document.getElementById("signup-gmail").value = email;
+                localStorage.setItem(GMAIL_KEY, email);
+                gmailStatus("Gmail connected: " + email);
+              }).catch(function () {
+                gmailStatus("Gmail connected, but the address " +
+                  "could not be read. Type it above.");
+              });
+          },
+          error_callback: function () {
+            gmailStatus("Gmail was not connected. Try again.");
+          },
+        });
+        client.requestAccessToken();
+      }).catch(function () {
+        gmailStatus("Google could not load. Check internet.");
+      });
+    });
+  var connectedGmail = localStorage.getItem(GMAIL_KEY);
+  if (connectedGmail) {
+    document.getElementById("signup-gmail").value = connectedGmail;
+    gmailStatus("Gmail connected: " + connectedGmail);
+  }
 
   document.getElementById("connect")
     .addEventListener("click", function () {

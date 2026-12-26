@@ -387,6 +387,108 @@
     renderMessages();
   }
 
+
+  // Chat backup: never with us. The server copy is deleted on
+  // delivery (it stores nothing). This device keeps an encrypted
+  // backup in the user's own Gmail Drive app folder; it keeps
+  // forming and we never delete it — only the user can.
+  var BACKUP_KEY = "simple96_backup_key";
+  var BACKUP_PENDING = "simple96_backup_pending";
+  var backupTimer = null;
+  function backupCryptoKey() {
+    var saved = localStorage.getItem(BACKUP_KEY);
+    if (saved) {
+      return crypto.subtle.importKey("raw",
+        Uint8Array.from(atob(saved), function (c) {
+          return c.charCodeAt(0);
+        }), "AES-GCM", true, ["encrypt", "decrypt"]);
+    }
+    return crypto.subtle.generateKey(
+      { name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"])
+      .then(function (key) {
+        return crypto.subtle.exportKey("raw", key).then(function (raw) {
+          localStorage.setItem(BACKUP_KEY, btoa(String.fromCharCode
+            .apply(null, Array.from(new Uint8Array(raw)))));
+          return key;
+        });
+      });
+  }
+  function encryptedBackupBlob() {
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    return backupCryptoKey().then(function (key) {
+      return crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key,
+        new TextEncoder().encode(JSON.stringify(loadMessages())));
+    }).then(function (cipher) {
+      return JSON.stringify({ v: 1,
+        iv: btoa(String.fromCharCode.apply(null, Array.from(iv))),
+        data: btoa(String.fromCharCode.apply(null,
+          Array.from(new Uint8Array(cipher)))) });
+    });
+  }
+  function uploadDriveBackup(token, body) {
+    var listUrl = "https://www.googleapis.com/drive/v3/files" +
+      "?spaces=appDataFolder&q=name%3D%27simple96-backup.json%27" +
+      "&fields=files(id)";
+    return fetch(listUrl, { headers: {
+      Authorization: "Bearer " + token } })
+      .then(function (r) { return r.json(); })
+      .then(function (json) {
+        var existing = json && json.files && json.files[0];
+        var url = existing
+          ? "https://www.googleapis.com/upload/drive/v3/files/" +
+            existing.id + "?uploadType=media"
+          : "https://www.googleapis.com/upload/drive/v3/files" +
+            "?uploadType=multipart";
+        var payload = existing ? body : JSON.stringify({
+          name: "simple96-backup.json", parents: ["appDataFolder"],
+        });
+        // Multipart create needs boundary parts; media update is
+        // the steady path once the file exists.
+        if (!existing) {
+          var boundary = "simple96backup";
+          payload = "--" + boundary + "\r\n" +
+            "Content-Type: application/json; charset=UTF-8\r\n\r\n" +
+            JSON.stringify({ name: "simple96-backup.json",
+              parents: ["appDataFolder"] }) + "\r\n--" + boundary +
+            "\r\nContent-Type: application/json\r\n\r\n" + body +
+            "\r\n--" + boundary + "--";
+          return fetch(url, { method: "POST", headers: {
+            Authorization: "Bearer " + token,
+            "Content-Type": "multipart/related; boundary=" + boundary,
+          }, body: payload });
+        }
+        return fetch(url, { method: "PATCH", headers: {
+          Authorization: "Bearer " + token,
+          "Content-Type": "application/json",
+        }, body: payload });
+      });
+  }
+  function scheduleDriveBackup() {
+    clearTimeout(backupTimer);
+    backupTimer = setTimeout(function () {
+      var token = null;
+      try { token = sessionStorage.getItem("simple96_gmail_token"); }
+      catch (error) {}
+      if (!token) {
+        try { localStorage.setItem(BACKUP_PENDING, "1"); }
+        catch (error) {}
+        return;
+      }
+      encryptedBackupBlob()
+        .then(function (body) { return uploadDriveBackup(token, body); })
+        .then(function (response) {
+          if (response && response.ok) {
+            localStorage.removeItem(BACKUP_PENDING);
+          } else {
+            localStorage.setItem(BACKUP_PENDING, "1");
+          }
+        }).catch(function () {
+          try { localStorage.setItem(BACKUP_PENDING, "1"); }
+          catch (error) {}
+        });
+    }, 1500);
+  }
+
   function renderMessages() {
     var box = document.getElementById("messages");
     var messages = loadMessages();

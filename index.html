@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' https: wss:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' https: wss:; frame-src https://accounts.google.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="google-site-verification" content="gDcMhNYII-2VM0sMvbIxBpyPU9nl6mdknFUQMJzDMRg">
@@ -15,7 +15,7 @@
 <meta property="og:description" content="Simple 96: text messages, audio calls and video calls only. No status, no story, no channel. Messages stay on your device, never on a server.">
 <meta property="og:url" content="https://simple.msr4096.com/">
 <meta name="twitter:card" content="summary">
-<link rel="stylesheet" href="theme.css?v=20261226v">
+<link rel="stylesheet" href="theme.css?v=20261226w">
 </head>
 <body class="welcome-page">
 <header class="navbar">
@@ -86,6 +86,10 @@
       <label for="signup-gmail">Gmail</label>
       <input id="signup-gmail" type="email" autocomplete="email" placeholder="you@gmail.com">
       <div class="row">
+        <button id="connect-gmail" class="secondary" type="button">Connect Gmail</button>
+      </div>
+      <p class="muted small-line" id="gmail-status" role="status" aria-live="polite"></p>
+      <div class="row">
         <button id="connect" type="button">Connect</button>
       </div>
       <p class="muted small-line" id="signup-status" role="status" aria-live="polite"></p>
@@ -93,6 +97,6 @@
   </div>
 </main>
 <footer class="footer"><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></footer>
-<script src="home.js?v=20261226v"></script>
+<script src="home.js?v=20261226w"></script>
 </body>
 </html>
