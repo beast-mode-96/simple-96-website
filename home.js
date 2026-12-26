@@ -561,29 +561,38 @@
         });
     });
 
-  // Recover account: username + email/phone match moves the
-  // account to a fresh device key on this device. No phrase.
+  // Recover account: username + phone AND Gmail both match,
+  // then fingerprint, then account moves. No phrase. True
+  // Gmail ownership proof comes with Connect Gmail OAuth.
   document.getElementById("recover-account")
     .addEventListener("click", function () {
       var check = validateUsername(
         document.getElementById("recover-username").value);
-      var contact = document.getElementById("recover-contact")
+      var phone = document.getElementById("recover-phone")
         .value.trim();
-      if (!check.ok || !contact) {
+      var gmail = document.getElementById("recover-gmail")
+        .value.trim();
+      if (!check.ok || !phone || !gmail) {
         setStatus("recover-status",
-          "Enter username and your email or phone.");
+          "Enter username, phone number and Gmail.");
         return;
       }
-      var kind = contact.indexOf("@") >= 0 ? "email" : "phone";
+      if (!/^\+?[1-9][\d\s\-()]{7,17}$/.test(phone) ||
+          !/^[^\s@]+@gmail\.com$/i.test(gmail)) {
+        setStatus("recover-status",
+          "Enter your phone with country code and your Gmail.");
+        return;
+      }
       setStatus("recover-status", "Checking…");
-      // Match first, then fingerprint, then the account moves.
+      // Both match first, then fingerprint, then account moves.
       // Cancel fingerprint = recovery not completed.
-      discoverHash(kind, contact).then(function (hash) {
+      Promise.all([discoverHash("phone", phone),
+        discoverHash("email", gmail)]).then(function (hashes) {
         return fetch(serverUrl() + "/reclaim/check", {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ username: check.username,
-            recoveryKind: kind, recoveryHash: hash }),
+            phoneHash: hashes[0], emailHash: hashes[1] }),
         }).then(function (response) {
           if (!response.ok) throw new Error("no match");
           setStatus("recover-status",
@@ -597,12 +606,14 @@
           throw error;
         });
       }).then(function () {
-      return Promise.all([discoverHash(kind, contact),
+      return Promise.all([discoverHash("phone", phone),
+        discoverHash("email", gmail),
         crypto.subtle.generateKey(
           { name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]),
       ]).then(function (ready) {
-        var hash = ready[0];
-        var pair = ready[1];
+        var phoneHash = ready[0];
+        var emailHash = ready[1];
+        var pair = ready[2];
         return Promise.all([
           crypto.subtle.exportKey("jwk", pair.privateKey),
           crypto.subtle.exportKey("jwk", pair.publicKey),
@@ -620,7 +631,7 @@
                 body: JSON.stringify({
                   username: check.username, deviceKeyId: deviceId(),
                   publicKey: jwks[1],
-                  recoveryKind: kind, recoveryHash: hash,
+                  phoneHash: phoneHash, emailHash: emailHash,
                   signature: signature,
                 }),
               });
