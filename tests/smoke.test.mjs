@@ -33,7 +33,7 @@ test("signaling connect and WebRTC call wiring exist", () => {
 });
 
 test("one theme with a phone layout", () => {
-  assert.match(html, /href="theme\.css\?v=20261226f"/);
+  assert.match(html, /href="theme\.css\?v=20261226g"/);
   assert.doesNotMatch(html, /<style[\s>]|\sstyle\s*=/i);
   assert.match(theme, /@media \(max-width:480px\)/);
 });
@@ -334,12 +334,12 @@ test("live visual fixes: fixed bottom nav, header, composer, sign-in", () => {
 test("cache-busting: versioned assets, no-cache headers", () => {
   for (const page of ["index.html", "app.html", "dashboard.html", "how-it-works.html",
     "privacy.html", "terms.html", "support.html"]) {
-    assert.match(read(page), /href="theme\.css\?v=20261226f"/, page);
+    assert.match(read(page), /href="theme\.css\?v=20261226g"/, page);
     assert.doesNotMatch(read(page), /href="theme\.css"/, page);
   }
-  assert.match(html, /src="home\.js\?v=20261226f"/);
-  assert.match(appHtml, /src="app\.js\?v=20261226f"/);
-  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261226f"/);
+  assert.match(html, /src="home\.js\?v=20261226g"/);
+  assert.match(appHtml, /src="app\.js\?v=20261226g"/);
+  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261226g"/);
   assert.match(read("_headers"), /Cache-Control: no-cache, must-revalidate/);
 });
 
@@ -348,7 +348,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   assert.match(html, /<h2>Log in<\/h2>/);
   assert.match(html, /<h2>Sign up<\/h2>/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
-  assert.match(html, /src="home\.js\?v=20261226f"/);
+  assert.match(html, /src="home\.js\?v=20261226g"/);
   // No app UI on home.
   assert.doesNotMatch(html, /bottom-nav|data-nav=|data-view=/);
   assert.doesNotMatch(html,
@@ -357,7 +357,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   // Full app structure on app.html, same wiring.
   assert.match(appHtml, /class="bottom-nav"/);
   assert.match(appHtml, /rel="canonical" href="https:\/\/simple\.msr4096\.com\/app\.html"/);
-  assert.match(appHtml, /src="app\.js\?v=20261226f"/);
+  assert.match(appHtml, /src="app\.js\?v=20261226g"/);
   assert.doesNotMatch(appHtml, /google-site-verification/);
   // Signup success goes to the app; existing username can continue.
   assert.match(homeJs, /location\.href = "app\.html"/);
@@ -438,9 +438,17 @@ test("beautiful community welcome home: login and signup only", () => {
   assert.match(theme, /@keyframes welcome-float/);
   assert.match(theme, /prefers-reduced-motion:reduce\)\{[\s\S]*welcome-person/);
   assert.match(theme, /\.welcome-cards\{display:grid;grid-template-columns:1fr 1fr/);
+  // "Call me" bubble paints above the avatar circles, fully visible.
+  assert.match(theme, /\.welcome-bubble\{position:absolute;z-index:3/);
+  assert.match(theme, /\.welcome-people\{position:absolute;z-index:1/);
+  assert.match(theme, /\.bubble-c\{left:4%;bottom:8px/);
+  // Welcome header is solid cream and non-sticky: never overlays content.
+  assert.match(theme,
+    /\.welcome-page \.navbar\{position:static;[^}]*background:var\(--bg\)/);
+  assert.doesNotMatch(theme, /\.welcome-page \.navbar\{[^}]*transparent/);
   // Wiring kept: verification tag, home.js, contact forward, returning user.
   assert.match(html, /google-site-verification/);
-  assert.match(html, /src="home\.js\?v=20261226f"/);
+  assert.match(html, /src="home\.js\?v=20261226g"/);
   assert.match(homeJs, /contactParam/);
   assert.match(homeJs, /app\.html\?contact=/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
