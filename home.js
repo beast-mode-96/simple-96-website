@@ -205,12 +205,13 @@
       return { emailHash: hashes[0], phoneHash: hashes[1] };
     });
   }
-  function registerPayload(username) {
+  function registerPayload(username, displayName) {
     // Phone/Gmail are not tied to your key: never in the signed
     // registration. They are a separate recovery entry only.
     var nameEl = document.getElementById("signup-name");
     return JSON.stringify(["simple96", "register", username, deviceId(),
-      nameEl ? nameEl.value.trim() : ""]);
+      displayName != null ? displayName
+        : (nameEl ? nameEl.value.trim() : "")]);
   }
   function saveDiscoverSeparate(username, discover) {
     if (!discover || (!discover.emailHash && !discover.phoneHash)) {
@@ -337,28 +338,83 @@
     }
     return bytes;
   }
+  function savedUsername() {
+    var name = localStorage.getItem(NAME_KEY);
+    return name && validateUsername(name).ok ? normalize(name) : "";
+  }
+  function openAppAfterLogin() {
+    setStatus("login-status",
+      "Fingerprint confirmed. Opening Simple 96…", "success");
+    var pending = new URLSearchParams(location.search).get("contact");
+    location.href = "app.html" + (pending &&
+      validateUsername(pending).ok
+      ? "?contact=" + encodeURIComponent(normalize(pending)) : "");
+  }
+  // After sign out the session flag is gone, but the account and
+  // device key stay on this phone. Fingerprint login restores the
+  // session only when the saved username's server record carries
+  // this device's public key AND a signed register proof verifies
+  // on the server, then the mandatory 96 check passes. Only a
+  // phone with no saved account gets the sign up / recover line.
+  function restoreSession(username) {
+    var saved = null;
+    try {
+      saved = JSON.parse(localStorage.getItem(KEYPAIR_KEY) || "null");
+    } catch (error) {}
+    if (!saved || !saved.publicKey) {
+      return Promise.reject(new Error(
+        "Fingerprint confirmed. Sign up or recover your account first."));
+    }
+    return fetch(serverUrl() + "/lookup?username=" +
+        encodeURIComponent(username))
+      .then(function (response) { return response.json(); })
+      .then(function (json) {
+        if (!json || !json.ok || !json.publicKey ||
+            json.publicKey.x !== saved.publicKey.x ||
+            json.publicKey.y !== saved.publicKey.y) {
+          throw new Error(
+            "Fingerprint confirmed. Sign up or recover your account first.");
+        }
+        var displayName = json.name || "";
+        return signPayload(registerPayload(username, displayName))
+          .then(function (signature) {
+            return fetch(serverUrl() + "/register", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ username: username,
+                deviceKeyId: deviceId(), name: displayName,
+                publicKey: saved.publicKey, signature: signature }),
+            });
+          }).then(function (response) { return response.json(); })
+          .then(function (result) {
+            if (!result || !result.ok) {
+              throw new Error(
+                "Fingerprint confirmed. Sign up or recover your account first.");
+            }
+          });
+      });
+  }
   function fingerprintDone() {
     resetFails();
-    if (isSignedIn()) {
-      setStatus("login-status",
-        "Fingerprint confirmed. Confirming this device in 96…");
-      require96().then(function () {
-      setStatus("login-status",
-        "Fingerprint confirmed. Opening Simple 96…", "success");
-      var pending = new URLSearchParams(location.search)
-        .get("contact");
-      location.href = "app.html" + (pending &&
-        validateUsername(pending).ok
-        ? "?contact=" + encodeURIComponent(normalize(pending))
-        : "");
-      }).catch(function (error) {
-        setStatus("login-status", error.message, "warning");
-      });
-    } else {
+    var username = savedUsername();
+    if (!username) {
       setStatus("login-status",
         "Fingerprint confirmed. Sign up or recover your account first.",
         "warning");
+      return;
     }
+    setStatus("login-status",
+      "Fingerprint confirmed. Confirming this device in 96…",
+      "success");
+    var proof = isSignedIn() ? Promise.resolve()
+      : restoreSession(username);
+    proof.then(function () { return require96(); })
+      .then(function () {
+        localStorage.setItem(SESSION_KEY, "1");
+        openAppAfterLogin();
+      }).catch(function (error) {
+        setStatus("login-status", error.message, "warning");
+      });
   }
   function fingerprintFailed(error) {
     noteFail();
@@ -486,7 +542,7 @@
         // Stale saved passkey (deleted on phone): enrol fresh.
         if (error && (error.name === "NotAllowedError") &&
             localStorage.getItem(PASSKEY_KEY) &&
-            !isSignedIn()) {
+            !savedUsername()) {
           // Cancel and stale look the same; do not loop prompts.
           // Clear the stale id so the next tap enrols again.
           localStorage.removeItem(PASSKEY_KEY);
