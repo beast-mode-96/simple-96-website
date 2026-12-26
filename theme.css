@@ -17,7 +17,7 @@ body:has(.bottom-nav){padding-bottom:88px}
 a{color:var(--navy)}
 a:visited{color:var(--navy)}
 .navbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:8px 12px;padding:10px 14px;background:var(--panel);border-bottom:3px solid var(--gold)}
-.brand{font-size:22px;font-weight:800;letter-spacing:.2px;white-space:nowrap;flex:none}
+.brand{display:inline-flex;align-items:center;gap:10px;font-size:22px;font-weight:800;letter-spacing:.2px;white-space:nowrap;flex:none}
 .brand span{color:var(--gold-dark)}
 .nav-note{font-size:13px;color:var(--muted);text-align:right}
 .navbar nav{margin-top:0;display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;min-width:0}
@@ -220,3 +220,5 @@ button:focus-visible,.btn-link:focus-visible,a:focus-visible,summary:focus-visib
   .welcome-card .row{gap:8px}
   .terms-row{align-items:flex-start}
 }
+
+.brand-logo{width:clamp(36px,9vw,44px);height:auto;flex:none}
