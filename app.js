@@ -513,6 +513,7 @@
       return;
     }
     var lastDay = "";
+    var lastSender = "";
     messages.forEach(function (item) {
       var day = item.at ? new Date(item.at).toDateString() : "";
       if (day && day !== lastDay) {
@@ -524,7 +525,10 @@
         box.appendChild(divider);
       }
       var bubble = document.createElement("div");
-      bubble.className = item.incoming ? "bubble incoming" : "bubble";
+      var sender = item.incoming ? item.from : "me";
+      bubble.className = (item.incoming ? "bubble incoming" : "bubble") +
+        (sender === lastSender ? " grouped" : "");
+      lastSender = sender;
       if (item.kind === "location" && isValidLocation(item)) {
         var title = document.createElement("strong");
         title.textContent = "Current location";
@@ -544,7 +548,7 @@
       meta.textContent = item.incoming
         ? "From @" + item.from + (when ? " · " + when : "")
         : "To @" + item.to + " · " +
-          (item.delivered ? "delivered" : "waiting on this device") +
+          (item.delivered ? "✓✓ delivered" : "✓ waiting on this device") +
           (when ? " · " + when : "");
       bubble.appendChild(meta);
       box.appendChild(bubble);

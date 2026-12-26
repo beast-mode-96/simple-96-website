@@ -323,3 +323,21 @@ button:focus-visible,.btn-link:focus-visible,a:focus-visible,summary:focus-visib
 .location-btn{background:transparent}
 .composer-note{text-align:center;font-size:12px}
 @media (max-width:480px){.fab{right:14px;width:56px;height:56px;min-height:56px}}
+
+/* Coder-community pattern pass (2026-12-26): structure learned
+   from public open-source chat clients, original design.
+   Grouped bubbles, delivery ticks, sticky date, wide screens. */
+.messages{display:flex;flex-direction:column;gap:8px}
+.bubble{max-width:82%;border-radius:18px}
+.bubble.grouped{margin-top:-4px}
+.bubble:not(.incoming){align-self:flex-end;border-bottom-right-radius:6px}
+.bubble.incoming{align-self:flex-start;border-bottom-left-radius:6px}
+.bubble small{display:block;margin-top:4px;font-size:12px;opacity:.75;text-align:right}
+.bubble.incoming small{text-align:left}
+.date-divider{position:sticky;top:8px;z-index:2;box-shadow:0 2px 8px rgba(22,35,63,.12)}
+.chats-view .chat-row:hover{background:var(--panel-2)}
+@media (min-width:900px){
+  .app-wrap{max-width:980px;margin:0 auto}
+  .bubble{max-width:65%}
+  .chats-view .chat-row{padding-left:24px;padding-right:24px}
+}
