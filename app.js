@@ -2304,6 +2304,12 @@
       setStatus("find-status", link);
     }
   });
+  // Header call sign connects to calls (Sultan 2026-12-26): tap
+  // opens the Calls view, where favorites, group call and recent
+  // calls start a call. It is a button, not decoration.
+  document.getElementById("header-call").addEventListener("click", function () {
+    showView("calls");
+  });
   document.getElementById("new-chat-fab").addEventListener("click", function () {
     showView("contacts");
     document.getElementById("contact").focus();

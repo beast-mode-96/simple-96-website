@@ -244,7 +244,11 @@
       : json.enabled
         ? "On, but no email or phone is linked yet. Add one below."
         : "Off: nobody can find you by email or phone.");
-    document.getElementById("dash-discover-on").disabled = Boolean(json.enabled);
+    // Header call sign connects to calls (Sultan 2026-12-26).
+  document.getElementById("header-call").addEventListener("click", function () {
+    location.href = "app.html#calls";
+  });
+  document.getElementById("dash-discover-on").disabled = Boolean(json.enabled);
     document.getElementById("dash-discover-off").disabled = !json.enabled;
   }
   function refreshDiscoverState() {
@@ -310,6 +314,10 @@
       refreshDiscoverState();
     });
   }
+  // Header call sign connects to calls (Sultan 2026-12-26).
+  document.getElementById("header-call").addEventListener("click", function () {
+    location.href = "app.html#calls";
+  });
   document.getElementById("dash-discover-on").addEventListener("click", function () {
     setDiscover(true);
   });
