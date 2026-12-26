@@ -24,3 +24,13 @@ switches on the Connect Gmail button on sign up.
    user's device, encrypted chat backup/storage in the user's
    own Drive. Publishing the consent screen later removes the
    test-user limit; Google verification may be asked for then.
+
+## Recovery unlock
+
+Recovery requires Connect Gmail (Sultan, 2026-12-26 18:16 Dubai):
+username + phone match + Google sign-in proving Gmail ownership
+(connected Gmail hash must match the account) + fingerprint.
+Until the Client ID above is configured, recovery honestly shows
+"Connect Gmail is not switched on yet" and does not complete on a
+typed Gmail alone. The test account (sultan96test) also waits for
+this unlock. Plain Gmail is never stored server-side, hash only.

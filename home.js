@@ -441,21 +441,21 @@
       document.head.appendChild(script);
     });
   }
-  document.getElementById("connect-gmail")
-    .addEventListener("click", function () {
+  // Shared Google sign-in: proves Gmail ownership. The
+  // connected address comes from Google, never from typing.
+  function connectGmail(status, done) {
       if (!GOOGLE_CLIENT_ID) {
-        gmailStatus("Gmail connect is not switched on yet. " +
-          "Type your Gmail above and tap Connect.");
+        status("Connect Gmail is not switched on yet.");
         return;
       }
-      gmailStatus("Opening Google…");
+      status("Opening Google…");
       loadGoogleScript().then(function () {
         var client = google.accounts.oauth2.initTokenClient({
           client_id: GOOGLE_CLIENT_ID,
           scope: "email https://www.googleapis.com/auth/drive.appdata",
           callback: function (response) {
             if (!response || !response.access_token) {
-              gmailStatus("Gmail was not connected. Try again.");
+              status("Gmail was not connected. Try again.");
               return;
             }
             sessionStorage.setItem("simple96_gmail_token",
@@ -466,29 +466,53 @@
             }).then(function (r) { return r.json(); })
               .then(function (info) {
                 var email = normalizeEmail(info && info.email);
-                var typed = normalizeEmail(
-                  document.getElementById("signup-gmail").value);
                 if (!email) throw new Error("no email");
-                if (typed && typed !== email) {
-                  gmailStatus("Connected Gmail is " + email +
-                    ". It must match the Gmail above.");
-                  return;
-                }
-                document.getElementById("signup-gmail").value = email;
-                localStorage.setItem(GMAIL_KEY, email);
-                gmailStatus("Gmail connected: " + email);
+                done(email);
               }).catch(function () {
-                gmailStatus("Gmail connected, but the address " +
-                  "could not be read. Type it above.");
+                status("Gmail connected, but the address " +
+                  "could not be read. Try again.");
               });
           },
           error_callback: function () {
-            gmailStatus("Gmail was not connected. Try again.");
+            status("Gmail was not connected. Try again.");
           },
         });
         client.requestAccessToken();
       }).catch(function () {
-        gmailStatus("Google could not load. Check internet.");
+        status("Google could not load. Check internet.");
+      });
+  }
+  document.getElementById("connect-gmail")
+    .addEventListener("click", function () {
+      if (!GOOGLE_CLIENT_ID) {
+        gmailStatus("Gmail connect is not switched on yet. " +
+          "Type your Gmail above and tap Connect.");
+        return;
+      }
+      connectGmail(gmailStatus, function (email) {
+        var typed = normalizeEmail(
+          document.getElementById("signup-gmail").value);
+        if (typed && typed !== email) {
+          gmailStatus("Connected Gmail is " + email +
+            ". It must match the Gmail above.");
+          return;
+        }
+        document.getElementById("signup-gmail").value = email;
+        localStorage.setItem(GMAIL_KEY, email);
+        gmailStatus("Gmail connected: " + email);
+      });
+    });
+  // Recovery Gmail ownership: only set by Google sign-in in
+  // this session, never by typing or saved values.
+  var recoverConnectedGmail = "";
+  document.getElementById("recover-connect-gmail")
+    .addEventListener("click", function () {
+      connectGmail(function (text) {
+        setStatus("recover-status", text);
+      }, function (email) {
+        recoverConnectedGmail = email;
+        document.getElementById("recover-gmail").value = email;
+        setStatus("recover-status", "Gmail connected: " + email);
       });
     });
   var connectedGmail = localStorage.getItem(GMAIL_KEY);
@@ -561,9 +585,10 @@
         });
     });
 
-  // Recover account: username + phone AND Gmail both match,
-  // then fingerprint, then account moves. No phrase. True
-  // Gmail ownership proof comes with Connect Gmail OAuth.
+  // Recover account: username + phone match + Connect Gmail
+  // (Google sign-in proves ownership, connected Gmail hash
+  // must match account) + fingerprint. No phrase. Typed
+  // Gmail alone never completes recovery.
   document.getElementById("recover-account")
     .addEventListener("click", function () {
       var check = validateUsername(
@@ -583,6 +608,22 @@
           "Enter your phone with country code and your Gmail.");
         return;
       }
+      // Typed Gmail is not proof: Connect Gmail is required.
+      // Until the Google Client ID is configured, recovery
+      // honestly does not complete.
+      if (!GOOGLE_CLIENT_ID) {
+        setStatus("recover-status",
+          "Connect Gmail is not switched on yet. " +
+          "Recovery needs Google sign-in.");
+        return;
+      }
+      if (!recoverConnectedGmail ||
+          normalizeEmail(gmail) !== recoverConnectedGmail) {
+        setStatus("recover-status",
+          "Connect your Gmail first. Typing it is not enough.");
+        return;
+      }
+      gmail = recoverConnectedGmail;
       setStatus("recover-status", "Checking…");
       // Both match first, then fingerprint, then account moves.
       // Cancel fingerprint = recovery not completed.
