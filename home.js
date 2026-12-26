@@ -745,7 +745,7 @@
         })
         .catch(function (error) {
           button.disabled = false;
-          button.textContent = "Create";
+          button.textContent = "Welcome to family";
           setStatus("signup-status",
             error && error.message === "taken"
               ? "Username @" + username + " is already registered. If it is yours on this device, open Simple 96; if not, choose another name."
