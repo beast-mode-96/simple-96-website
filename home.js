@@ -117,10 +117,10 @@
       });
   }
   function signupDiscover() {
-    var gmail = document.getElementById("signup-gmail").value.trim();
+    var gmail = signupConnectedGmail;
     var phone = document.getElementById("signup-phone").value.trim();
     if (!/^[^\s@]+@gmail\.com$/i.test(gmail)) {
-      return Promise.reject(new Error("Gmail is required, like you@gmail.com."));
+      return Promise.reject(new Error("Connect Gmail first."));
     }
     if (!/^\+[1-9]\d{7,14}$/.test(normalizePhone(phone))) {
       return Promise.reject(new Error("Phone number is required with country code, like +92 300 1234567."));
@@ -621,10 +621,7 @@
   // only Google sign-in in this session enables Connect.
   var signupConnectedGmail = "";
   function refreshSignupGate() {
-    var typed = normalizeEmail(
-      document.getElementById("signup-gmail").value);
-    var verified = !!signupConnectedGmail &&
-      typed === signupConnectedGmail;
+    var verified = !!signupConnectedGmail;
     document.getElementById("connect").disabled = !verified;
     var tick = document.getElementById("gmail-tick");
     if (tick) {
@@ -635,10 +632,10 @@
       tick.setAttribute("title",
         verified ? "Gmail verified" : "Gmail not verified");
     }
+    var nameEl = document.getElementById("connected-gmail-name");
+    if (nameEl) nameEl.textContent = verified ? signupConnectedGmail : "";
     return verified;
   }
-  document.getElementById("signup-gmail")
-    .addEventListener("input", refreshSignupGate);
   document.getElementById("connect-gmail")
     .addEventListener("click", function () {
       if (!GOOGLE_CLIENT_ID) {
@@ -648,16 +645,6 @@
         return;
       }
       connectGmail(gmailStatus, function (email) {
-        var typed = normalizeEmail(
-          document.getElementById("signup-gmail").value);
-        if (typed && typed !== email) {
-          signupConnectedGmail = "";
-          gmailStatus("Connected Gmail is " + email +
-            ". It must match the Gmail above.");
-          refreshSignupGate();
-          return;
-        }
-        document.getElementById("signup-gmail").value = email;
         signupConnectedGmail = email;
         localStorage.setItem(GMAIL_KEY, email);
         gmailStatus("Gmail connected and verified: " + email);
@@ -673,13 +660,20 @@
         setStatus("recover-status", text);
       }, function (email) {
         recoverConnectedGmail = email;
-        document.getElementById("recover-gmail").value = email;
+        var tick = document.getElementById("recover-gmail-tick");
+        if (tick) {
+          tick.textContent = "✓";
+          tick.classList.add("verified");
+          tick.setAttribute("aria-label", "Gmail verified");
+          tick.setAttribute("title", "Gmail verified");
+        }
+        var nameEl = document.getElementById("recover-gmail-name");
+        if (nameEl) nameEl.textContent = email;
         setStatus("recover-status", "Gmail connected: " + email);
       });
     });
   var connectedGmail = localStorage.getItem(GMAIL_KEY);
   if (connectedGmail) {
-    document.getElementById("signup-gmail").value = connectedGmail;
     gmailStatus("Connect Gmail to verify " + connectedGmail +
       " before sign up.");
   }
@@ -705,8 +699,8 @@
       localStorage.setItem(NAME_KEY, username);
       var button = document.getElementById("connect");
       button.disabled = true;
-      button.textContent = "Connecting…";
-      setStatus("signup-status", "Connecting…");
+      button.textContent = "Creating…";
+      setStatus("signup-status", "Creating…");
       var discoverToSave = null;
       Promise.all([deviceKeypair(), signupDiscover()])
         .then(function (ready) {
@@ -751,7 +745,7 @@
         })
         .catch(function (error) {
           button.disabled = false;
-          button.textContent = "Connect";
+          button.textContent = "Create";
           setStatus("signup-status",
             error && error.message === "taken"
               ? "Username @" + username + " is already registered. If it is yours on this device, open Simple 96; if not, choose another name."
@@ -771,17 +765,15 @@
         document.getElementById("recover-username").value);
       var phone = document.getElementById("recover-phone")
         .value.trim();
-      var gmail = document.getElementById("recover-gmail")
-        .value.trim();
-      if (!check.ok || !phone || !gmail) {
+      var gmail = recoverConnectedGmail;
+      if (!check.ok || !phone) {
         setStatus("recover-status",
-          "Enter username, phone number and Gmail.");
+          "Enter username and phone number.");
         return;
       }
-      if (!/^\+?[1-9][\d\s\-()]{7,17}$/.test(phone) ||
-          !/^[^\s@]+@gmail\.com$/i.test(gmail)) {
+      if (!/^\+?[1-9][\d\s\-()]{7,17}$/.test(phone)) {
         setStatus("recover-status",
-          "Enter your phone with country code and your Gmail.");
+          "Enter your phone with country code.");
         return;
       }
       // Typed Gmail is not proof: Connect Gmail is required.
@@ -793,10 +785,9 @@
           "Recovery needs Google sign-in.");
         return;
       }
-      if (!recoverConnectedGmail ||
-          normalizeEmail(gmail) !== recoverConnectedGmail) {
+      if (!recoverConnectedGmail) {
         setStatus("recover-status",
-          "Connect your Gmail first. Typing it is not enough.");
+          "Connect your Gmail first.");
         return;
       }
       // Connected Gmail must be exactly the signup Gmail:

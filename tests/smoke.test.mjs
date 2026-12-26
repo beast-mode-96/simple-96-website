@@ -33,7 +33,7 @@ test("signaling connect and WebRTC call wiring exist", () => {
 });
 
 test("one theme with a phone layout", () => {
-  assert.match(html, /href="theme\.css\?v=20261226af"/);
+  assert.match(html, /href="theme\.css\?v=20261226ag"/);
   assert.doesNotMatch(html, /<style[\s>]|\sstyle\s*=/i);
   assert.match(theme, /@media \(max-width:480px\)/);
 });
@@ -251,9 +251,10 @@ test("professional pass: wording, composer, button states, no tech words", () =>
 });
 
 test("contacts: phone/Gmail signup, find contacts, hash only", () => {
-  assert.match(html, /id="signup-gmail"/);
+  assert.doesNotMatch(html, /id="signup-gmail"/);
+  assert.match(html, /id="connect-gmail"[^>]*>Connect Gmail</);
   assert.match(html, /id="signup-phone"/);
-  assert.match(html, />Gmail<\/label>/);
+  assert.doesNotMatch(html, />Gmail<\/label>/);
   assert.match(html, />Phone number<\/label>/);
   assert.doesNotMatch(html, /optional/i);
   assert.match(appHtml, /Find contacts/);
@@ -284,7 +285,7 @@ test("send current location: one tap, one time, maps card", () => {
 test("signup message and settings toggle for being found", () => {
   assert.doesNotMatch(html, /Your Gmail is your backup and chat storage\./);
   assert.ok(html.indexOf('id="signup-phone"') <
-    html.indexOf('id="signup-gmail"'));
+    html.indexOf('id="connect-gmail"'));
   const dash = read("dashboard.html");
   const dashJs = read("dashboard.js");
   assert.match(dash, /<h2>Settings<\/h2>/);
@@ -339,12 +340,12 @@ test("live visual fixes: fixed bottom nav, header, composer, sign-in", () => {
 test("cache-busting: versioned assets, no-cache headers", () => {
   for (const page of ["index.html", "app.html", "dashboard.html", "how-it-works.html",
     "privacy.html", "terms.html", "support.html"]) {
-    assert.match(read(page), /href="theme\.css\?v=20261226af"/, page);
+    assert.match(read(page), /href="theme\.css\?v=20261226ag"/, page);
     assert.doesNotMatch(read(page), /href="theme\.css"/, page);
   }
-  assert.match(html, /src="home\.js\?v=20261226af"/);
-  assert.match(appHtml, /src="app\.js\?v=20261226af"/);
-  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261226af"/);
+  assert.match(html, /src="home\.js\?v=20261226ag"/);
+  assert.match(appHtml, /src="app\.js\?v=20261226ag"/);
+  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261226ag"/);
   assert.match(read("_headers"), /Cache-Control: no-cache, must-revalidate/);
 });
 
@@ -353,7 +354,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   assert.match(html, /<h2>Log in<\/h2>/);
   assert.match(html, /<h2>Sign up<\/h2>/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
-  assert.match(html, /src="home\.js\?v=20261226af"/);
+  assert.match(html, /src="home\.js\?v=20261226ag"/);
   // No app UI on home.
   assert.doesNotMatch(html, /bottom-nav|data-nav=|data-view=/);
   assert.doesNotMatch(html,
@@ -362,7 +363,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   // Full app structure on app.html, same wiring.
   assert.match(appHtml, /class="bottom-nav"/);
   assert.match(appHtml, /rel="canonical" href="https:\/\/simple\.msr4096\.com\/app\.html"/);
-  assert.match(appHtml, /src="app\.js\?v=20261226af"/);
+  assert.match(appHtml, /src="app\.js\?v=20261226ag"/);
   assert.doesNotMatch(appHtml, /google-site-verification/);
   // Signup success goes to the app; existing username can continue.
   assert.match(homeJs, /location\.href = "app\.html"/);
@@ -416,7 +417,7 @@ test("home literally only log in and sign up; Settings heading", () => {
   assert.match(html, /<footer class="footer"><a href="privacy\.html">Privacy<\/a> · <a href="terms\.html">Terms<\/a><\/footer>/);
   // Log in = Device / fingerprint button only.
   assert.equal((html.match(/id="username"/g) || []).length, 1);
-  assert.equal((html.match(/id="signup-gmail"/g) || []).length, 1);
+  assert.equal((html.match(/id="signup-gmail"/g) || []).length, 0);
   assert.equal((html.match(/id="connect"/g) || []).length, 1);
   assert.ok(html.indexOf("Device / fingerprint") < html.indexOf("<h2>Sign up</h2>"));
   assert.ok(html.indexOf('id="username"') > html.indexOf("<h2>Sign up</h2>"));
@@ -461,7 +462,7 @@ test("beautiful community welcome home: login and signup only", () => {
   assert.doesNotMatch(theme, /\.welcome-page \.navbar\{[^}]*transparent/);
   // Wiring kept: verification tag, home.js, contact forward, returning user.
   assert.match(html, /google-site-verification/);
-  assert.match(html, /src="home\.js\?v=20261226af"/);
+  assert.match(html, /src="home\.js\?v=20261226ag"/);
   assert.match(homeJs, /contactParam/);
   assert.match(homeJs, /app\.html\?contact=/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
@@ -477,7 +478,7 @@ test("login items inside login, signup items inside signup", () => {
   assert.match(loginCard, /id="open-app"[^>]*>Open Simple 96</);
   assert.match(loginCard, /id="welcome-back"/);
   assert.doesNotMatch(loginCard,
-    /id="(username|signup-gmail|signup-phone|connect)"/);
+    /id="(username|signup-phone|connect)"/);
   // Recovery button is permanent under the login button.
   assert.match(loginCard, /id="recover-toggle" class="recover-plate"/);
   assert.ok(loginCard.indexOf('id="login-btn"') <
@@ -485,7 +486,7 @@ test("login items inside login, signup items inside signup", () => {
   assert.doesNotMatch(loginCard, /Choose a username|Recovery phrase/);
   // Sign up card: only signup items.
   for (const id of ["username", "signup-name",
-    "signup-gmail", "signup-phone", "connect", "signup-status"]) {
+    "connect-gmail", "connected-gmail-name", "signup-phone", "connect", "signup-status"]) {
     assert.match(signupCard, new RegExp(`id="${id}"`), id);
   }
   assert.doesNotMatch(signupCard, /backup and chat storage/);
@@ -497,7 +498,7 @@ test("gate: app and dashboard closed until log in / sign up", () => {
   // Gate runs in <head> on both inside pages, before body renders.
   for (const page of ["app.html", "dashboard.html"]) {
     const pageHtml = read(page);
-    assert.match(pageHtml, /<script src="gate\.js\?v=20261226af"><\/script>/, page);
+    assert.match(pageHtml, /<script src="gate\.js\?v=20261226ag"><\/script>/, page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("</head>"), page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("<body"), page);
     assert.match(pageHtml, /name="robots" content="noindex, nofollow"/, page);
@@ -521,8 +522,10 @@ test("gate: app and dashboard closed until log in / sign up", () => {
 });
 
 test("phone/Gmail required, separate entry, Gmail backup wording", () => {
-  // Fields stay on signup, wording says optional + not tied to key.
-  assert.match(html, /id="signup-gmail"/);
+  // No Gmail text box: Connect Gmail button only, connected
+  // Gmail auto-fills internally (Sultan 2026-12-26).
+  assert.doesNotMatch(html, /id="signup-gmail"|id="recover-gmail"/);
+  assert.match(html, /id="connect-gmail"/);
   assert.match(html, /id="signup-phone"/);
   assert.doesNotMatch(html, /Your Gmail is your backup and chat storage\./);
   assert.match(appHtml, /Your Gmail is your backup and chat storage\./);
@@ -563,7 +566,7 @@ test("recover account: username + phone AND Gmail, no phrase, customer is custod
   assert.doesNotMatch(html, /Check username|No username checked yet|Not connected yet/);
   assert.match(homeJs, /autoCheckUsername/);
   for (const id of ["recover-username", "recover-phone",
-    "recover-gmail", "recover-connect-gmail",
+    "recover-connect-gmail", "recover-gmail-name",
     "recover-account", "recover-status"]) {
     assert.match(html, new RegExp(`id="${id}"`), id);
   }
@@ -577,10 +580,10 @@ test("recover account: username + phone AND Gmail, no phrase, customer is custod
   // Connect Gmail required: typed Gmail alone never recovers.
   assert.match(homeJs, /recoverConnectedGmail/);
   assert.match(homeJs, /Connect Gmail is not switched on yet/);
-  assert.match(homeJs, /Typing it is not enough/);
+  assert.match(homeJs, /Connect your Gmail first\./);
   assert.match(homeJs, /function connectGmail\(status, done\)/);
   assert.match(homeJs, /gmail = recoverConnectedGmail/);
-  assert.match(homeJs, /normalizeEmail\(gmail\) !== recoverConnectedGmail/);
+  assert.doesNotMatch(homeJs, /getElementById\("recover-gmail"\)/);
   assert.match(homeJs, /"\/reclaim"/);
   assert.match(homeJs, /Recovery did not match\. Check and try again\./);
 });
@@ -595,14 +598,17 @@ test("no recovery phrase anywhere in the product", () => {
   }
 });
 
-test("sign up only: Name, Username, Phone number, Gmail mandatory", () => {
+test("sign up only: Name, Username, Phone, Connect Gmail, Create", () => {
   const signupCard = html.slice(html.indexOf("<h2>Sign up</h2>"),
     html.indexOf("</main>"));
-  for (const label of ["Name", "Username", "Phone number", "Gmail"]) {
+  for (const label of ["Name", "Username", "Phone number"]) {
     assert.match(signupCard, new RegExp(`>${label}</label>`), label);
   }
   assert.doesNotMatch(signupCard, /optional/i);
-  assert.match(homeJs, /Gmail is required, like you@gmail\.com/);
+  assert.doesNotMatch(signupCard, /id="signup-gmail"|>Gmail<\/label>/);
+  assert.match(signupCard, /id="connect-gmail"[^>]*>Connect Gmail</);
+  assert.match(signupCard, /id="connect" type="button" disabled>Create</);
+  assert.match(homeJs, /Connect Gmail first\./);
   assert.match(homeJs, /@gmail\\\.com/);
   assert.match(homeJs, /Phone number is required/);
   assert.match(homeJs, /Name is required/);
@@ -710,7 +716,9 @@ test("signup: Gmail verified first, then key, then shares", () => {
   assert.match(html, /id="connect" type="button" disabled/);
   assert.match(homeJs, /var signupConnectedGmail = ""/);
   assert.match(homeJs, /function refreshSignupGate\(\)/);
-  assert.match(homeJs, /typed === signupConnectedGmail/);
+  assert.match(homeJs, /var verified = !!signupConnectedGmail;/);
+  assert.match(homeJs, /connected-gmail-name/);
+  assert.doesNotMatch(homeJs, /getElementById\("signup-gmail"\)/);
   assert.match(homeJs, /Connect Gmail to verify/);
   // Gate check runs before any key generation in signup.
   const gateAt = homeJs.indexOf("Verified Gmail first");

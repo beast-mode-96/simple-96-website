@@ -168,3 +168,4 @@ button:focus-visible,.btn-link:focus-visible,a:focus-visible,summary:focus-visib
 
 .gmail-tick{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;font-size:20px;font-weight:900;background:#e8e2d6;color:#b3261e;border:2px solid #b3261e;vertical-align:middle}
 .gmail-tick.verified{background:#137333;color:#fff;border-color:#137333}
+.connected-gmail-name{font-weight:700;color:#137333;overflow-wrap:anywhere}
