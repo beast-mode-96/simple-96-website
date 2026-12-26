@@ -146,49 +146,60 @@
     }).catch(function () {});
   }
 
-  document.getElementById("check-name")
+  // Username availability checks itself while typing (debounced);
+  // no separate check button or status boxes on the welcome page.
+  var checkTimer = null;
+  function autoCheckUsername() {
+    var check = validateUsername(
+      document.getElementById("username").value);
+    if (!check.ok) { setStatus("signup-status", ""); return; }
+    var mine = normalize(localStorage.getItem(NAME_KEY)) ===
+      check.username &&
+      localStorage.getItem(SESSION_KEY) === "1";
+    fetch(serverUrl() + "/lookup?username=" +
+        encodeURIComponent(check.username))
+      .then(function (response) { return response.json(); })
+      .then(function (json) {
+        if (normalize(document.getElementById("username").value) !==
+            check.username) return;
+        setStatus("signup-status", json && json.ok && !mine
+          ? "@" + check.username + " is already taken."
+          : "@" + check.username + " is available.");
+      })
+      .catch(function () { setStatus("signup-status", ""); });
+  }
+  document.getElementById("username")
+    .addEventListener("input", function () {
+      clearTimeout(checkTimer);
+      checkTimer = setTimeout(autoCheckUsername, 450);
+    });
+
+  // Recover form stays hidden behind one small link until tapped.
+  document.getElementById("recover-toggle")
     .addEventListener("click", function () {
-      var check = validateUsername(
-        document.getElementById("username").value);
-      if (!check.ok) { setStatus("name-status", check.reason); return; }
-      var mine = normalize(localStorage.getItem(NAME_KEY)) ===
-        check.username;
-      setStatus("name-status", "Checking @" + check.username + "…");
-      fetch(serverUrl() + "/lookup?username=" +
-          encodeURIComponent(check.username))
-        .then(function (response) { return response.json(); })
-        .then(function (json) {
-          if (json && json.ok && !mine) {
-            setStatus("name-status", "@" + check.username +
-              " is already taken. Try another username.");
-            return;
-          }
-          localStorage.setItem(NAME_KEY, check.username);
-          setStatus("name-status", "@" + check.username +
-            " is saved on this device. Tap Connect to reserve it.");
-        })
-        .catch(function () {
-          localStorage.setItem(NAME_KEY, check.username);
-          setStatus("name-status", "@" + check.username +
-            " is saved on this device. Tap Connect to reserve it.");
-        });
+      var form = document.getElementById("recover-form");
+      form.hidden = !form.hidden;
+      this.setAttribute("aria-expanded", String(!form.hidden));
+      if (!form.hidden) {
+        document.getElementById("recover-username").focus();
+      }
     });
 
   document.getElementById("connect")
     .addEventListener("click", function () {
       var check = validateUsername(
         document.getElementById("username").value);
-      if (!check.ok) { setStatus("name-status", check.reason); return; }
+      if (!check.ok) { setStatus("signup-status", check.reason); return; }
       var username = check.username;
       if (!document.getElementById("signup-name").value.trim()) {
-        setStatus("name-status", "Name is required.");
+        setStatus("signup-status", "Name is required.");
         return;
       }
       localStorage.setItem(NAME_KEY, username);
       var button = document.getElementById("connect");
       button.disabled = true;
       button.textContent = "Connecting…";
-      setStatus("server-status", "Connecting…");
+      setStatus("signup-status", "Connecting…");
       var discoverToSave = null;
       Promise.all([deviceKeypair(), signupDiscover()])
         .then(function (ready) {
@@ -216,7 +227,7 @@
           if (!response.ok) throw new Error("register failed");
           localStorage.setItem(SESSION_KEY, "1");
           saveDiscoverSeparate(username, discoverToSave);
-          setStatus("server-status",
+          setStatus("signup-status",
             "Connected as @" + username + ". Opening Simple 96…");
           var pending = new URLSearchParams(location.search)
             .get("contact");
@@ -228,7 +239,7 @@
         .catch(function (error) {
           button.disabled = false;
           button.textContent = "Connect";
-          setStatus("server-status",
+          setStatus("signup-status",
             error && error.message === "taken"
               ? "Username @" + username + " is already registered. If it is yours on this device, open Simple 96; if not, choose another name."
               : error && /Gmail|Phone/.test(error.message)
@@ -309,8 +320,7 @@
   }
   if (savedName && validateUsername(savedName).ok) {
     document.getElementById("username").value = savedName;
-    setStatus("name-status", "@" + savedName +
-      " is saved on this device. Tap Connect to reserve it.");
+    setStatus("signup-status", "");
   }
   // "Open Simple 96" is for a returning signed-up session only.
   // Everyone else sees only the Device / fingerprint button.

@@ -15,7 +15,7 @@
 <meta property="og:description" content="Simple 96: text messages, audio calls and video calls only. No status, no story, no channel. Messages stay on your device, never on a server.">
 <meta property="og:url" content="https://simple.msr4096.com/">
 <meta name="twitter:card" content="summary">
-<link rel="stylesheet" href="theme.css?v=20261226n">
+<link rel="stylesheet" href="theme.css?v=20261226o">
 </head>
 <body class="welcome-page">
 <header class="navbar">
@@ -61,24 +61,20 @@
       <input id="signup-name" autocomplete="name" placeholder="Your name">
       <label for="username">Username</label>
       <input id="username" autocomplete="off" placeholder="e.g. sultan96">
-      <div class="row">
-        <button id="check-name" type="button">Check username</button>
-      </div>
-      <div class="status" id="name-status" role="status" aria-live="polite">No username checked yet.</div>
       <label for="signup-phone">Phone number</label>
       <input id="signup-phone" type="tel" autocomplete="tel" placeholder="+92 300 1234567">
       <label for="signup-gmail">Gmail</label>
       <input id="signup-gmail" type="email" autocomplete="email" placeholder="you@gmail.com">
-      <p class="status" role="status">Your Gmail is your backup and chat storage. It connects after sign up.</p>
+      <p class="muted small-line">Your Gmail is your backup and chat storage.</p>
       <div class="row">
         <button id="connect" type="button">Connect</button>
       </div>
-      <div class="status" id="server-status" role="status" aria-live="polite">Not connected yet.</div>
+      <p class="muted small-line" id="signup-status" role="status" aria-live="polite"></p>
     </section>
   </div>
-  <section class="card">
-      <h3>Recover account</h3>
-      <p class="muted">Username + your phone or Gmail.</p>
+  <div class="recover-wrap">
+    <button id="recover-toggle" class="recover-link" type="button" aria-expanded="false" aria-controls="recover-form">Recover account</button>
+    <section class="card welcome-card" id="recover-form" hidden>
       <label for="recover-username">Username</label>
       <input id="recover-username" autocomplete="off" placeholder="e.g. sultan96">
       <label for="recover-contact">Phone or Gmail</label>
@@ -86,11 +82,12 @@
       <div class="row">
         <button id="recover-account" class="secondary" type="button">Recover account</button>
       </div>
-      <div class="status" id="recover-status" role="status" aria-live="polite">Lost your phone? Recover here.</div>
-      <p class="muted">Custodian approval coming with 96.</p>
-  </section>
+      <p class="muted small-line" id="recover-status" role="status" aria-live="polite"></p>
+      <p class="muted small-line">Custodian approval coming with 96.</p>
+    </section>
+  </div>
 </main>
 <footer class="footer"><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></footer>
-<script src="home.js?v=20261226n"></script>
+<script src="home.js?v=20261226o"></script>
 </body>
 </html>
