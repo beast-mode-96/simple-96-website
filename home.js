@@ -13,6 +13,8 @@
   var GMAIL_KEY = "simple96_connected_gmail";
   var PENDING_KEY = "simple96_pending_try";
   var SHARES_KEY = "simple96_key_shares";
+  var API96_KEY = "simple96_api96_device";
+  var API96_BASE = "https://msr4096.com";
   // CONFIG PLACEHOLDER: paste the free Google OAuth Web client ID
   // here (public ID only, never a secret). Until then Connect
   // Gmail honestly says it is not switched on yet.
@@ -120,6 +122,73 @@
             return byte.toString(16).padStart(2, "0");
           }).join("");
       });
+  }
+  // 96 binding is mandatory (Sultan 2026-12-26): one device,
+  // one 96 identity across every project. Sign up and log in
+  // require 96 device register + challenge + ignition success.
+  // Fail-closed: if 96 fails, nothing opens, red warning shown,
+  // never a fake pass.
+  function api96Post(path, body) {
+    return fetch(API96_BASE + path, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    }).then(function (response) {
+      return response.json().catch(function () { return {}; });
+    });
+  }
+  function require96(pair) {
+    var pairStep = pair ? Promise.resolve(pair) : deviceKeypair();
+    return pairStep.then(function (ready) {
+      var sign = function (text) {
+        return crypto.subtle.sign(
+          { name: "ECDSA", hash: "SHA-256" }, ready.privateKey,
+          new TextEncoder().encode(text)).then(bytesToBase64Url);
+      };
+      var savedId = localStorage.getItem(API96_KEY);
+      var challengeStep = savedId
+        ? api96Post("/api96/device/challenge", { device_id: savedId })
+            .then(function (result) {
+              if (result && result.ok && result.challenge) {
+                return { deviceId: savedId, challenge: result.challenge };
+              }
+              return null;
+            }).catch(function () { return null; })
+        : Promise.resolve(null);
+      return challengeStep.then(function (existing) {
+        if (existing) return existing;
+        return api96Post("/api96/device/register", {
+          public_key_jwk: {
+            kty: "EC", crv: "P-256",
+            x: ready.publicJwk.x, y: ready.publicJwk.y,
+          },
+        }).then(function (result) {
+          if (!result || !result.ok || !result.device_id ||
+              !result.challenge) {
+            throw new Error("96 device register failed.");
+          }
+          localStorage.setItem(API96_KEY, result.device_id);
+          return { deviceId: result.device_id,
+            challenge: result.challenge };
+        });
+      }).then(function (step) {
+        return sign("96-ignition|" + step.deviceId + "|" +
+          step.challenge).then(function (signature) {
+          return api96Post("/api96/ignition", {
+            device_id: step.deviceId, challenge: step.challenge,
+            signature: signature,
+          });
+        });
+      }).then(function (result) {
+        if (!result || !result.ok || result.ignition !== "on") {
+          throw new Error("96 ignition failed.");
+        }
+        return result;
+      });
+    }).catch(function () {
+      throw new Error("96 could not confirm this device. " +
+        "Check your internet and try again.");
+    });
   }
   function signupDiscover() {
     var gmail = signupConnectedGmail;
@@ -272,6 +341,9 @@
     resetFails();
     if (isSignedIn()) {
       setStatus("login-status",
+        "Fingerprint confirmed. Confirming this device in 96…");
+      require96().then(function () {
+      setStatus("login-status",
         "Fingerprint confirmed. Opening Simple 96…", "success");
       var pending = new URLSearchParams(location.search)
         .get("contact");
@@ -279,6 +351,9 @@
         validateUsername(pending).ok
         ? "?contact=" + encodeURIComponent(normalize(pending))
         : "");
+      }).catch(function (error) {
+        setStatus("login-status", error.message, "warning");
+      });
     } else {
       setStatus("login-status",
         "Fingerprint confirmed. Sign up or recover your account first.",
@@ -443,7 +518,11 @@
   // stored or assembled after the split, and the device private
   // key is never sent anywhere. The distribution share is
   // sealed on this device ready for 96 (no endpoint yet,
-  // never claimed as sent); the custodian share is sealed
+  // never claimed as sent). Exact blocker checked 2026-12-26:
+  // 96 Distribution has no share endpoint yet (product status
+  // planned in the 96 API catalog), so the sealed distribution
+  // share stays ready on this device, sent: false, until that
+  // endpoint exists. The custodian share is sealed
   // and uploaded to the customer's own Drive app folder.
   function gfMul(a, b) {
     var result = 0;
@@ -551,6 +630,8 @@
         device: { holder: "device", position: 1,
           share: bytesToBase64Url(shares[0]) },
         pending: sealed,
+        distribution: { sent: false,
+          blocker: "96 Distribution share endpoint not live yet" },
         status: result.inDrive
           ? "You are your own custodian. Your sealed share " +
             "is in your Gmail Drive."
@@ -726,6 +807,9 @@
       var discoverToSave = null;
       Promise.all([deviceKeypair(), signupDiscover()])
         .then(function (ready) {
+          return require96(ready[0]).then(function () { return ready; });
+        })
+        .then(function (ready) {
           var pair = ready[0];
           var discover = ready[1];
           discoverToSave = discover;
@@ -856,9 +940,13 @@
         ]).then(function (jwks) {
           var payload = JSON.stringify(
             ["simple96", "reclaim", check.username, deviceId()]);
-          return crypto.subtle.sign(
-            { name: "ECDSA", hash: "SHA-256" }, pair.privateKey,
-            new TextEncoder().encode(payload))
+          return require96({
+            privateKey: pair.privateKey, publicJwk: jwks[1],
+          }).then(function () {
+            return crypto.subtle.sign(
+              { name: "ECDSA", hash: "SHA-256" }, pair.privateKey,
+              new TextEncoder().encode(payload));
+          })
             .then(bytesToBase64Url)
             .then(function (signature) {
               return fetch(serverUrl() + "/reclaim", {
@@ -890,7 +978,10 @@
         setStatus("recover-status",
           error && error.message === "fingerprint-cancelled"
             ? "Fingerprint cancelled. Recovery not completed."
-            : "Recovery did not match. Check and try again.", "warning");
+            : error && /^96 /.test(error.message)
+              ? error.message
+              : "Recovery did not match. Check and try again.",
+          "warning");
       });
     });
 

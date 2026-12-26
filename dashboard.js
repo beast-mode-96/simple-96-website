@@ -8,7 +8,7 @@
   var DEVICE_KEY = "simple96_device_id";
   var KEYPAIR_KEY = "simple96_device_keypair";
   var API96_KEY = "simple96_api96_device";
-  var API96_BASE = "https://msr-4096.sultanramzanrana.workers.dev";
+  var API96_BASE = "https://msr4096.com";
   var DEFAULT_SERVER = "https://simple-96-signaling.sultanramzanrana.workers.dev";
 
   function normalize(raw) { return String(raw || "").trim().toLowerCase(); }
@@ -106,8 +106,10 @@
     step.then(function (existing) {
       if (existing) return existing;
       return api96Post("/api96/device/register", {
-        public_key_jwk: { x: saved.publicKey.x, y: saved.publicKey.y },
-        label: "simple-96",
+        public_key_jwk: {
+          kty: "EC", crv: "P-256",
+          x: saved.publicKey.x, y: saved.publicKey.y,
+        },
       }).then(function (result) {
         if (!result || !result.ok || !result.device_id || !result.challenge) {
           throw new Error("register refused");
@@ -116,9 +118,11 @@
         return { deviceId: result.device_id, challenge: result.challenge };
       });
     }).then(function (ready) {
-      return signWithSavedKey(String(ready.challenge)).then(function (signature) {
+      return signWithSavedKey("96-ignition|" + ready.deviceId +
+        "|" + ready.challenge).then(function (signature) {
         return api96Post("/api96/ignition", {
-          device_id: ready.deviceId, signature: signature,
+          device_id: ready.deviceId, challenge: ready.challenge,
+          signature: signature,
         });
       });
     }).then(function (result) {

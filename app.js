@@ -11,7 +11,7 @@
   var KEYPAIR_KEY = "simple96_device_keypair";
   var API96_KEY = "simple96_api96_device";
   var SESSION_KEY = "simple96_session";
-  var API96_BASE = "https://msr-4096.sultanramzanrana.workers.dev";
+  var API96_BASE = "https://msr4096.com";
 
   var serverUrl = "";
   var socket = null;
@@ -189,8 +189,10 @@
       return challengeStep.then(function (existing) {
         if (existing) return existing;
         return api96Post("/api96/device/register", {
-          public_key_jwk: { x: pair.publicJwk.x, y: pair.publicJwk.y },
-          label: "simple-96",
+          public_key_jwk: {
+            kty: "EC", crv: "P-256",
+            x: pair.publicJwk.x, y: pair.publicJwk.y,
+          },
         }).then(function (result) {
           if (!result || !result.ok || !result.device_id || !result.challenge) {
             throw new Error("register refused");
@@ -200,9 +202,11 @@
         });
       });
     }).then(function (step) {
-      return signPayload(String(step.challenge)).then(function (signature) {
+      return signPayload("96-ignition|" + step.deviceId + "|" +
+        step.challenge).then(function (signature) {
         return api96Post("/api96/ignition", {
-          device_id: step.deviceId, signature: signature,
+          device_id: step.deviceId, challenge: step.challenge,
+          signature: signature,
         });
       });
     }).then(function (result) {
