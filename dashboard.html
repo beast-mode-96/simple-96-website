@@ -6,18 +6,18 @@
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<script src="gate.js?v=20261226cb"></script>
-<title>My Simple 96 — Dashboard</title>
-<meta name="description" content="Your Simple 96 dashboard: your username, connection, recovery and device safety. Messages stay on your device.">
+<script src="gate.js?v=20261226cc"></script>
+<title>My Simple 96</title>
+<meta name="description" content="Your Simple 96 profile.">
 <link rel="canonical" href="https://simple.msr4096.com/dashboard.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Simple 96">
-<meta property="og:title" content="My Simple 96 — Dashboard">
-<meta property="og:description" content="Your username, connection, recovery and device safety. Messages stay on your device.">
+<meta property="og:title" content="My Simple 96">
+<meta property="og:description" content="Your Simple 96 profile.">
 <meta property="og:url" content="https://simple.msr4096.com/dashboard.html">
 <meta name="twitter:card" content="summary">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
-<link rel="stylesheet" href="theme.css?v=20261226cb">
+<link rel="stylesheet" href="theme.css?v=20261226cc">
 </head>
 <body>
 <header class="navbar">
@@ -27,35 +27,19 @@
 <main class="wrap">
   <section class="card">
     <h1>My Simple 96</h1>
-    <p class="muted">Messages stay on this device.</p>
-    <div class="status" id="dash-username" role="status" aria-live="polite">Checking this device…</div>
-    <div class="status" id="dash-connection" role="status" aria-live="polite"><span class="dot" id="dash-dot"></span>Checking connection…</div>
-    <div class="status" id="dash-protection" role="status" aria-live="polite">Protected by 96</div>
-    <div class="row">
-      <a class="btn-link signin-btn" href="https://security.msr4096.com/login?next=simple">Device / fingerprint</a>
-    </div>
-    <p class="muted">One 96 login. No separate password.</p>
+    <div class="status" id="dash-username" role="status" aria-live="polite"></div>
+    <div hidden><span id="dash-connection"></span><span id="dash-dot"></span><span id="dash-protection"></span><button id="dash-rotate" type="button"></button></div>
     <div class="row">
       <a class="btn-link" href="app.html">Open chat</a>
-      <a class="btn-link secondary" href="app.html">Start a group call</a>
       <button id="dash-sign-out" class="secondary" type="button">Sign out</button>
     </div>
     <div class="status" id="dash-signout-status" role="status" aria-live="polite"></div>
-    <div class="row">
-      <a class="btn-link secondary" href="support.html">Support</a>
-      <a class="btn-link secondary" href="terms.html">Terms &amp; Conditions</a>
-    </div>
   </section>
 
-  <section class="card">
-    <h2>Recovery</h2>
-    <p class="muted">Recover with your phone and Gmail on the home page.</p>
-    <p class="muted">You are your own custodian. Your sealed recovery part lives in your Gmail Drive.</p>
-  </section>
 
   <section class="card">
-    <h2>Settings</h2>
-    <p class="muted">Your Gmail is your backup and chat storage. It connects after sign up.</p>
+    <h2>Privacy</h2>
+    <p class="muted">Let friends find you by phone or Gmail.</p>
     <div class="status" id="dash-discover-state" role="status" aria-live="polite">Checking…</div>
     <label for="dash-gmail">Gmail</label>
     <input id="dash-gmail" type="email" autocomplete="email" placeholder="you@gmail.com">
@@ -65,20 +49,17 @@
       <button id="dash-discover-on" type="button">Turn on: let friends find me</button>
       <button id="dash-discover-off" class="secondary" type="button">Turn off</button>
     </div>
-    <p class="muted">Turning off works straight away.</p>
   </section>
 
   <section class="card">
-    <h2>Device safety</h2>
-    <p class="muted">Lost or shared device? Remove it.</p>
+    <h2>Remove</h2>
     <div class="row">
-      <button id="dash-rotate" class="secondary" type="button">Refresh device protection</button>
       <button id="dash-revoke" class="danger" type="button">Remove this device</button>
     </div>
-    <div class="status" id="dash-safety" role="status" aria-live="polite">Nothing changed yet.</div>
+    <div class="status" id="dash-safety" role="status" aria-live="polite"></div>
   </section>
 </main>
-<script src="fingerprint.js?v=20261226cb"></script>
-<script src="dashboard.js?v=20261226cb"></script>
+<script src="fingerprint.js?v=20261226cc"></script>
+<script src="dashboard.js?v=20261226cc"></script>
 </body>
 </html>

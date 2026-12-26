@@ -220,7 +220,7 @@
     }).then(function (result) {
       var badge = document.getElementById("protection-status");
       if (badge && result && result.ok && result.ignition === "on") {
-        badge.textContent = "Protected by 96";
+        badge.textContent = "";
       }
       return result;
     }).catch(function () {
@@ -700,7 +700,7 @@
   }
 
   function setCallActive(active) {
-    document.getElementById("end-call").disabled = !active;
+    var ec=document.getElementById("end-call"); ec.disabled = !active; ec.hidden = !active;
   }
 
   function connected() {
@@ -731,7 +731,7 @@
       return;
     }
     if (!connected()) {
-      setStatus("call-status", "Connect in Settings first, then call @" + contact + ".");
+      setStatus("call-status", "One moment, connecting. Try again.");
       return;
     }
     setCallActive(true);
@@ -770,7 +770,7 @@
       return;
     }
     if (!connected()) {
-      setStatus("call-status", "Connect in Settings first, then start the group call.");
+      setStatus("call-status", "One moment, connecting. Try again.");
       return;
     }
     setCallActive(true);
@@ -908,7 +908,7 @@
     try { localStorage.setItem("simple96_welcome_tab", "login"); }
     catch (error) {}
     setStatus("server-status",
-      "Signed out. Your username and messages stay on this device. Tap Connect to sign in again.");
+      "Signed out.");
     setStatus("call-status", "Signed out.");
     location.replace("index.html#login");
   }
@@ -939,7 +939,7 @@
     }
     serverUrl = document.getElementById("server").value.trim().replace(/\/+$/, "");
     if (!serverUrl) {
-      setStatus("server-status", "Connection address is missing in Advanced.");
+      setStatus("server-status", "Could not connect. Try again.");
       return;
     }
     localStorage.setItem(SERVER_KEY, serverUrl);
@@ -1027,7 +1027,7 @@
       socket.onclose = function () {
         document.getElementById("connect").textContent = "Connect";
         if (serverUrl) {
-          setStatus("server-status", "Disconnected. Tap Connect to reconnect.");
+          setStatus("server-status", "Disconnected.");
         }
       };
       if (result.status === 409) {
@@ -1059,14 +1059,14 @@
         }
         localStorage.setItem(NAME_KEY, check.username);
         setStatus("name-status", "@" + check.username +
-          " is saved on this device. Tap Connect to reserve it.");
+          "");
       })
       .catch(function () {
         // Offline check must not block signup: save locally and let
         // Connect confirm the reservation.
         localStorage.setItem(NAME_KEY, check.username);
         setStatus("name-status", "@" + check.username +
-          " is saved on this device. Tap Connect to reserve it.");
+          "");
       });
   });
 
@@ -1417,11 +1417,11 @@
     var box = document.getElementById("call-favorites");
     if (!box) return;
     var favorites = loadJson(FAVORITES_KEY, []);
-    box.replaceChildren();
+    box.replaceChildren(); box.hidden = false;
     if (!favorites.length) {
       var empty = document.createElement("span");
       empty.className = "favorite-empty";
-      empty.textContent = "Star a chat to keep them here.";
+      empty.textContent = ""; box.hidden = true;
       box.appendChild(empty);
       return;
     }
@@ -1492,11 +1492,8 @@
     var saved = "";
     try { saved = localStorage.getItem(NAME_KEY) || ""; } catch (error) {}
     var display = document.getElementById("signup-name").value.trim();
-    document.getElementById("contacts-profile-name").textContent = display || "Simple 96";
-    document.getElementById("contacts-profile-username").textContent =
-      saved ? "@" + saved : "Your username";
-    document.getElementById("contacts-avatar").textContent =
-      (display || saved || "?").charAt(0);
+    var cn = document.getElementById("contacts-profile-name");
+    if (cn) cn.textContent = display || "Simple 96";
     var box = document.getElementById("contact-list");
     if (!box) return;
     var query = normalize(document.getElementById("global-search").value);
@@ -1771,15 +1768,7 @@
     }
     openChat(name);
   });
-  document.getElementById("new-call").addEventListener("click", function () {
-    showView("contacts");
-    document.getElementById("contact").focus();
-    setStatus("find-status", "Enter a username, then tap Open chat, Audio call or Video call.");
-  });
 
-  document.getElementById("my-profile-row").addEventListener("click", function () {
-    showView("settings");
-  });
   document.getElementById("invite-share").addEventListener("click", function () {
     var username = myUsername();
     var link = location.origin + "/app.html" +
@@ -1817,7 +1806,7 @@
   var savedName = localStorage.getItem(NAME_KEY);
   if (savedName) {
     document.getElementById("username").value = savedName;
-    setStatus("name-status", "@" + savedName + " is saved on this device. Tap Connect to reserve it.");
+    setStatus("name-status", "@" + savedName + "");
   }
   var savedServer = localStorage.getItem(SERVER_KEY) || "https://simple-96-signaling.sultanramzanrana.workers.dev";
   document.getElementById("server").value = savedServer;
@@ -1826,4 +1815,5 @@
   // Refresh keeps the chosen bottom view; a contact link opens that chat.
   showView(contactParam ? "chat" : restoreView());
   protect96();
+  if (savedName) document.getElementById("connect").click();
 })();

@@ -14,8 +14,8 @@ for (const page of pages) {
   if (/<footer[\s>]/i.test(html)) failures.push(page + ": footer found (cleared 2026-12-26)");
   if (!/name="viewport"/.test(html)) failures.push(page + ": viewport meta missing (phone layout)");
   // Inside pages link each other; public pages never expose inside.
-  if (page === "app.html" && !html.includes('href="dashboard.html"'))
-    failures.push(page + ": dashboard not linked");
+  if (page === "app.html" && html.includes('href="dashboard.html"'))
+    failures.push(page + ": dashboard linked (backend, hidden 2026-12-26)");
   if (page !== "app.html" && page !== "dashboard.html" &&
       /href="(app|dashboard)\.html"/.test(html) && page !== "index.html") {
     failures.push(page + ": public page links inside");
