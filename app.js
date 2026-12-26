@@ -2282,14 +2282,6 @@
   document.getElementById("back-to-chats").addEventListener("click", function () {
     showView("chats", "replace");
   });
-  document.getElementById("open-contact-chat").addEventListener("click", function () {
-    var name = normalize(document.getElementById("contact").value);
-    if (!validateUsername(name).ok) {
-      setStatus("find-status", "Enter a valid contact username first.");
-      return;
-    }
-    openChat(name);
-  });
 
   document.getElementById("invite-share").addEventListener("click", function () {
     var username = myUsername();
@@ -2452,7 +2444,7 @@
   });
   document.getElementById("new-chat-fab").addEventListener("click", function () {
     showView("contacts");
-    document.getElementById("contact").focus();
+    document.getElementById("global-search").focus();
   });
   var searchInput = document.getElementById("global-search");
   var searchClear = document.getElementById("search-clear");
