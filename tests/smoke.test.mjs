@@ -33,7 +33,7 @@ test("signaling connect and WebRTC call wiring exist", () => {
 });
 
 test("one theme with a phone layout", () => {
-  assert.match(html, /href="theme\.css\?v=20261226d"/);
+  assert.match(html, /href="theme\.css\?v=20261226e"/);
   assert.doesNotMatch(html, /<style[\s>]|\sstyle\s*=/i);
   assert.match(theme, /@media \(max-width:480px\)/);
 });
@@ -332,12 +332,12 @@ test("live visual fixes: fixed bottom nav, header, composer, sign-in", () => {
 test("cache-busting: versioned assets, no-cache headers", () => {
   for (const page of ["index.html", "app.html", "dashboard.html", "how-it-works.html",
     "privacy.html", "terms.html", "support.html"]) {
-    assert.match(read(page), /href="theme\.css\?v=20261226d"/, page);
+    assert.match(read(page), /href="theme\.css\?v=20261226e"/, page);
     assert.doesNotMatch(read(page), /href="theme\.css"/, page);
   }
-  assert.match(html, /src="home\.js\?v=20261226d"/);
-  assert.match(appHtml, /src="app\.js\?v=20261226d"/);
-  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261226d"/);
+  assert.match(html, /src="home\.js\?v=20261226e"/);
+  assert.match(appHtml, /src="app\.js\?v=20261226e"/);
+  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261226e"/);
   assert.match(read("_headers"), /Cache-Control: no-cache, must-revalidate/);
 });
 
@@ -346,7 +346,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   assert.match(html, /<h2>Log in<\/h2>/);
   assert.match(html, /<h2>Sign up<\/h2>/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
-  assert.match(html, /src="home\.js\?v=20261226d"/);
+  assert.match(html, /src="home\.js\?v=20261226e"/);
   // No app UI on home.
   assert.doesNotMatch(html, /bottom-nav|data-nav=|data-view=/);
   assert.doesNotMatch(html,
@@ -355,7 +355,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   // Full app structure on app.html, same wiring.
   assert.match(appHtml, /class="bottom-nav"/);
   assert.match(appHtml, /rel="canonical" href="https:\/\/simple\.msr4096\.com\/app\.html"/);
-  assert.match(appHtml, /src="app\.js\?v=20261226d"/);
+  assert.match(appHtml, /src="app\.js\?v=20261226e"/);
   assert.doesNotMatch(appHtml, /google-site-verification/);
   // Signup success goes to the app; existing username can continue.
   assert.match(homeJs, /location\.href = "app\.html"/);
@@ -382,4 +382,21 @@ test("short wording only: no long explanatory paragraphs", () => {
       assert.ok(text.length <= 160, page + ": " + text);
     }
   }
+});
+
+test("96 Live Chat phase: User unavailable, presence, device block", () => {
+  // Offline wording exactly "User unavailable", no offline queue wording.
+  assert.match(app, /setStatus\("call-status", "User unavailable"\)/);
+  assert.doesNotMatch(app, /is offline/);
+  // Presence in chat header from lookup online state.
+  assert.match(app, /function refreshPresence\(\)/);
+  assert.match(app, /json\.online \? "Online" : "User unavailable"/);
+  assert.match(appHtml, /id="chat-subtitle"/);
+  // Block/unblock device only; blocked sender refused on device.
+  assert.match(appHtml, /id="block-contact"[^>]*>Block contact</);
+  assert.match(app, /var BLOCKED_KEY = "simple96_blocked"/);
+  assert.match(app, /localStorage\.setItem\(BLOCKED_KEY/);
+  assert.match(app, /if \(envelope\.from && isBlocked\(envelope\.from\)\) return;/);
+  assert.match(app, /"Unblock @" \+ contact/);
+  assert.doesNotMatch(app, /postJson\("\/block/);
 });

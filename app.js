@@ -54,6 +54,69 @@
 
   function myUsername() { return normalize(localStorage.getItem(NAME_KEY) || ""); }
 
+  // Block list: device only, never sent to the server. A blocked
+  // sender's text, location and call signals are refused here.
+  var BLOCKED_KEY = "simple96_blocked";
+  function blockedList() {
+    try {
+      var list = JSON.parse(localStorage.getItem(BLOCKED_KEY) || "[]");
+      return Array.isArray(list) ? list : [];
+    } catch (error) { return []; }
+  }
+  function isBlocked(username) {
+    return blockedList().indexOf(normalize(username)) !== -1;
+  }
+  function setBlocked(username, blocked) {
+    var name = normalize(username);
+    var list = blockedList().filter(function (item) { return item !== name; });
+    if (blocked) list.push(name);
+    try { localStorage.setItem(BLOCKED_KEY, JSON.stringify(list)); }
+    catch (error) {}
+    updateBlockButton();
+  }
+  function updateBlockButton() {
+    var button = document.getElementById("block-contact");
+    if (!button) return;
+    var contact = normalize(document.getElementById("contact").value);
+    button.textContent = contact && isBlocked(contact)
+      ? "Unblock @" + contact : "Block contact";
+  }
+
+  // Presence: existing lookup online state, shown in chat header.
+  var presenceTimer = null;
+  function refreshPresence() {
+    if (presenceTimer) clearTimeout(presenceTimer);
+    presenceTimer = setTimeout(refreshPresenceNow, 350);
+  }
+  function refreshPresenceNow() {
+    var contact = normalize(document.getElementById("contact").value);
+    var subtitle = document.getElementById("chat-subtitle");
+    if (!validateUsername(contact).ok) {
+      subtitle.textContent = "Choose a contact to start.";
+      return;
+    }
+    if (isBlocked(contact)) {
+      subtitle.textContent = "Blocked on this device.";
+      return;
+    }
+    var base = (document.getElementById("server").value.trim() ||
+      "https://simple-96-signaling.sultanramzanrana.workers.dev")
+      .replace(/\/+$/, "");
+    fetch(base + "/lookup?username=" + encodeURIComponent(contact))
+      .then(function (response) { return response.json(); })
+      .then(function (json) {
+        if (normalize(document.getElementById("contact").value) !== contact) return;
+        subtitle.textContent = json && json.ok
+          ? (json.online ? "Online" : "User unavailable")
+          : "User unavailable";
+      })
+      .catch(function () {
+        if (normalize(document.getElementById("contact").value) === contact) {
+          subtitle.textContent = "User unavailable";
+        }
+      });
+  }
+
   // Device keypair: generated on this device, the private key stays
   // on this device and is never sent to the server. Only the public
   // key goes to the directory, and every register, send and live
@@ -552,7 +615,7 @@
       .then(function () { return offerTo(contact, kind, null); })
       .then(function (result) {
         if (!result.json.ok) {
-          setStatus("call-status", "@" + contact + " is offline. The call was not stored anywhere.");
+          setStatus("call-status", "User unavailable");
         }
       })
       .catch(function (error) {
@@ -600,7 +663,7 @@
           return !results[i] || !results[i].json.ok;
         });
         if (offline.length) {
-          setStatus("call-status", "Group call started. Offline: " +
+          setStatus("call-status", "Group call started. User unavailable: " +
             offline.map(function (m) { return "@" + m; }).join(", ") + ".");
         }
       })
@@ -764,6 +827,7 @@
           if (seenEnvelopeIds[envelope.id]) return;
           seenEnvelopeIds[envelope.id] = true;
         }
+        if (envelope.from && isBlocked(envelope.from)) return;
         if (envelope.type === "connected") {
           document.getElementById("connect").textContent = "Connected";
           { const el = document.getElementById("server-status");
@@ -959,7 +1023,7 @@
           lng: place.lng, delivered: delivered });
         setStatus("call-status", delivered
           ? "Current location sent to @" + contact + "."
-          : "@" + contact + " is offline. Location was not stored anywhere.");
+          : "User unavailable");
       }).catch(function () {
         setStatus("call-status", "Location could not be sent. Nothing was stored.");
       });
@@ -968,6 +1032,20 @@
         ? "Location permission is off. Allow it in your browser settings to send your location."
         : "Location is not available right now. Nothing was sent.");
     }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
+  });
+
+  document.getElementById("block-contact").addEventListener("click", function () {
+    var contact = normalize(document.getElementById("contact").value);
+    if (!validateUsername(contact).ok) {
+      setStatus("call-status", "Enter a valid contact username first.");
+      return;
+    }
+    var blocked = !isBlocked(contact);
+    setBlocked(contact, blocked);
+    refreshPresence();
+    setStatus("call-status", blocked
+      ? "@" + contact + " blocked on this device."
+      : "@" + contact + " unblocked.");
   });
 
   document.getElementById("send").addEventListener("click", function () {
@@ -996,7 +1074,7 @@
           setStatus("call-status", "Delivered to @" + contact + ".");
         } else {
           saveMessage({ to: contact, body: body, delivered: false });
-          setStatus("call-status", "@" + contact + " is offline. The message waits on this device.");
+          setStatus("call-status", "User unavailable");
         }
       })
       .catch(function () {
@@ -1298,9 +1376,8 @@
       name ? "@" + name : "Chat";
     document.getElementById("chat-avatar").textContent =
       name ? name.charAt(0) : "?";
-    document.getElementById("chat-subtitle").textContent = name
-      ? "Text, audio call, video call or current location."
-      : "Choose a contact to start.";
+    updateBlockButton();
+    refreshPresence();
   }
   function showView(view) {
     currentView = view;
