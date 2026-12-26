@@ -33,13 +33,13 @@ test("signaling connect and WebRTC call wiring exist", () => {
 });
 
 test("one theme with a phone layout", () => {
-  assert.match(html, /href="theme\.css\?v=20261226bq"/);
+  assert.match(html, /href="theme\.css\?v=20261226br"/);
   assert.doesNotMatch(html, /<style[\s>]|\sstyle\s*=/i);
   assert.match(theme, /@media \(max-width:480px\)/);
 });
 
 test("every button is wired in app.js", () => {
-  for (const id of ["check-name", "connect", "audio-call", "video-call", "send", "share-name", "end-call", "group-audio-call", "group-video-call", "send-location", "find-by-username", "find-by-phone"]) {
+  for (const id of ["check-name", "connect", "audio-call", "video-call", "send", "share-name", "end-call", "group-audio-call", "group-video-call", "send-location", "global-search-btn"]) {
     assert.match(appHtml, new RegExp(`id="${id}"`));
     assert.match(app, new RegExp(`getElementById\\("${id}"\\)`));
   }
@@ -104,7 +104,8 @@ test("app structure: chats, calls, contacts, settings, bottom nav", () => {
     assert.match(appHtml, new RegExp(`data-view="${view}"`));
   }
   assert.match(appHtml, /id="chat-list"/);
-  assert.match(appHtml, /id="chat-search"/);
+  assert.match(appHtml, /id="global-search"/);
+  assert.doesNotMatch(appHtml, /id="chat-search"|id="find-username"|id="find-phone"|id="find-gmail"/);
   assert.match(appHtml, /id="call-list"/);
   assert.match(appHtml, /id="new-call"/);
   assert.match(appHtml, /id="chats-badge"/);
@@ -312,9 +313,8 @@ test("contacts: phone/Gmail signup, find contacts, hash only", () => {
   assert.match(html, />Phone number<\/label>/);
   assert.doesNotMatch(html, /optional/i);
   assert.match(appHtml, /Find contacts/);
-  assert.match(appHtml, /id="find-by-username"/);
-  assert.match(appHtml, /id="find-by-phone"/);
-  assert.match(appHtml, /Saved phone number/);
+  assert.match(appHtml, /id="global-search"[^>]*placeholder="Search chats, username, phone or Gmail"/);
+  assert.match(app, /function runGlobalSearch/);
   assert.match(appHtml, /cannot read your phone's address book/);
   assert.match(appHtml, /Stop being found by email\/phone/);
   assert.match(app, /simple96-discover:/);
@@ -395,12 +395,12 @@ test("live visual fixes: fixed bottom nav, header, composer, sign-in", () => {
 
 test("cache-busting: versioned assets, no-cache headers", () => {
   for (const page of ["index.html", "app.html", "dashboard.html", "privacy.html", "terms.html", "support.html"]) {
-    assert.match(read(page), /href="theme\.css\?v=20261226bq"/, page);
+    assert.match(read(page), /href="theme\.css\?v=20261226br"/, page);
     assert.doesNotMatch(read(page), /href="theme\.css"/, page);
   }
-  assert.match(html, /src="home\.js\?v=20261226bq"/);
-  assert.match(appHtml, /src="app\.js\?v=20261226bq"/);
-  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261226bq"/);
+  assert.match(html, /src="home\.js\?v=20261226br"/);
+  assert.match(appHtml, /src="app\.js\?v=20261226br"/);
+  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261226br"/);
   assert.match(read("_headers"), /Cache-Control: no-cache, must-revalidate/);
 });
 
@@ -409,16 +409,16 @@ test("home is only log in and sign up; app lives on app.html", () => {
   assert.match(html, /<h2>Log in<\/h2>/);
   assert.match(html, /<h2>Sign up<\/h2>/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
-  assert.match(html, /src="home\.js\?v=20261226bq"/);
+  assert.match(html, /src="home\.js\?v=20261226br"/);
   // No app UI on home.
   assert.doesNotMatch(html, /bottom-nav|data-nav=|data-view=/);
   assert.doesNotMatch(html,
-    /id="(chat-list|chat-search|call-list|contact|message|send|audio-call|video-call|group-members|group-audio-call|group-video-call|send-location|find-by-username)"/);
+    /id="(chat-list|global-search|call-list|contact|message|send|audio-call|video-call|group-members|group-audio-call|group-video-call|send-location|global-search)"/);
   assert.doesNotMatch(html, /src="app\.js/);
   // Full app structure on app.html, same wiring.
   assert.match(appHtml, /class="bottom-nav"/);
   assert.match(appHtml, /rel="canonical" href="https:\/\/simple\.msr4096\.com\/app\.html"/);
-  assert.match(appHtml, /src="app\.js\?v=20261226bq"/);
+  assert.match(appHtml, /src="app\.js\?v=20261226br"/);
   assert.doesNotMatch(appHtml, /google-site-verification/);
   // Signup success goes to the app; existing username can continue.
   assert.match(homeJs, /location\.href = "app\.html"/);
@@ -534,7 +534,7 @@ test("beautiful community welcome home: login and signup only", () => {
   assert.doesNotMatch(theme, /\.welcome-page \.navbar\{[^}]*transparent/);
   // Wiring kept: verification tag, home.js, contact forward, returning user.
   assert.match(html, /google-site-verification/);
-  assert.match(html, /src="home\.js\?v=20261226bq"/);
+  assert.match(html, /src="home\.js\?v=20261226br"/);
   assert.match(homeJs, /contactParam/);
   assert.match(homeJs, /app\.html\?contact=/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
@@ -580,7 +580,7 @@ test("gate: app and dashboard closed until log in / sign up", () => {
   // Gate runs in <head> on both inside pages, before body renders.
   for (const page of ["app.html", "dashboard.html"]) {
     const pageHtml = read(page);
-    assert.match(pageHtml, /<script src="gate\.js\?v=20261226bq"><\/script>/, page);
+    assert.match(pageHtml, /<script src="gate\.js\?v=20261226br"><\/script>/, page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("</head>"), page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("<body"), page);
     assert.match(pageHtml, /name="robots" content="noindex, nofollow"/, page);
@@ -620,8 +620,9 @@ test("phone/Gmail required, separate entry, Gmail backup wording", () => {
   assert.match(app, /function registerPayload\(username\)/);
   assert.match(app, /saveDiscoverSeparate\(username, discover\)/);
   // Find by email/phone and toggle stay working.
-  assert.match(appHtml, /id="find-by-phone"/);
-  assert.match(appHtml, /id="find-by-email"/);
+  assert.match(app, /findByContact\("phone", raw\)/);
+  assert.match(app, /findByContact\("email", raw\)/);
+  assert.match(app, /searchByUsername/);
   assert.match(appHtml, /id="discover-on"/);
   assert.match(read("dashboard.html"), /id="dash-discover-on"/);
 });

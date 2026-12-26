@@ -1235,10 +1235,9 @@
     return (document.getElementById("server").value.trim() ||
       "https://simple-96-signaling.sultanramzanrana.workers.dev").replace(/\/+$/, "");
   }
-  document.getElementById("find-by-username").addEventListener("click", function () {
-    var name = normalize(document.getElementById("find-username").value);
+  function searchByUsername(name) {
     if (!validateUsername(name).ok) {
-      showNotFound("Enter a valid username first.");
+      showNotFound("Enter a valid username, phone number or Gmail first.");
       return;
     }
     setStatus("find-status", "Looking for @" + name + "…");
@@ -1251,9 +1250,8 @@
       .catch(function () {
         showNotFound("Could not check. Check your internet and try again.");
       });
-  });
-  function findByContact(kind, inputId) {
-    var raw = document.getElementById(inputId).value.trim();
+  }
+  function findByContact(kind, raw) {
     if (kind === "phone" && !isValidPhone(raw)) {
       showNotFound("Enter the saved number with country code, like +92 300 1234567.");
       return;
@@ -1277,11 +1275,17 @@
       showNotFound("Could not check. Check your internet and try again.");
     });
   }
-  document.getElementById("find-by-phone").addEventListener("click", function () {
-    findByContact("phone", "find-phone");
-  });
-  document.getElementById("find-by-email").addEventListener("click", function () {
-    findByContact("email", "find-gmail");
+  function runGlobalSearch() {
+    var raw = document.getElementById("global-search").value.trim();
+    if (!raw) return;
+    showView("contacts");
+    if (raw.indexOf("@") !== -1 && raw.indexOf(".") !== -1) findByContact("email", raw);
+    else if (/^\+?[\d\s\-()]+$/.test(raw) && raw.replace(/\D/g, "").length >= 7) findByContact("phone", raw);
+    else searchByUsername(normalize(raw.replace(/^@/, "")));
+  }
+  document.getElementById("global-search-btn").addEventListener("click", runGlobalSearch);
+  document.getElementById("global-search").addEventListener("keydown", function (event) {
+    if (event.key === "Enter") runGlobalSearch();
   });
   document.getElementById("find-message").addEventListener("click", function () {
     if (!foundUsername) return;
@@ -1432,7 +1436,7 @@
   function renderChatList() {
     var box = document.getElementById("chat-list");
     if (!box) return;
-    var query = normalize(document.getElementById("chat-search").value);
+    var query = normalize(document.getElementById("global-search").value);
     var byContact = {};
     loadMessages().forEach(function (item) {
       var who = item.incoming ? item.from : item.to;
@@ -1535,7 +1539,7 @@
       showView(button.getAttribute("data-nav"));
     });
   });
-  document.getElementById("chat-search").addEventListener("input", renderChatList);
+  document.getElementById("global-search").addEventListener("input", renderChatList);
   document.getElementById("contact").addEventListener("input", updateChatHeader);
   document.getElementById("new-call").addEventListener("click", function () {
     showView("chats");
