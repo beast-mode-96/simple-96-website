@@ -16,7 +16,7 @@
   // CONFIG PLACEHOLDER: paste the free Google OAuth Web client ID
   // here (public ID only, never a secret). Until then Connect
   // Gmail honestly says it is not switched on yet.
-  var GOOGLE_CLIENT_ID = "";
+  var GOOGLE_CLIENT_ID = "382526795992-ddk7920ogs59lnk2anum26u3aljpqfso.apps.googleusercontent.com";
   var DEFAULT_SERVER =
     "https://simple-96-signaling.sultanramzanrana.workers.dev";
 

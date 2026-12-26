@@ -1,4 +1,9 @@
-# Connect Gmail — free Google setup (Sultan clicks, 5 minutes)
+# Connect Gmail — DONE (2026-12-26)
+
+Status: Google Client ID wired into `home.js`, Connect Gmail live.
+Sultan phone test: sign up → Connect Gmail → green tick.
+
+## Original setup steps (completed)
 
 No card, no billing. This creates the public client ID that
 switches on the Connect Gmail button on sign up.
@@ -30,7 +35,5 @@ switches on the Connect Gmail button on sign up.
 Recovery requires Connect Gmail (Sultan, 2026-12-26 18:16 Dubai):
 username + phone match + Google sign-in proving Gmail ownership
 (connected Gmail hash must match the account) + fingerprint.
-Until the Client ID above is configured, recovery honestly shows
-"Connect Gmail is not switched on yet" and does not complete on a
-typed Gmail alone. The test account (sultan96test) also waits for
-this unlock. Plain Gmail is never stored server-side, hash only.
+Client ID is now configured, so Connect Gmail recovery is live.
+Typed Gmail alone still never completes recovery. Plain Gmail is never stored server-side, hash only.
