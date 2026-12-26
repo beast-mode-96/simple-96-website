@@ -10,6 +10,7 @@
   var TAB_KEY = "simple96_welcome_tab";
   var FAILS_KEY = "simple96_login_fails";
   var PENDING_KEY = "simple96_login_pending";
+  var PASSKEY_KEY = "simple96_passkey_id";
   var DEFAULT_SERVER =
     "https://simple-96-signaling.sultanramzanrana.workers.dev";
 
@@ -207,9 +208,9 @@
 
   // Recovery stays a quiet plate under the login button. It
   // opens by itself only after 3 failed tries on this device.
-  // Honest counting: the login button leaves for 96 sign-in, so
-  // a return here with no session counts as one failed try;
-  // a failed recover match counts too. Success resets to zero.
+  // Honest counting: a cancelled/failed fingerprint try counts,
+  // a return from 96 sign-in with no session counts, and a
+  // failed recover match counts too. Success resets to zero.
   function failCount() {
     return parseInt(localStorage.getItem(FAILS_KEY) || "0", 10) || 0;
   }
@@ -234,7 +235,155 @@
     localStorage.removeItem(FAILS_KEY);
     localStorage.removeItem(PENDING_KEY);
   }
+  // Device / fingerprint: real WebAuthn platform prompt on this
+  // phone (fingerprint / face / screen lock). First tap enrols a
+  // passkey for this site; later taps verify with it. Success
+  // only opens the app when a signed-up session already exists
+  // on this device — it never invents a session. Cancel or no
+  // fingerprint shows a clear message, never silence.
+  function isSignedIn() {
+    var name = localStorage.getItem(NAME_KEY);
+    return !!(name && validateUsername(name).ok &&
+      localStorage.getItem(SESSION_KEY) === "1");
+  }
+  function base64UrlToBytes(text) {
+    var padded = String(text).replace(/-/g, "+").replace(/_/g, "/");
+    while (padded.length % 4) padded += "=";
+    var binary = atob(padded);
+    var bytes = new Uint8Array(binary.length);
+    for (var i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return bytes;
+  }
+  function fingerprintDone() {
+    resetFails();
+    if (isSignedIn()) {
+      setStatus("login-status",
+        "Fingerprint confirmed. Opening Simple 96…");
+      var pending = new URLSearchParams(location.search)
+        .get("contact");
+      location.href = "app.html" + (pending &&
+        validateUsername(pending).ok
+        ? "?contact=" + encodeURIComponent(normalize(pending))
+        : "");
+    } else {
+      setStatus("login-status",
+        "Fingerprint confirmed. Sign up or recover your account first.");
+    }
+  }
+  function fingerprintFailed(error) {
+    noteFail();
+    setStatus("login-status",
+      error && error.name === "NotAllowedError"
+        ? "Fingerprint was cancelled or timed out. Try again."
+        : "Fingerprint did not work on this phone. " +
+          "Use Sign in with 96 or Recover account.");
+  }
+  function verifyFingerprint(credentialId) {
+    var options = {
+      challenge: crypto.getRandomValues(new Uint8Array(32)),
+      rpId: location.hostname,
+      userVerification: "required",
+      timeout: 60000,
+    };
+    if (credentialId) {
+      options.allowCredentials = [{
+        type: "public-key",
+        id: base64UrlToBytes(credentialId),
+        transports: ["internal"],
+      }];
+    }
+    return navigator.credentials.get({ publicKey: options })
+      .then(function (credential) {
+        if (!credential) throw new Error("no credential");
+        localStorage.setItem(PASSKEY_KEY,
+          bytesToBase64Url(credential.rawId));
+        fingerprintDone();
+      });
+  }
+  function enrolFingerprint() {
+    var name = localStorage.getItem(NAME_KEY);
+    var label = name && validateUsername(name).ok
+      ? normalize(name) : "simple96-user";
+    return navigator.credentials.create({
+      publicKey: {
+        challenge: crypto.getRandomValues(new Uint8Array(32)),
+        rp: { name: "Simple 96", id: location.hostname },
+        user: {
+          id: new TextEncoder().encode(deviceId()),
+          name: label,
+          displayName: label,
+        },
+        pubKeyCredParams: [
+          { type: "public-key", alg: -7 },
+          { type: "public-key", alg: -257 },
+        ],
+        authenticatorSelection: {
+          authenticatorAttachment: "platform",
+          residentKey: "preferred",
+          requireResidentKey: false,
+          userVerification: "required",
+        },
+        timeout: 60000,
+        attestation: "none",
+      },
+    }).then(function (credential) {
+      if (!credential) throw new Error("no credential");
+      localStorage.setItem(PASSKEY_KEY,
+        bytesToBase64Url(credential.rawId));
+      fingerprintDone();
+    }).catch(function (error) {
+      // A passkey already exists on this phone: verify with it.
+      if (error && error.name === "InvalidStateError") {
+        return verifyFingerprint(null);
+      }
+      throw error;
+    });
+  }
   document.getElementById("login-btn")
+    .addEventListener("click", function () {
+      var button = document.getElementById("login-btn");
+      if (!window.PublicKeyCredential || !navigator.credentials ||
+          !navigator.credentials.create ||
+          !navigator.credentials.get) {
+        noteFail();
+        setStatus("login-status",
+          "Fingerprint is not available in this browser. " +
+          "Use Sign in with 96 or Recover account.");
+        return;
+      }
+      button.disabled = true;
+      setStatus("login-status", "Waiting for your fingerprint…");
+      var availability =
+        PublicKeyCredential
+          .isUserVerifyingPlatformAuthenticatorAvailable
+          ? PublicKeyCredential
+              .isUserVerifyingPlatformAuthenticatorAvailable()
+          : Promise.resolve(true);
+      availability.then(function (available) {
+        if (!available) {
+          throw Object.assign(new Error("unavailable"),
+            { name: "NotSupportedError" });
+        }
+        var savedId = localStorage.getItem(PASSKEY_KEY);
+        return savedId ? verifyFingerprint(savedId)
+          : enrolFingerprint();
+      }).catch(function (error) {
+        // Stale saved passkey (deleted on phone): enrol fresh.
+        if (error && (error.name === "NotAllowedError") &&
+            localStorage.getItem(PASSKEY_KEY) &&
+            !isSignedIn()) {
+          // Cancel and stale look the same; do not loop prompts.
+          // Clear the stale id so the next tap enrols again.
+          localStorage.removeItem(PASSKEY_KEY);
+        }
+        fingerprintFailed(error);
+      }).then(function () {
+        button.disabled = false;
+      });
+    });
+  document.getElementById("login-96")
     .addEventListener("click", function () {
       localStorage.setItem(PENDING_KEY, "1");
     });
