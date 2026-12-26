@@ -1,5 +1,5 @@
 // Simple 96 web app: text messages, audio calls, video calls and
-// group calls only. Messages stay on this device; the connection
+// group calls and current location only. No group chat. Messages stay on this device; the connection
 // service only introduces devices to each other and stores nothing.
 // Calls go directly between devices. Customer wording stays plain:
 // no technical words ever reach the page.
@@ -332,7 +332,17 @@
       box.appendChild(empty);
       return;
     }
+    var lastDay = "";
     messages.forEach(function (item) {
+      var day = item.at ? new Date(item.at).toDateString() : "";
+      if (day && day !== lastDay) {
+        lastDay = day;
+        var divider = document.createElement("div");
+        divider.className = "date-divider";
+        divider.textContent = day === new Date().toDateString()
+          ? "Today" : new Date(item.at).toLocaleDateString();
+        box.appendChild(divider);
+      }
       var bubble = document.createElement("div");
       bubble.className = item.incoming ? "bubble incoming" : "bubble";
       if (item.kind === "location" && isValidLocation(item)) {
@@ -360,6 +370,7 @@
       box.appendChild(bubble);
     });
     box.scrollTop = box.scrollHeight;
+    if (typeof renderChatList === "function") renderChatList();
   }
 
   function setStatus(id, text) { document.getElementById(id).textContent = text; }
@@ -535,6 +546,7 @@
       return;
     }
     setCallActive(true);
+    recordCall(contact, kind, "outgoing");
     setStatus("call-status", "Calling @" + contact + "… waiting for them to answer.");
     refreshIceServers()
       .then(function () { return offerTo(contact, kind, null); })
@@ -573,6 +585,7 @@
       return;
     }
     setCallActive(true);
+    recordCall(members.join(", "), kind + " group", "outgoing");
     var group = [myUsername()].concat(members);
     setStatus("call-status", "Group " + kind + " call with " +
       members.map(function (m) { return "@" + m; }).join(", ") + "…");
@@ -608,6 +621,7 @@
           })
         : null;
       setCallActive(true);
+      recordCall(envelope.from, kind, "incoming");
       setStatus("call-status", group
         ? "Group " + kind + " call from @" + envelope.from + " (" +
           group.length + " people). Joining…"
@@ -889,10 +903,10 @@
     if (event.key === "Enter") document.getElementById("send").click();
   });
 
-  document.getElementById("audio-call").addEventListener("click", function () { startCall("audio"); });
-  document.getElementById("video-call").addEventListener("click", function () { startCall("video"); });
   document.getElementById("group-audio-call").addEventListener("click", function () { startGroupCall("audio"); });
   document.getElementById("group-video-call").addEventListener("click", function () { startGroupCall("video"); });
+  document.getElementById("audio-call").addEventListener("click", function () { startCall("audio"); });
+  document.getElementById("video-call").addEventListener("click", function () { startCall("video"); });
 
   function isValidLocation(body) {
     return Boolean(body) &&
@@ -1102,6 +1116,187 @@
     document.getElementById("contact").value = normalize(contactParam);
   }
 
+  // App structure: Chats, Calls, Contacts, Settings views with a
+  // bottom navigation bar. Chat and call history live only in this
+  // device's storage; the server stores nothing.
+  var CALLS_KEY = "simple96_calls";
+  var UNREAD_KEY = "simple96_unread";
+  var currentView = "chats";
+  function loadJson(key, fallback) {
+    try { return JSON.parse(localStorage.getItem(key) || "null") || fallback; }
+    catch (error) { return fallback; }
+  }
+  function recordCall(who, kind, direction) {
+    var calls = loadJson(CALLS_KEY, []);
+    calls.unshift({ who: who, kind: kind, direction: direction, at: Date.now() });
+    try { localStorage.setItem(CALLS_KEY, JSON.stringify(calls.slice(0, 50))); }
+    catch (error) {}
+    renderCalls();
+  }
+  function renderCalls() {
+    var box = document.getElementById("call-list");
+    if (!box) return;
+    var calls = loadJson(CALLS_KEY, []);
+    box.replaceChildren();
+    if (!calls.length) {
+      var empty = document.createElement("p");
+      empty.className = "muted";
+      empty.textContent = "No calls yet. Tap New call to reach someone by username.";
+      box.appendChild(empty);
+      return;
+    }
+    calls.forEach(function (call) {
+      var row = document.createElement("div");
+      row.className = "chat-row";
+      row.setAttribute("role", "listitem");
+      var avatar = document.createElement("div");
+      avatar.className = "avatar";
+      avatar.textContent = String(call.who || "?").charAt(0);
+      var main = document.createElement("div");
+      main.className = "chat-row-main";
+      var name = document.createElement("div");
+      name.className = "chat-row-name";
+      name.textContent = "@" + call.who;
+      var preview = document.createElement("div");
+      preview.className = "chat-row-preview";
+      preview.textContent = call.direction + " " + call.kind + " call";
+      main.append(name, preview);
+      var meta = document.createElement("div");
+      meta.className = "chat-row-meta";
+      meta.textContent = new Date(call.at).toLocaleString([], {
+        month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+      row.append(avatar, main, meta);
+      box.appendChild(row);
+    });
+  }
+  function unreadCounts() { return loadJson(UNREAD_KEY, {}); }
+  function setUnread(name, count) {
+    var counts = unreadCounts();
+    if (count > 0) counts[name] = count; else delete counts[name];
+    try { localStorage.setItem(UNREAD_KEY, JSON.stringify(counts)); }
+    catch (error) {}
+    renderChatList();
+  }
+  function noteIncoming(name) {
+    var open = normalize(document.getElementById("contact").value);
+    if (currentView === "chats" && open === name) return;
+    var counts = unreadCounts();
+    setUnread(name, (counts[name] || 0) + 1);
+  }
+  function renderChatList() {
+    var box = document.getElementById("chat-list");
+    if (!box) return;
+    var query = normalize(document.getElementById("chat-search").value);
+    var byContact = {};
+    loadMessages().forEach(function (item) {
+      var who = item.incoming ? item.from : item.to;
+      if (!who) return;
+      byContact[who] = item;
+    });
+    var names = Object.keys(byContact).sort(function (a, b) {
+      return (byContact[b].at || 0) - (byContact[a].at || 0);
+    }).filter(function (name) {
+      var item = byContact[name];
+      return !query || name.indexOf(query) !== -1 ||
+        String(item.body || "").toLowerCase().indexOf(query) !== -1;
+    });
+    var counts = unreadCounts();
+    var totalUnread = Object.values(counts).reduce(function (sum, n) {
+      return sum + n;
+    }, 0);
+    var badge = document.getElementById("chats-badge");
+    badge.hidden = totalUnread === 0;
+    badge.textContent = String(totalUnread);
+    box.replaceChildren();
+    if (!names.length) {
+      var empty = document.createElement("p");
+      empty.className = "muted";
+      empty.textContent = query
+        ? "No chats match your search."
+        : "No chats yet. Find a contact, then say hello.";
+      box.appendChild(empty);
+      return;
+    }
+    names.forEach(function (name) {
+      var item = byContact[name];
+      var row = document.createElement("button");
+      row.type = "button";
+      row.className = "chat-row";
+      row.setAttribute("role", "listitem");
+      var avatar = document.createElement("div");
+      avatar.className = "avatar";
+      avatar.textContent = name.charAt(0);
+      var main = document.createElement("div");
+      main.className = "chat-row-main";
+      var title = document.createElement("div");
+      title.className = "chat-row-name";
+      title.textContent = "@" + name;
+      var preview = document.createElement("div");
+      preview.className = "chat-row-preview";
+      preview.textContent = item.kind === "location"
+        ? "Current location"
+        : (item.incoming ? "" : "You: ") + String(item.body || "");
+      main.append(title, preview);
+      var meta = document.createElement("div");
+      meta.className = "chat-row-meta";
+      meta.textContent = item.at ? new Date(item.at).toLocaleTimeString([],
+        { hour: "numeric", minute: "2-digit" }) : "";
+      if (counts[name]) {
+        var count = document.createElement("span");
+        count.className = "badge";
+        count.textContent = String(counts[name]);
+        meta.append(document.createElement("br"), count);
+      }
+      row.append(avatar, main, meta);
+      row.addEventListener("click", function () { openChat(name); });
+      box.appendChild(row);
+    });
+  }
+  function openChat(name) {
+    document.getElementById("contact").value = name;
+    updateChatHeader();
+    setUnread(name, 0);
+    showView("chats");
+    document.getElementById("message").focus();
+  }
+  function updateChatHeader() {
+    var name = normalize(document.getElementById("contact").value);
+    document.getElementById("chat-title").textContent =
+      name ? "@" + name : "Chat";
+    document.getElementById("chat-avatar").textContent =
+      name ? name.charAt(0) : "?";
+    document.getElementById("chat-subtitle").textContent = name
+      ? "Text, audio call, video call or current location."
+      : "Choose a contact to start.";
+  }
+  function showView(view) {
+    currentView = view;
+    document.querySelectorAll(".view-section").forEach(function (section) {
+      section.hidden = section.getAttribute("data-view") !== view;
+    });
+    document.querySelectorAll("[data-nav]").forEach(function (button) {
+      if (button.getAttribute("data-nav") === view) {
+        button.setAttribute("aria-current", "page");
+      } else {
+        button.removeAttribute("aria-current");
+      }
+    });
+    if (view === "chats") renderChatList();
+    if (view === "calls") renderCalls();
+  }
+  document.querySelectorAll("[data-nav]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      showView(button.getAttribute("data-nav"));
+    });
+  });
+  document.getElementById("chat-search").addEventListener("input", renderChatList);
+  document.getElementById("contact").addEventListener("input", updateChatHeader);
+  document.getElementById("new-call").addEventListener("click", function () {
+    showView("chats");
+    document.getElementById("contact").focus();
+    setStatus("call-status", "Enter a username, then tap Audio call or Video call.");
+  });
+
   var savedName = localStorage.getItem(NAME_KEY);
   if (savedName) {
     document.getElementById("username").value = savedName;
@@ -1110,5 +1305,7 @@
   var savedServer = localStorage.getItem(SERVER_KEY) || "https://simple-96-signaling.sultanramzanrana.workers.dev";
   document.getElementById("server").value = savedServer;
   renderMessages();
+  updateChatHeader();
+  showView("chats");
   protect96();
 })();

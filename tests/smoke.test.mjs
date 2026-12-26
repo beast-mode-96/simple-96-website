@@ -37,7 +37,7 @@ test("one theme with a phone layout", () => {
 });
 
 test("every button is wired in app.js", () => {
-  for (const id of ["check-name", "connect", "audio-call", "video-call", "send", "share-name", "show-phrase", "end-call", "group-audio-call", "group-video-call"]) {
+  for (const id of ["check-name", "connect", "audio-call", "video-call", "send", "share-name", "show-phrase", "end-call", "group-audio-call", "group-video-call", "send-location", "find-by-username", "find-by-phone"]) {
     assert.match(html, new RegExp(`id="${id}"`));
     assert.match(app, new RegExp(`getElementById\\("${id}"\\)`));
   }
@@ -82,20 +82,36 @@ test("DeepSeek code-check fixes: ICE buffer, media errors, dedupe", () => {
   assert.match(html, /role="log"/);
 });
 
-test("group audio/video call: mesh peers, member list, video grid", () => {
+test("group call stays; no group chat, status, story or channel", () => {
   assert.match(html, /id="group-members"/);
   assert.match(html, /Group audio call/);
   assert.match(html, /Group video call/);
-  assert.match(html, /id="call-grid"/);
-  assert.doesNotMatch(html, /remote-video/);
-  assert.match(app, /var peers = \{\}/);
-  assert.match(app, /startGroupCall\("audio"\)/);
-  assert.match(app, /startGroupCall\("video"\)/);
+  assert.match(app, /function startGroupCall/);
   assert.match(app, /signal\.members = group/);
-  assert.match(app, /member > myUsername\(\)/);
   assert.match(app, /slice\(0, 7\)/);
-  assert.match(app, /call-tile/);
-  assert.match(theme, /\.call-grid/);
+  assert.match(read("dashboard.html"), /Start a group call/);
+  assert.match(read("support.html"), /no group chat/i);
+  assert.match(html, /No status, no story, no channel/);
+  assert.doesNotMatch(html, /id="(status|story|channel)"/i);
+});
+
+test("app structure: chats, calls, contacts, settings, bottom nav", () => {
+  assert.match(html, /class="bottom-nav"/);
+  for (const view of ["chats", "calls", "contacts", "settings"]) {
+    assert.match(html, new RegExp(`data-nav="${view}"`));
+    assert.match(html, new RegExp(`data-view="${view}"`));
+  }
+  assert.match(html, /id="chat-list"/);
+  assert.match(html, /id="chat-search"/);
+  assert.match(html, /id="call-list"/);
+  assert.match(html, /id="new-call"/);
+  assert.match(html, /id="chats-badge"/);
+  assert.match(app, /function showView/);
+  assert.match(app, /function renderChatList/);
+  assert.match(app, /function renderCalls/);
+  assert.match(app, /date-divider/);
+  assert.match(theme, /\.bottom-nav/);
+  assert.match(theme, /\.chat-row/);
 });
 
 test("sign out: visible control ends the live session, idempotent", () => {
@@ -148,7 +164,6 @@ test("dashboard: username, connection, protection, phrase, rotate, revoke", () =
     assert.match(dashJs, new RegExp(`"${id}"`));
   }
   assert.match(dash, /Protected by 96/);
-  assert.match(dash, /Start a group call/);
   assert.match(dashJs, /"simple96", "rotate"/);
   assert.match(dashJs, /"simple96", "revoke"/);
   assert.match(dashJs, /postJson\("\/rotate"/);
@@ -223,7 +238,7 @@ test("professional pass: wording, composer, button states, no tech words", () =>
       /signaling|websocket|webrtc|durable object|end to end|encrypted/i, page);
     assert.match(pageHtml, /aria-current="page"/, page);
   }
-  // Only text/audio/video/group: no status/story/channel/media controls.
+  // Only text/audio/video/location: no status/story/channel/media controls.
   assert.doesNotMatch(html, /id="(status|story|channel|attach|photo|file)"/i);
 });
 

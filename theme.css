@@ -74,3 +74,23 @@ button:focus-visible,.btn-link:focus-visible,a:focus-visible,summary:focus-visib
   .bubble{max-width:92%}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* App structure: views, chat list, calls list, bottom navigation. */
+.bottom-nav{position:sticky;bottom:0;z-index:10;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:8px;background:var(--panel-2);border-top:2px solid var(--line)}
+.bottom-nav button{background:transparent;color:var(--muted);border-radius:999px;position:relative}
+.bottom-nav button:hover{background:var(--panel)}
+.bottom-nav button[aria-current="page"]{background:var(--gold);color:#111}
+.badge{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;margin-left:6px;border-radius:999px;background:var(--ok);color:#06280f;font-size:12px;font-weight:800}
+.chat-list{display:flex;flex-direction:column;margin-top:10px}
+.chat-row{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 6px;background:transparent;color:var(--text);border-bottom:1px solid var(--line);border-radius:0;text-align:left;font-weight:600}
+.chat-row:hover{background:var(--panel-2)}
+.avatar{display:flex;align-items:center;justify-content:center;flex:none;width:48px;height:48px;border-radius:50%;background:#26355a;color:var(--gold-2);font-weight:800;font-size:18px;text-transform:uppercase}
+.chat-row-main{flex:1;min-width:0}
+.chat-row-name{font-weight:800}
+.chat-row-preview{color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-row-meta{text-align:right;color:var(--muted);font-size:12px}
+.chat-header{display:flex;align-items:center;gap:12px}
+.chat-header h2{margin:0}
+.chat-header p{margin:2px 0 0}
+.date-divider{align-self:center;background:#26355a;color:var(--text);border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700}
+@media (min-width:761px){.bottom-nav{max-width:760px;margin:0 auto;border-radius:16px 16px 0 0}}

@@ -24,7 +24,7 @@
   <nav class="row" aria-label="Pages"><a href="index.html" aria-current="page">Home</a><a href="dashboard.html">Dashboard</a><a href="how-it-works.html">How it works</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="support.html">Support</a></nav>
 </header>
 <main class="wrap">
-  <section class="card">
+  <section class="card view-section" data-view="chats">
     <h1>Text. Audio call. Video call.</h1>
     <p>Simple 96 does three things and does them well. No status, no story, no channel, no extra buttons — just the people you want to reach.</p>
     <div class="three">
@@ -35,7 +35,7 @@
     <p class="muted">Your messages stay on your device, never on a server. If the other phone is offline, your message waits safely on your phone until they are back. Calls go directly from device to device.</p>
   </section>
 
-  <section class="card">
+  <section class="card view-section" data-view="settings">
     <h2>Get started</h2>
     <p class="muted">One 96 login for everything. No separate password for Simple 96.</p>
     <ol class="steps">
@@ -49,7 +49,7 @@
     <p class="muted">New to 96? The same button creates your 96 account first. Then come back here to choose your username.</p>
   </section>
 
-  <section class="card">
+  <section class="card view-section" data-view="settings">
     <h2>Your username</h2>
     <p class="muted">One unique username per person, reserved to your device. It is your address — people reach you by username, never by phone number.</p>
     <label for="username">Choose a username</label>
@@ -74,7 +74,7 @@
     <div class="status phrase" id="phrase-status" role="status" aria-live="polite">Your recovery phrase is hidden. It brings your username back on a new phone — if it is lost, the username is lost too.</div>
   </section>
 
-  <section class="card">
+  <section class="card view-section" data-view="contacts">
     <h2>Find contacts</h2>
     <p class="muted">Find someone by username, or enter a saved phone number or email. If they are on Simple 96 and chose to be found, you can message or call them straight away. This page cannot read your phone's address book — enter a saved number here. Contact import will come with the Android app.</p>
     <label for="find-username">Username</label>
@@ -100,8 +100,30 @@
     </div>
   </section>
 
-  <section class="card">
-    <h2>Chat</h2>
+  <section class="card view-section" data-view="calls" hidden>
+    <h2>Calls</h2>
+    <p class="muted">Your recent audio, video and group calls, kept on this device only.</p>
+    <div class="chat-list" id="call-list" role="list" aria-label="Recent calls"></div>
+    <div class="row">
+      <button id="new-call" type="button">New call</button>
+    </div>
+  </section>
+
+  <section class="card view-section" data-view="chats">
+    <h2>Chats</h2>
+    <label for="chat-search">Search chats</label>
+    <input id="chat-search" autocomplete="off" placeholder="Search by username or message">
+    <div class="chat-list" id="chat-list" role="list" aria-label="Recent chats"></div>
+  </section>
+
+  <section class="card view-section" data-view="chats">
+    <div class="chat-header">
+      <div class="avatar" id="chat-avatar" aria-hidden="true">?</div>
+      <div>
+        <h2 id="chat-title">Chat</h2>
+        <p class="muted" id="chat-subtitle">Choose a contact to start.</p>
+      </div>
+    </div>
     <p class="muted">Only you and the person you write to can read your messages. They live on your device only.</p>
     <div class="row">
       <button id="connect" type="button">Connect</button>
@@ -142,11 +164,17 @@
     <p class="muted">Send location shares where you are right now, one time only. It is never live tracking, and it is never stored on a server.</p>
   </section>
 
-  <section class="card">
+  <section class="card view-section" data-view="settings">
     <h2>Good to know</h2>
     <p class="muted">This is an early version. Messages stay on your device and only the two of you can read them. Calls connect directly where the network allows. Fingerprint sign-in with 96 is coming with the Android app.</p>
   </section>
 </main>
+<nav class="bottom-nav" aria-label="Simple 96 sections">
+  <button type="button" data-nav="chats" aria-current="page">Chats<span class="badge" id="chats-badge" hidden>0</span></button>
+  <button type="button" data-nav="calls">Calls</button>
+  <button type="button" data-nav="contacts">Contacts</button>
+  <button type="button" data-nav="settings">Settings</button>
+</nav>
 <footer class="footer">Simple 96 · Text, audio call, video call · Messages stay on your device · <a href="index.html">Home</a> · <a href="dashboard.html">Dashboard</a> · <a href="how-it-works.html">How it works</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="support.html">Support</a></footer>
 <script src="app.js"></script>
 </body>
