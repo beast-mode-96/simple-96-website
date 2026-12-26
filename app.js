@@ -2165,6 +2165,8 @@
     document.body.setAttribute("data-current-view", view);
     var fab = document.getElementById("new-chat-fab");
     if (fab) fab.hidden = view !== "chats";
+    var callFab = document.getElementById("new-call-fab");
+    if (callFab) callFab.hidden = view !== "calls";
     if (view === "settings" || view === "contacts") paintProfile();
     document.querySelectorAll(".view-section").forEach(function (section) {
       section.hidden = section.getAttribute("data-view") !== view;
@@ -2309,6 +2311,81 @@
   // calls start a call. It is a button, not decoration.
   document.getElementById("header-call").addEventListener("click", function () {
     showView("calls");
+  });
+  // Dialer on Calls (Sultan 2026-12-26): floating call button
+  // opens the dialer; username or phone keypad entry resolves to
+  // a contact, then the real audio/video call starts. Phone is
+  // hashed on this device, plain number never leaves it.
+  function dialCall(kind) {
+    var raw = document.getElementById("dial-input").value.trim();
+    if (!raw) {
+      setStatus("dial-status", "Enter a username or phone number first.", "warning");
+      return;
+    }
+    function go(username) {
+      document.getElementById("dialer").hidden = true;
+      openChat(username);
+      startCall(kind);
+    }
+    if (/^\+?[\d\s\-()]+$/.test(raw) && raw.replace(/\D/g, "").length >= 7) {
+      if (!isValidPhone(raw)) {
+        setStatus("dial-status",
+          "Enter the saved number with country code, like +971 50 1234567.", "warning");
+        return;
+      }
+      setStatus("dial-status", "Checking…");
+      discoverHash("phone", raw).then(function (hash) {
+        return fetch(findBase() + "/discover", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ kind: "phone", hash: hash }),
+        }).then(function (response) { return response.json(); });
+      }).then(function (json) {
+        if (json && json.ok && json.username) go(json.username);
+        else setStatus("dial-status",
+          "Not on Simple 96, or not sharing this number.", "warning");
+      }).catch(function () {
+        setStatus("dial-status", "Could not check. Try again.", "warning");
+      });
+      return;
+    }
+    var name = normalize(raw.replace(/^@/, ""));
+    if (!validateUsername(name).ok) {
+      setStatus("dial-status", "Enter a valid username or phone number.", "warning");
+      return;
+    }
+    setStatus("dial-status", "Checking @" + name + "…");
+    fetch(findBase() + "/lookup?username=" + encodeURIComponent(name))
+      .then(function (response) { return response.json(); })
+      .then(function (json) {
+        if (json && json.ok) go(name);
+        else setStatus("dial-status", "@" + name + " is not on Simple 96 yet.", "warning");
+      })
+      .catch(function () {
+        setStatus("dial-status", "Could not check. Try again.", "warning");
+      });
+  }
+  document.getElementById("new-call-fab").addEventListener("click", function () {
+    var dialer = document.getElementById("dialer");
+    dialer.hidden = !dialer.hidden;
+    if (!dialer.hidden) document.getElementById("dial-input").focus();
+  });
+  document.querySelectorAll("[data-dial]").forEach(function (key) {
+    key.addEventListener("click", function () {
+      var input = document.getElementById("dial-input");
+      input.value += key.getAttribute("data-dial");
+      input.focus();
+    });
+  });
+  document.getElementById("dial-back").addEventListener("click", function () {
+    var input = document.getElementById("dial-input");
+    input.value = input.value.slice(0, -1);
+    input.focus();
+  });
+  document.getElementById("dial-audio").addEventListener("click", function () { dialCall("audio"); });
+  document.getElementById("dial-video").addEventListener("click", function () { dialCall("video"); });
+  document.getElementById("dial-input").addEventListener("keydown", function (event) {
+    if (event.key === "Enter") dialCall("audio");
   });
   document.getElementById("new-chat-fab").addEventListener("click", function () {
     showView("contacts");

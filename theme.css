@@ -424,3 +424,11 @@ body:has(.bottom-nav){padding-bottom:70px}
 .info-head h2{margin:10px 0 8px}
 .info-body{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:6px 16px 14px}
 button.settings-link{width:100%;background:transparent;border:0;text-align:left;font:inherit;color:var(--text);cursor:pointer}
+
+/* Dialer on Calls (Sultan 2026-12-26): keypad entry, floating
+   call button bottom right like the new-chat button on Chats. */
+.dialer{margin:6px 0 14px}
+.dialer input{width:100%;box-sizing:border-box;text-align:center;font-size:18px}
+.dial-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:320px;margin:12px auto}
+.dial-pad button{min-height:56px;border-radius:50%;background:var(--panel);color:var(--navy);border:1px solid var(--line);font-size:22px;font-weight:800;box-shadow:0 2px 8px rgba(10,31,61,.10)}
+.dial-pad button:active{background:var(--gold)}
