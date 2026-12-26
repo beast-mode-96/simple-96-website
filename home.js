@@ -426,14 +426,17 @@
 
 
   // Key shares (96 design, 2-of-3): device FIRST, distribution
-  // SECOND, custodian THIRD. A random recovery secret is split
+  // SECOND, custodian THIRD — and the custodian is the
+  // customer himself (Sultan 2026-12-26: make it easy). His
+  // sealed custodian share is backed up to his own Gmail
+  // Drive app folder; no separate custodian person. A random recovery secret is split
   // with Shamir over GF(256); any 2 shares can rebuild it, one
   // share alone reveals nothing. The full secret is never
   // stored or assembled after the split, and the device private
-  // key is never sent anywhere. 96 API has no custodian /
-  // distribution share endpoint yet, so their shares are sealed
-  // on this device (AES-GCM, key derived from the device key)
-  // and kept ready — never claimed as sent.
+  // key is never sent anywhere. The distribution share is
+  // sealed on this device ready for 96 (no endpoint yet,
+  // never claimed as sent); the custodian share is sealed
+  // and uploaded to the customer's own Drive app folder.
   function gfMul(a, b) {
     var result = 0;
     while (b) {
@@ -477,6 +480,43 @@
       });
     });
   }
+
+  // Custodian share -> customer's own Gmail Drive app folder
+  // (sealed file only; we never hold it, never delete it).
+  function uploadCustodianShare(sealed) {
+    var token = sessionStorage.getItem("simple96_gmail_token");
+    if (!token) return Promise.resolve(false);
+    var body = JSON.stringify({ holder: "custodian",
+      position: sealed.position, sealed: sealed.sealed,
+      iv: sealed.iv });
+    var listUrl = "https://www.googleapis.com/drive/v3/files" +
+      "?spaces=appDataFolder&q=name%3D%27" +
+      "simple96-custodian-share.json%27&fields=files(id)";
+    return fetch(listUrl, { headers: { Authorization:
+      "Bearer " + token } }).then(function (r) { return r.json(); })
+    .then(function (data) {
+      var existing = data && data.files && data.files[0];
+      var boundary = "simple96custodian";
+      var payload = "--" + boundary + "\r\nContent-Type: " +
+        "application/json; charset=UTF-8\r\n\r\n" +
+        JSON.stringify(existing ? {} :
+          { name: "simple96-custodian-share.json",
+            parents: ["appDataFolder"] }) +
+        "\r\n--" + boundary + "\r\nContent-Type: " +
+        "application/json\r\n\r\n" + body +
+        "\r\n--" + boundary + "--";
+      var url = existing
+        ? "https://www.googleapis.com/upload/drive/v3/files/" +
+          existing.id + "?uploadType=multipart"
+        : "https://www.googleapis.com/upload/drive/v3/files" +
+          "?uploadType=multipart";
+      return fetch(url, { method: existing ? "PATCH" : "POST",
+        headers: { Authorization: "Bearer " + token,
+          "Content-Type": "multipart/related; boundary=" +
+            boundary }, body: payload });
+    }).then(function (r) { return !!(r && r.ok); })
+    .catch(function () { return false; });
+  }
   function createKeyShares(username) {
     var existing = null;
     try {
@@ -492,13 +532,22 @@
       sealShare("distribution", shares[1]),
       sealShare("custodian", shares[2]),
     ]).then(function (sealed) {
+      return uploadCustodianShare(sealed[1]).then(
+        function (inDrive) { return { sealed: sealed,
+          inDrive: inDrive }; });
+    }).then(function (result) {
+      var sealed = result.sealed;
+      sealed[1].inDrive = result.inDrive;
       var record = {
         username: username, threshold: 2, total: 3,
         device: { holder: "device", position: 1,
           share: bytesToBase64Url(shares[0]) },
         pending: sealed,
-        status: "Key shares ready. Custodian and distribution " +
-          "joining with 96.",
+        status: result.inDrive
+          ? "You are your own custodian. Your sealed share " +
+            "is in your Gmail Drive."
+          : "You are your own custodian. Your sealed share " +
+            "is ready for your Gmail Drive.",
         createdAt: new Date().toISOString(),
       };
       localStorage.setItem(SHARES_KEY, JSON.stringify(record));
