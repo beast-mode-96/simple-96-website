@@ -1,9 +1,8 @@
-// Simple 96 website prototype.
-// Without a signaling server everything stays on this device. With one
-// connected, text and call signaling pass through the relay, which
-// stores nothing. Calls are peer-to-peer WebRTC with a free public
-// STUN server and no TURN relay, so some networks will not connect;
-// the page says that honestly instead of faking a call.
+// Simple 96 web app: text messages, audio calls, video calls and
+// group calls only. Messages stay on this device; the connection
+// service only introduces devices to each other and stores nothing.
+// Calls go directly between devices. Customer wording stays plain:
+// no technical words ever reach the page.
 (function () {
   var NAME_KEY = "simple96_username";
   var MSG_KEY = "simple96_messages";
@@ -166,8 +165,51 @@
     });
   }
 
-  function registerPayload(username) {
-    return JSON.stringify(["simple96", "register", username, deviceId()]);
+  function normalizeEmail(raw) { return String(raw || "").trim().toLowerCase(); }
+  function normalizePhone(raw) { return String(raw || "").replace(/[\s\-()]/g, ""); }
+  function isValidEmail(raw) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(normalizeEmail(raw));
+  }
+  function isValidPhone(raw) {
+    return /^\+[1-9]\d{7,14}$/.test(normalizePhone(raw));
+  }
+  function discoverHash(kind, rawValue) {
+    var value = kind === "email" ? normalizeEmail(rawValue) : normalizePhone(rawValue);
+    return crypto.subtle.digest("SHA-256",
+      new TextEncoder().encode("simple96-discover:" + kind + ":" + value)
+    ).then(function (digest) {
+      return "sha256:" + Array.from(new Uint8Array(digest)).map(function (byte) {
+        return byte.toString(16).padStart(2, "0");
+      }).join("");
+    });
+  }
+  // Optional signup email/phone: validated here, hashed here, only
+  // the scrambled code is sent so friends can find this username.
+  function signupDiscover() {
+    var email = document.getElementById("signup-email").value.trim();
+    var phone = document.getElementById("signup-phone").value.trim();
+    if (email && !isValidEmail(email)) {
+      return Promise.reject(new Error("That email does not look right. Fix it or leave it empty."));
+    }
+    if (phone && !isValidPhone(phone)) {
+      return Promise.reject(new Error("Phone needs a country code, like +92 300 1234567. Fix it or leave it empty."));
+    }
+    return Promise.all([
+      email ? discoverHash("email", email) : Promise.resolve(null),
+      phone ? discoverHash("phone", phone) : Promise.resolve(null),
+    ]).then(function (hashes) {
+      return { emailHash: hashes[0], phoneHash: hashes[1] };
+    });
+  }
+
+  function registerPayload(username, discover) {
+    var emailHash = discover && discover.emailHash ? discover.emailHash : null;
+    var phoneHash = discover && discover.phoneHash ? discover.phoneHash : null;
+    if (!emailHash && !phoneHash) {
+      return JSON.stringify(["simple96", "register", username, deviceId()]);
+    }
+    return JSON.stringify(
+      ["simple96", "register", username, deviceId(), emailHash, phoneHash]);
   }
 
   function sendPayload(envelope) {
@@ -268,6 +310,7 @@
   }
 
   function saveMessage(item) {
+    if (!item.at) item.at = Date.now();
     var messages = loadMessages();
     messages.push(item);
     try {
@@ -284,22 +327,39 @@
     box.replaceChildren();
     if (!messages.length) {
       var empty = document.createElement("p");
-      empty.className = "muted";
-      empty.textContent = "Say hi — messages stay on this device.";
+      empty.className = "muted empty-state";
+      empty.textContent = "No messages yet. Say hello — messages stay on this device.";
       box.appendChild(empty);
       return;
     }
     messages.forEach(function (item) {
       var bubble = document.createElement("div");
       bubble.className = item.incoming ? "bubble incoming" : "bubble";
-      bubble.textContent = item.body;
+      if (item.kind === "location" && isValidLocation(item)) {
+        var title = document.createElement("strong");
+        title.textContent = "Current location";
+        var link = document.createElement("a");
+        link.href = "https://www.google.com/maps?q=" + item.lat + "," + item.lng;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "Open in Maps";
+        bubble.append(title, document.createElement("br"), link);
+      } else {
+        bubble.textContent = item.body;
+      }
       var meta = document.createElement("small");
+      var when = item.at
+        ? new Date(item.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+        : "";
       meta.textContent = item.incoming
-        ? "From @" + item.from
-        : "To @" + item.to + " · " + (item.delivered ? "delivered" : "waiting on this device");
+        ? "From @" + item.from + (when ? " · " + when : "")
+        : "To @" + item.to + " · " +
+          (item.delivered ? "delivered" : "waiting on this device") +
+          (when ? " · " + when : "");
       bubble.appendChild(meta);
       box.appendChild(bubble);
     });
+    box.scrollTop = box.scrollHeight;
   }
 
   function setStatus(id, text) { document.getElementById(id).textContent = text; }
@@ -439,6 +499,10 @@
       });
   }
 
+  function setCallActive(active) {
+    document.getElementById("end-call").disabled = !active;
+  }
+
   function connected() {
     return serverUrl && socket && socket.readyState === WebSocket.OPEN;
   }
@@ -470,6 +534,7 @@
       setStatus("call-status", "Tap Connect first, then call @" + contact + ".");
       return;
     }
+    setCallActive(true);
     setStatus("call-status", "Calling @" + contact + "… waiting for them to answer.");
     refreshIceServers()
       .then(function () { return offerTo(contact, kind, null); })
@@ -507,6 +572,7 @@
       setStatus("call-status", "Tap Connect first, then start the group call.");
       return;
     }
+    setCallActive(true);
     var group = [myUsername()].concat(members);
     setStatus("call-status", "Group " + kind + " call with " +
       members.map(function (m) { return "@" + m; }).join(", ") + "…");
@@ -541,6 +607,7 @@
             return validateUsername(name).ok;
           })
         : null;
+      setCallActive(true);
       setStatus("call-status", group
         ? "Group " + kind + " call from @" + envelope.from + " (" +
           group.length + " people). Joining…"
@@ -627,6 +694,7 @@
     var local = document.getElementById("local-video");
     if (local) { local.srcObject = null; local.classList.remove("live"); }
     document.getElementById("call-grid").replaceChildren();
+    setCallActive(false);
     serverUrl = "";
     try { localStorage.removeItem(SERVER_KEY); } catch (error) {}
     phraseShown = false;
@@ -652,12 +720,16 @@
       return;
     }
     localStorage.setItem(SERVER_KEY, serverUrl);
+    document.getElementById("connect").textContent = "Connecting…";
     setStatus("server-status", "Connecting…");
-    deviceKeypair().then(function (pair) {
-      return signPayload(registerPayload(username)).then(function (signature) {
+    Promise.all([deviceKeypair(), signupDiscover()]).then(function (ready) {
+      var pair = ready[0];
+      var discover = ready[1];
+      return signPayload(registerPayload(username, discover)).then(function (signature) {
         return postJson("/register", {
           username: username, deviceKeyId: deviceId(),
           publicKey: pair.publicJwk, recoveryPhrase: recoveryPhrase(),
+          emailHash: discover.emailHash, phoneHash: discover.phoneHash,
           signature: signature,
         });
       });
@@ -679,6 +751,7 @@
           seenEnvelopeIds[envelope.id] = true;
         }
         if (envelope.type === "connected") {
+          document.getElementById("connect").textContent = "Connected";
           { const el = document.getElementById("server-status");
             const dot = document.createElement("span"); dot.className = "dot on";
             el.replaceChildren(dot, document.createTextNode(
@@ -696,6 +769,27 @@
           } else {
             saveMessage({ from: envelope.from, body: envelope.body, incoming: true });
           }
+        } else if (envelope.type === "location") {
+          var openLocation = function (place) {
+            if (isValidLocation(place)) {
+              saveMessage({ from: envelope.from, kind: "location",
+                lat: place.lat, lng: place.lng, incoming: true });
+            }
+          };
+          if (envelope.body && envelope.body.e2e === 1) {
+            lookupPublicKey(envelope.from).then(function (publicKey) {
+              if (!publicKey) throw new Error("no key");
+              return decryptText(publicKey, envelope.body, envelope.from);
+            }).then(function (plain) {
+              openLocation(JSON.parse(plain));
+            }).catch(function () {
+              saveMessage({ from: envelope.from,
+                body: "(location could not be opened on this device)",
+                incoming: true });
+            });
+          } else {
+            openLocation(envelope.body);
+          }
         } else if (envelope.type === "audio-call" || envelope.type === "video-call") {
           handleCallSignal(envelope);
         }
@@ -704,6 +798,7 @@
         setStatus("server-status", "Connection lost. Messages stay on this device.");
       };
       socket.onclose = function () {
+        document.getElementById("connect").textContent = "Connect";
         if (serverUrl) {
           setStatus("server-status", "Disconnected. Tap Connect to reconnect.");
         }
@@ -712,16 +807,40 @@
         setStatus("server-status", "Username @" + username + " is already registered. If it is yours on this device, the connection will confirm it; if not, choose another name.");
       }
     }).catch(function (error) {
+      document.getElementById("connect").textContent = "Connect";
       serverUrl = "";
-      setStatus("server-status", "Could not connect. Check your internet and try again.");
+      setStatus("server-status", error && /email|Phone/.test(error.message)
+        ? error.message
+        : "Could not connect. Check your internet and try again.");
     });
   });
 
   document.getElementById("check-name").addEventListener("click", function () {
     var check = validateUsername(document.getElementById("username").value);
     if (!check.ok) { setStatus("name-status", check.reason); return; }
-    localStorage.setItem(NAME_KEY, check.username);
-    setStatus("name-status", "@" + check.username + " is saved on this device. Tap Connect to reserve it.");
+    var mine = myUsername() === check.username;
+    var base = (document.getElementById("server").value.trim() ||
+      "https://simple-96-signaling.sultanramzanrana.workers.dev").replace(/\/+$/, "");
+    setStatus("name-status", "Checking @" + check.username + "…");
+    fetch(base + "/lookup?username=" + encodeURIComponent(check.username))
+      .then(function (response) { return response.json(); })
+      .then(function (json) {
+        if (json && json.ok && !mine) {
+          setStatus("name-status",
+            "@" + check.username + " is already taken. Try another username.");
+          return;
+        }
+        localStorage.setItem(NAME_KEY, check.username);
+        setStatus("name-status", "@" + check.username +
+          " is saved on this device. Tap Connect to reserve it.");
+      })
+      .catch(function () {
+        // Offline check must not block signup: save locally and let
+        // Connect confirm the reservation.
+        localStorage.setItem(NAME_KEY, check.username);
+        setStatus("name-status", "@" + check.username +
+          " is saved on this device. Tap Connect to reserve it.");
+      });
   });
 
   document.getElementById("share-name").addEventListener("click", function () {
@@ -762,6 +881,7 @@
     var local = document.getElementById("local-video");
     local.srcObject = null;
     local.classList.remove("live");
+    setCallActive(false);
     setStatus("call-status", "Call ended.");
   });
 
@@ -773,6 +893,68 @@
   document.getElementById("video-call").addEventListener("click", function () { startCall("video"); });
   document.getElementById("group-audio-call").addEventListener("click", function () { startGroupCall("audio"); });
   document.getElementById("group-video-call").addEventListener("click", function () { startGroupCall("video"); });
+
+  function isValidLocation(body) {
+    return Boolean(body) &&
+      typeof body.lat === "number" && isFinite(body.lat) &&
+      body.lat >= -90 && body.lat <= 90 &&
+      typeof body.lng === "number" && isFinite(body.lng) &&
+      body.lng >= -180 && body.lng <= 180;
+  }
+
+  // Send current location: only on this tap, one time, never live
+  // tracking. Encrypted like text when the contact key is known.
+  document.getElementById("send-location").addEventListener("click", function () {
+    var contact = normalize(document.getElementById("contact").value);
+    if (!validateUsername(contact).ok) {
+      setStatus("call-status", "Enter a valid contact username first.");
+      return;
+    }
+    if (!navigator.geolocation) {
+      setStatus("call-status", "Location is not available on this device.");
+      return;
+    }
+    setStatus("call-status", "Getting your current location…");
+    navigator.geolocation.getCurrentPosition(function (position) {
+      var place = {
+        lat: position.coords.latitude,
+        lng: position.coords.longitude,
+        accuracy: position.coords.accuracy,
+        at: Date.now(),
+      };
+      if (!isValidLocation(place)) {
+        setStatus("call-status", "Location was not valid. Nothing was sent.");
+        return;
+      }
+      if (!connected()) {
+        saveMessage({ to: contact, kind: "location", lat: place.lat,
+          lng: place.lng, delivered: false });
+        setStatus("call-status",
+          "Saved on this device. Connect, then send your location again.");
+        return;
+      }
+      lookupPublicKey(contact).then(function (publicKey) {
+        if (!publicKey) return place;
+        return encryptText(publicKey, JSON.stringify(place), contact);
+      }).then(function (wireBody) {
+        return sendEnvelope({ id: newId(), type: "location",
+          from: myUsername(), to: contact, body: wireBody });
+      }).then(function (result) {
+        var delivered = Boolean(result.json.ok);
+        saveMessage({ to: contact, kind: "location", lat: place.lat,
+          lng: place.lng, delivered: delivered });
+        setStatus("call-status", delivered
+          ? "Current location sent to @" + contact + "."
+          : "@" + contact + " is offline. Location was not stored anywhere.");
+      }).catch(function () {
+        setStatus("call-status", "Location could not be sent. Nothing was stored.");
+      });
+    }, function (error) {
+      setStatus("call-status", error && error.code === 1
+        ? "Location permission is off. Allow it in your browser settings to send your location."
+        : "Location is not available right now. Nothing was sent.");
+    }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
+  });
 
   document.getElementById("send").addEventListener("click", function () {
     var contact = normalize(document.getElementById("contact").value);
@@ -806,6 +988,112 @@
       .catch(function () {
         saveMessage({ to: contact, body: body, delivered: false });
         setStatus("call-status", "No connection. The message waits on this device.");
+      });
+  });
+
+  var foundUsername = "";
+  function showFound(username, online) {
+    foundUsername = username;
+    setStatus("find-status", "@" + username + " is on Simple 96" +
+      (online ? " and online now." : "."));
+    document.getElementById("find-actions").hidden = false;
+    document.getElementById("contact").value = username;
+  }
+  function showNotFound(text) {
+    foundUsername = "";
+    document.getElementById("find-actions").hidden = true;
+    setStatus("find-status", text);
+  }
+  function findBase() {
+    return (document.getElementById("server").value.trim() ||
+      "https://simple-96-signaling.sultanramzanrana.workers.dev").replace(/\/+$/, "");
+  }
+  document.getElementById("find-by-username").addEventListener("click", function () {
+    var name = normalize(document.getElementById("find-username").value);
+    if (!validateUsername(name).ok) {
+      showNotFound("Enter a valid username first.");
+      return;
+    }
+    setStatus("find-status", "Looking for @" + name + "…");
+    fetch(findBase() + "/lookup?username=" + encodeURIComponent(name))
+      .then(function (response) { return response.json(); })
+      .then(function (json) {
+        if (json && json.ok) showFound(name, json.online);
+        else showNotFound("@" + name + " is not on Simple 96 yet.");
+      })
+      .catch(function () {
+        showNotFound("Could not check. Check your internet and try again.");
+      });
+  });
+  function findByContact(kind, inputId) {
+    var raw = document.getElementById(inputId).value.trim();
+    if (kind === "phone" && !isValidPhone(raw)) {
+      showNotFound("Enter the saved number with country code, like +92 300 1234567.");
+      return;
+    }
+    if (kind === "email" && !isValidEmail(raw)) {
+      showNotFound("That email does not look right.");
+      return;
+    }
+    setStatus("find-status", "Checking…");
+    // Only the scrambled code leaves this device, never the number.
+    discoverHash(kind, raw).then(function (hash) {
+      return fetch(findBase() + "/discover", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ kind: kind, hash: hash }),
+      }).then(function (response) { return response.json(); });
+    }).then(function (json) {
+      if (json && json.ok && json.username) showFound(json.username, json.online);
+      else showNotFound("Not on Simple 96, or not sharing this contact.");
+    }).catch(function () {
+      showNotFound("Could not check. Check your internet and try again.");
+    });
+  }
+  document.getElementById("find-by-phone").addEventListener("click", function () {
+    findByContact("phone", "find-phone");
+  });
+  document.getElementById("find-by-email").addEventListener("click", function () {
+    findByContact("email", "find-email");
+  });
+  document.getElementById("find-message").addEventListener("click", function () {
+    if (!foundUsername) return;
+    document.getElementById("contact").value = foundUsername;
+    document.getElementById("message").focus();
+    setStatus("call-status", "Write to @" + foundUsername + " below.");
+  });
+  document.getElementById("find-audio").addEventListener("click", function () {
+    if (!foundUsername) return;
+    document.getElementById("contact").value = foundUsername;
+    startCall("audio");
+  });
+  document.getElementById("find-video").addEventListener("click", function () {
+    if (!foundUsername) return;
+    document.getElementById("contact").value = foundUsername;
+    startCall("video");
+  });
+  document.getElementById("stop-discover").addEventListener("click", function () {
+    var username = myUsername();
+    if (!validateUsername(username).ok) {
+      setStatus("name-status", "Choose and connect your username first.");
+      return;
+    }
+    signPayload(JSON.stringify(["simple96", "discover-remove", username]))
+      .then(function (signature) {
+        serverUrl = findBase();
+        return postJson("/discover/remove",
+          { username: username, signature: signature });
+      })
+      .then(function (result) {
+        if (!result.json.ok) throw new Error("refused");
+        document.getElementById("signup-email").value = "";
+        document.getElementById("signup-phone").value = "";
+        setStatus("name-status",
+          "Done. Nobody can find @" + username + " by email or phone now.");
+      })
+      .catch(function () {
+        setStatus("name-status",
+          "Could not stop it. Connect first, then try again.");
       });
   });
 

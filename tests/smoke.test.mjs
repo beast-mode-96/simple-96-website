@@ -14,7 +14,7 @@ test("only text, audio call and video call are offered", () => {
 });
 
 test("honest prototype status, no fake call", () => {
-  assert.match(html, /Early version/);
+  assert.match(html, /early version/);
   assert.match(app, /Tap Connect first, then call/);
 });
 
@@ -189,7 +189,7 @@ test("every page: one navbar/footer, dashboard linked, canonical + OG", () => {
 
 test("mandatory 96 signup and login flow", () => {
   const dashboard = readFileSync(new URL("../dashboard.html", import.meta.url), "utf8");
-  assert.match(html, /Sign up and sign in/);
+  assert.match(html, /Get started/);
   assert.match(html, /href="https:\/\/msr4096\.com\/signin">Sign in with 96/);
   assert.match(html, /Choose your username/);
   assert.match(html, /Tap Connect/);
@@ -199,4 +199,60 @@ test("mandatory 96 signup and login flow", () => {
 
 test("Google Search Console verification tag present", () => {
   assert.match(html, /<meta name="google-site-verification" content="gDcMhNYII-2VM0sMvbIxBpyPU9nl6mdknFUQMJzDMRg">/);
+});
+
+test("professional pass: wording, composer, button states, no tech words", () => {
+  assert.match(html, /Text\. Audio call\. Video call\./);
+  assert.match(html, /class="composer"/);
+  assert.match(html, /placeholder="Type a message"/);
+  assert.match(html, /id="end-call"[^>]*disabled>End call/);
+  assert.match(html, /Good to know/);
+  assert.match(app, /setCallActive\(true\)/);
+  assert.match(app, /setCallActive\(false\)/);
+  assert.match(app, /toLocaleTimeString/);
+  assert.match(app, /is already taken\. Try another username/);
+  assert.match(theme, /\.composer/);
+  assert.match(theme, /button:disabled/);
+  assert.match(theme, /aria-current="page"/);
+  assert.match(theme, /min-height:48px/);
+  // Customer-clean: no technical words on any public page.
+  for (const page of ["index.html", "dashboard.html", "how-it-works.html",
+    "privacy.html", "terms.html", "support.html"]) {
+    const pageHtml = read(page);
+    assert.doesNotMatch(pageHtml,
+      /signaling|websocket|webrtc|durable object|end to end|encrypted/i, page);
+    assert.match(pageHtml, /aria-current="page"/, page);
+  }
+  // Only text/audio/video/group: no status/story/channel/media controls.
+  assert.doesNotMatch(html, /id="(status|story|channel|attach|photo|file)"/i);
+});
+
+test("contacts: optional email/phone signup, find contacts, hash only", () => {
+  assert.match(html, /id="signup-email"/);
+  assert.match(html, /id="signup-phone"/);
+  assert.match(html, /Email \(optional\)/);
+  assert.match(html, /Phone with country code \(optional\)/);
+  assert.match(html, /Find contacts/);
+  assert.match(html, /id="find-by-username"/);
+  assert.match(html, /id="find-by-phone"/);
+  assert.match(html, /Enter a saved number|enter a saved phone number/i);
+  assert.match(html, /cannot read your phone's address book/);
+  assert.match(html, /Stop being found by email\/phone/);
+  assert.match(app, /simple96-discover:/);
+  assert.match(app, /emailHash: discover\.emailHash/);
+  assert.match(app, /\/discover\/remove/);
+  // Plain email/phone values are never put in a server payload.
+  assert.doesNotMatch(app, /postJson\([^)]*(signup-email|signup-phone)/);
+});
+
+test("send current location: one tap, one time, maps card", () => {
+  assert.match(html, /id="send-location"[^>]*>Send location</);
+  assert.match(html, /one time only/);
+  assert.match(html, /never live tracking/);
+  assert.match(app, /navigator\.geolocation\.getCurrentPosition/);
+  assert.match(app, /type: "location"/);
+  assert.match(app, /Current location/);
+  assert.match(app, /google\.com\/maps\?q=/);
+  assert.match(app, /Location permission is off/);
+  assert.match(read("privacy.html"), /only when you tap Send location/);
 });

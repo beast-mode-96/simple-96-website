@@ -21,27 +21,27 @@
 <header class="navbar">
   <div class="brand">Simple <span>96</span></div>
   <div class="nav-note">Text · Audio call · Video call<br>Nothing else.</div>
-  <nav class="row" aria-label="Pages"><a href="index.html">Home</a><a href="dashboard.html">Dashboard</a><a href="how-it-works.html">How it works</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="support.html">Support</a></nav>
+  <nav class="row" aria-label="Pages"><a href="index.html" aria-current="page">Home</a><a href="dashboard.html">Dashboard</a><a href="how-it-works.html">How it works</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="support.html">Support</a></nav>
 </header>
 <main class="wrap">
   <section class="card">
-    <h1>Only three things. Done properly.</h1>
-    <p>Simple 96 is for text messages, audio calls and video calls. No status, no story, no channel, no extra buttons.</p>
+    <h1>Text. Audio call. Video call.</h1>
+    <p>Simple 96 does three things and does them well. No status, no story, no channel, no extra buttons — just the people you want to reach.</p>
     <div class="three">
       <div>Text message</div>
       <div>Audio call</div>
       <div>Video call</div>
     </div>
-    <p class="muted">The server only connects the devices and keeps a small username directory. Messages are never stored on a server — they stay on each user's own device. A message to an offline phone waits on the sender's phone. Group calls connect each device directly to the others.</p>
+    <p class="muted">Your messages stay on your device, never on a server. If the other phone is offline, your message waits safely on your phone until they are back. Calls go directly from device to device.</p>
   </section>
 
   <section class="card">
-    <h2>Sign up and sign in</h2>
+    <h2>Get started</h2>
     <p class="muted">One 96 login for everything. No separate password for Simple 96.</p>
     <ol class="steps">
-      <li>Sign in with 96.</li>
-      <li>Choose your username below. It is your address.</li>
-      <li>Tap Connect. Your username is reserved to this device, and your recovery phrase keeps it yours on a new phone.</li>
+      <li>Sign in with 96 — one login for everything.</li>
+      <li>Choose your username below. It is your address, so people reach you without a phone number.</li>
+      <li>Tap Connect to reserve your username to this device. Keep your recovery phrase safe — it brings your username back on a new phone.</li>
     </ol>
     <div class="row">
       <a class="btn-link" href="https://msr4096.com/signin">Sign in with 96</a>
@@ -58,6 +58,14 @@
       <button id="check-name" type="button">Check username</button>
     </div>
     <div class="status" id="name-status" role="status" aria-live="polite">No username checked yet.</div>
+    <label for="signup-email">Email (optional)</label>
+    <input id="signup-email" type="email" autocomplete="email" placeholder="you@example.com">
+    <label for="signup-phone">Phone with country code (optional)</label>
+    <input id="signup-phone" type="tel" autocomplete="tel" placeholder="+92 300 1234567">
+    <p class="muted">Add email or phone only if you want friends who have your number to find you on Simple 96. You can skip both. We never keep your email or number itself — only a scrambled code that cannot be read back. You can stop being found any time.</p>
+    <div class="row">
+      <button id="stop-discover" class="secondary" type="button">Stop being found by email/phone</button>
+    </div>
     <div class="row">
       <button id="share-name" class="secondary" type="button">Copy my username link</button>
       <button id="show-phrase" class="secondary" type="button">Show recovery phrase</button>
@@ -66,8 +74,34 @@
   </section>
 
   <section class="card">
+    <h2>Find contacts</h2>
+    <p class="muted">Find someone by username, or enter a saved phone number or email. If they are on Simple 96 and chose to be found, you can message or call them straight away. This page cannot read your phone's address book — enter a saved number here. Contact import will come with the Android app.</p>
+    <label for="find-username">Username</label>
+    <input id="find-username" autocomplete="off" placeholder="e.g. friend96">
+    <div class="row">
+      <button id="find-by-username" class="secondary" type="button">Find by username</button>
+    </div>
+    <label for="find-phone">Saved phone number</label>
+    <input id="find-phone" type="tel" autocomplete="off" placeholder="+92 300 1234567">
+    <div class="row">
+      <button id="find-by-phone" class="secondary" type="button">Find by phone number</button>
+    </div>
+    <label for="find-email">Email</label>
+    <input id="find-email" type="email" autocomplete="off" placeholder="friend@example.com">
+    <div class="row">
+      <button id="find-by-email" class="secondary" type="button">Find by email</button>
+    </div>
+    <div class="status" id="find-status" role="status" aria-live="polite">Nobody searched yet.</div>
+    <div class="row" id="find-actions" hidden>
+      <button id="find-message" type="button">Message</button>
+      <button id="find-audio" class="secondary" type="button">Audio call</button>
+      <button id="find-video" class="secondary" type="button">Video call</button>
+    </div>
+  </section>
+
+  <section class="card">
     <h2>Chat</h2>
-    <p class="muted">Text is encrypted between the two devices. Nothing is stored anywhere else — messages live on your device only.</p>
+    <p class="muted">Only you and the person you write to can read your messages. They live on your device only.</p>
     <div class="row">
       <button id="connect" type="button">Connect</button>
       <button id="sign-out" class="secondary" type="button">Sign out</button>
@@ -77,17 +111,17 @@
     <details class="advanced">
       <summary>Advanced</summary>
       <label for="server">Connection address</label>
-      <input id="server" autocomplete="off" placeholder="https://simple-96-signaling.sultanramzanrana.workers.dev">
+      <input id="server" autocomplete="off" placeholder="Connection address">
     </details>
     <label for="contact">Contact username</label>
     <input id="contact" autocomplete="off" placeholder="e.g. friend96">
     <div class="row">
       <button id="audio-call" class="secondary" type="button">Audio call</button>
       <button id="video-call" class="secondary" type="button">Video call</button>
-      <button id="end-call" class="danger" type="button">End call</button>
+      <button id="end-call" class="danger" type="button" disabled>End call</button>
     </div>
-    <label for="group-members">Group call usernames</label>
-    <input id="group-members" autocomplete="off" placeholder="e.g. friend96, cousin96">
+    <label for="group-members">Group call — add usernames</label>
+    <input id="group-members" autocomplete="off" placeholder="friend96, cousin96 (up to 7 people)">
     <div class="row">
       <button id="group-audio-call" class="secondary" type="button">Group audio call</button>
       <button id="group-video-call" class="secondary" type="button">Group video call</button>
@@ -95,17 +129,21 @@
     <div class="status" id="call-status" role="status" aria-live="polite">Connect first, then call by username.</div>
     <div id="call-grid" class="call-grid"></div>
     <video id="local-video" class="call-video" autoplay playsinline muted></video>
-    <label for="message">Text message</label>
-    <input id="message" autocomplete="off" placeholder="Write a text message">
-    <div class="row">
+    <div class="messages" id="messages" role="log" aria-label="Messages" aria-live="polite"><p class="muted empty-state">No messages yet. Say hello — messages stay on this device.</p></div>
+    <label for="message">Message</label>
+    <div class="composer">
+      <input id="message" autocomplete="off" placeholder="Type a message" aria-label="Type a message">
       <button id="send" type="button">Send</button>
     </div>
-    <div class="messages" id="messages" role="log" aria-live="polite"><p class="muted empty-state">Say hi — messages stay on this device.</p></div>
+    <div class="row">
+      <button id="send-location" class="secondary" type="button">Send location</button>
+    </div>
+    <p class="muted">Send location shares where you are right now, one time only. It is never live tracking, and it is never stored on a server.</p>
   </section>
 
   <section class="card">
-    <h2>Honest status</h2>
-    <p class="muted">Early version. Text messages are encrypted end to end between devices and stay on your device. Calls connect directly where the network allows. Fingerprint (96) login is coming with the Android app.</p>
+    <h2>Good to know</h2>
+    <p class="muted">This is an early version. Messages stay on your device and only the two of you can read them. Calls connect directly where the network allows. Fingerprint sign-in with 96 is coming with the Android app.</p>
   </section>
 </main>
 <footer class="footer">Simple 96 · Text, audio call, video call · Messages stay on your device · <a href="index.html">Home</a> · <a href="dashboard.html">Dashboard</a> · <a href="how-it-works.html">How it works</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="support.html">Support</a></footer>
