@@ -390,8 +390,8 @@
         (done || fingerprintDone)();
       });
   }
-  function enrolFingerprint(done) {
-    var name = localStorage.getItem(NAME_KEY);
+  function enrolFingerprint(done, labelName) {
+    var name = labelName || localStorage.getItem(NAME_KEY);
     var label = name && validateUsername(name).ok
       ? normalize(name) : "simple96-user";
     return navigator.credentials.create({
@@ -430,7 +430,7 @@
     });
   }
 
-  function askFingerprint() {
+  function askFingerprint(labelName) {
     return new Promise(function (resolve, reject) {
       if (!window.PublicKeyCredential || !navigator.credentials ||
           !navigator.credentials.create || !navigator.credentials.get) {
@@ -450,7 +450,7 @@
         }
         var savedId = localStorage.getItem(PASSKEY_KEY);
         return savedId ? verifyFingerprint(savedId, resolve)
-          : enrolFingerprint(resolve);
+          : enrolFingerprint(resolve, labelName);
       }).catch(reject);
     });
   }
@@ -799,13 +799,20 @@
           "Tick the Privacy | Terms & Conditions box first.", "warning");
         return;
       }
-      localStorage.setItem(NAME_KEY, username);
       var button = document.getElementById("connect");
       button.disabled = true;
-      button.textContent = "Creating…";
-      setStatus("signup-status", "Creating…");
+      // Fingerprint enrol/confirm (Sultan 2026-12-26): after
+      // Gmail verified + terms ticked, before the account is
+      // created. Cancel = red warning, no account is made.
+      setStatus("signup-status",
+        "Confirm with your fingerprint to create your account…");
       var discoverToSave = null;
-      Promise.all([deviceKeypair(), signupDiscover()])
+      askFingerprint(username).then(function () {
+        localStorage.setItem(NAME_KEY, username);
+        button.textContent = "Creating…";
+        setStatus("signup-status", "Creating…");
+        return Promise.all([deviceKeypair(), signupDiscover()]);
+      })
         .then(function (ready) {
           return require96(ready[0]).then(function () { return ready; });
         })
@@ -853,13 +860,21 @@
           });
         })
         .catch(function (error) {
-          button.disabled = false;
           button.textContent = "Welcome to family";
+          refreshSignupGate();
+          var fingerprintStopped = error &&
+            (error.name === "NotAllowedError" ||
+             error.name === "NotSupportedError" ||
+             error.message === "unavailable" ||
+             error.message === "no credential");
           setStatus("signup-status",
-            error && error.message &&
-              error.message !== "register failed"
-              ? error.message
-              : "Could not connect. Check your internet and try again.",
+            fingerprintStopped
+              ? "Fingerprint cancelled. Account not created. " +
+                "Tap Welcome to family and confirm your fingerprint."
+              : error && error.message &&
+                error.message !== "register failed"
+                ? error.message
+                : "Could not connect. Check your internet and try again.",
             "warning");
         });
     });
