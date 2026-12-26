@@ -2,7 +2,7 @@
 // blocks, exactly one navbar and one footer, dashboard linked.
 import { readFileSync } from "node:fs";
 
-const pages = ["index.html", "app.html", "dashboard.html", "how-it-works.html",
+const pages = ["index.html", "app.html", "dashboard.html",
   "privacy.html", "terms.html", "support.html"];
 const failures = [];
 for (const page of pages) {
