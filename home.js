@@ -167,7 +167,7 @@
   function autoCheckUsername() {
     var check = validateUsername(
       document.getElementById("username").value);
-    if (!check.ok) { setStatus("signup-status", ""); return; }
+    if (!check.ok) { setStatus("username-status", ""); return; }
     var mine = normalize(localStorage.getItem(NAME_KEY)) ===
       check.username &&
       localStorage.getItem(SESSION_KEY) === "1";
@@ -178,12 +178,12 @@
         if (normalize(document.getElementById("username").value) !==
             check.username) return;
         var taken = json && json.ok && !mine;
-        setStatus("signup-status", taken
+        setStatus("username-status", taken
           ? "@" + check.username + " is already taken."
           : "@" + check.username + " is available.",
           taken ? "warning" : "success");
       })
-      .catch(function () { setStatus("signup-status", ""); });
+      .catch(function () { setStatus("username-status", ""); });
   }
   document.getElementById("username")
     .addEventListener("input", function () {
