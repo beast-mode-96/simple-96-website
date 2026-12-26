@@ -33,7 +33,7 @@ test("signaling connect and WebRTC call wiring exist", () => {
 });
 
 test("one theme with a phone layout", () => {
-  assert.match(html, /href="theme\.css\?v=20261226ab"/);
+  assert.match(html, /href="theme\.css\?v=20261226ac"/);
   assert.doesNotMatch(html, /<style[\s>]|\sstyle\s*=/i);
   assert.match(theme, /@media \(max-width:480px\)/);
 });
@@ -339,12 +339,12 @@ test("live visual fixes: fixed bottom nav, header, composer, sign-in", () => {
 test("cache-busting: versioned assets, no-cache headers", () => {
   for (const page of ["index.html", "app.html", "dashboard.html", "how-it-works.html",
     "privacy.html", "terms.html", "support.html"]) {
-    assert.match(read(page), /href="theme\.css\?v=20261226ab"/, page);
+    assert.match(read(page), /href="theme\.css\?v=20261226ac"/, page);
     assert.doesNotMatch(read(page), /href="theme\.css"/, page);
   }
-  assert.match(html, /src="home\.js\?v=20261226ab"/);
-  assert.match(appHtml, /src="app\.js\?v=20261226ab"/);
-  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261226ab"/);
+  assert.match(html, /src="home\.js\?v=20261226ac"/);
+  assert.match(appHtml, /src="app\.js\?v=20261226ac"/);
+  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261226ac"/);
   assert.match(read("_headers"), /Cache-Control: no-cache, must-revalidate/);
 });
 
@@ -353,7 +353,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   assert.match(html, /<h2>Log in<\/h2>/);
   assert.match(html, /<h2>Sign up<\/h2>/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
-  assert.match(html, /src="home\.js\?v=20261226ab"/);
+  assert.match(html, /src="home\.js\?v=20261226ac"/);
   // No app UI on home.
   assert.doesNotMatch(html, /bottom-nav|data-nav=|data-view=/);
   assert.doesNotMatch(html,
@@ -362,7 +362,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   // Full app structure on app.html, same wiring.
   assert.match(appHtml, /class="bottom-nav"/);
   assert.match(appHtml, /rel="canonical" href="https:\/\/simple\.msr4096\.com\/app\.html"/);
-  assert.match(appHtml, /src="app\.js\?v=20261226ab"/);
+  assert.match(appHtml, /src="app\.js\?v=20261226ac"/);
   assert.doesNotMatch(appHtml, /google-site-verification/);
   // Signup success goes to the app; existing username can continue.
   assert.match(homeJs, /location\.href = "app\.html"/);
@@ -461,7 +461,7 @@ test("beautiful community welcome home: login and signup only", () => {
   assert.doesNotMatch(theme, /\.welcome-page \.navbar\{[^}]*transparent/);
   // Wiring kept: verification tag, home.js, contact forward, returning user.
   assert.match(html, /google-site-verification/);
-  assert.match(html, /src="home\.js\?v=20261226ab"/);
+  assert.match(html, /src="home\.js\?v=20261226ac"/);
   assert.match(homeJs, /contactParam/);
   assert.match(homeJs, /app\.html\?contact=/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
@@ -497,7 +497,7 @@ test("gate: app and dashboard closed until log in / sign up", () => {
   // Gate runs in <head> on both inside pages, before body renders.
   for (const page of ["app.html", "dashboard.html"]) {
     const pageHtml = read(page);
-    assert.match(pageHtml, /<script src="gate\.js\?v=20261226ab"><\/script>/, page);
+    assert.match(pageHtml, /<script src="gate\.js\?v=20261226ac"><\/script>/, page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("</head>"), page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("<body"), page);
     assert.match(pageHtml, /name="robots" content="noindex, nofollow"/, page);
@@ -700,4 +700,28 @@ test("recovery asks fingerprint after match, cancel stops it", () => {
   assert.match(homeJs, /askFingerprint/);
   assert.match(homeJs, /Matched\. Confirm with your fingerprint/);
   assert.match(homeJs, /Fingerprint cancelled\. Recovery not completed\./);
+});
+
+test("signup: Gmail verified first, then key, then shares", () => {
+  // Connect starts disabled; only Google sign-in in this
+  // session (signupConnectedGmail) enables it, typed/saved
+  // Gmail never does.
+  assert.match(html, /id="connect" type="button" disabled/);
+  assert.match(homeJs, /var signupConnectedGmail = ""/);
+  assert.match(homeJs, /function refreshSignupGate\(\)/);
+  assert.match(homeJs, /typed === signupConnectedGmail/);
+  assert.match(homeJs, /Connect Gmail to verify/);
+  // Gate check runs before any key generation in signup.
+  const gateAt = homeJs.indexOf("Verified Gmail first");
+  const keyAt = homeJs.indexOf("Promise.all([deviceKeypair()");
+  assert.ok(gateAt > -1 && keyAt > gateAt);
+  // 2-of-3 shares: device, distribution, custodian; sealed,
+  // pending, never claimed sent, private key never sent.
+  assert.match(homeJs, /threshold: 2, total: 3/);
+  assert.match(homeJs, /sealShare\("distribution"/);
+  assert.match(homeJs, /sealShare\("custodian"/);
+  assert.match(homeJs, /sent: false/);
+  assert.match(homeJs,
+    /Key shares ready\. Custodian and distribution /);
+  assert.doesNotMatch(homeJs, /shares (sent|delivered)/i);
 });

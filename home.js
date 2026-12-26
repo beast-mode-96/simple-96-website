@@ -11,6 +11,8 @@
   var FAILS_KEY = "simple96_login_fails";
   var PASSKEY_KEY = "simple96_passkey_id";
   var GMAIL_KEY = "simple96_connected_gmail";
+  var PENDING_KEY = "simple96_pending_try";
+  var SHARES_KEY = "simple96_key_shares";
   // CONFIG PLACEHOLDER: paste the free Google OAuth Web client ID
   // here (public ID only, never a secret). Until then Connect
   // Gmail honestly says it is not switched on yet.
@@ -422,6 +424,88 @@
     });
 
 
+
+  // Key shares (96 design, 2-of-3): device FIRST, distribution
+  // SECOND, custodian THIRD. A random recovery secret is split
+  // with Shamir over GF(256); any 2 shares can rebuild it, one
+  // share alone reveals nothing. The full secret is never
+  // stored or assembled after the split, and the device private
+  // key is never sent anywhere. 96 API has no custodian /
+  // distribution share endpoint yet, so their shares are sealed
+  // on this device (AES-GCM, key derived from the device key)
+  // and kept ready — never claimed as sent.
+  function gfMul(a, b) {
+    var result = 0;
+    while (b) {
+      if (b & 1) result ^= a;
+      a = ((a << 1) ^ ((a & 0x80) ? 0x1b : 0)) & 0xff;
+      b >>= 1;
+    }
+    return result;
+  }
+  function shamirSplit(secret) {
+    var coeff = crypto.getRandomValues(new Uint8Array(secret.length));
+    return [1, 2, 3].map(function (pos) {
+      var share = new Uint8Array(secret.length + 1);
+      share[0] = pos;
+      for (var i = 0; i < secret.length; i++) {
+        share[i + 1] = secret[i] ^ gfMul(coeff[i], pos);
+      }
+      return share;
+    });
+  }
+  function sealShare(holder, share) {
+    var saved = JSON.parse(localStorage.getItem(KEYPAIR_KEY) || "null");
+    if (!saved || !saved.privateKey || !saved.privateKey.d) {
+      return Promise.reject(new Error("no device key"));
+    }
+    return crypto.subtle.importKey("raw",
+      base64UrlToBytes(saved.privateKey.d), "HKDF", false,
+      ["deriveKey"]).then(function (base) {
+      return crypto.subtle.deriveKey(
+        { name: "HKDF", hash: "SHA-256",
+          salt: new TextEncoder().encode("simple96-share-seal"),
+          info: new TextEncoder().encode(holder) },
+        base, { name: "AES-GCM", length: 256 }, false, ["encrypt"]);
+    }).then(function (key) {
+      var iv = crypto.getRandomValues(new Uint8Array(12));
+      return crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key,
+        share).then(function (cipher) {
+        return { holder: holder, position: share[0],
+          sealed: bytesToBase64Url(cipher),
+          iv: bytesToBase64Url(iv), sent: false };
+      });
+    });
+  }
+  function createKeyShares(username) {
+    var existing = null;
+    try {
+      existing = JSON.parse(localStorage.getItem(SHARES_KEY) || "null");
+    } catch (error) {}
+    if (existing && existing.username === username) {
+      return Promise.resolve(existing.status);
+    }
+    var secret = crypto.getRandomValues(new Uint8Array(32));
+    var shares = shamirSplit(secret);
+    secret.fill(0);
+    return Promise.all([
+      sealShare("distribution", shares[1]),
+      sealShare("custodian", shares[2]),
+    ]).then(function (sealed) {
+      var record = {
+        username: username, threshold: 2, total: 3,
+        device: { holder: "device", position: 1,
+          share: bytesToBase64Url(shares[0]) },
+        pending: sealed,
+        status: "Key shares ready. Custodian and distribution " +
+          "joining with 96.",
+        createdAt: new Date().toISOString(),
+      };
+      localStorage.setItem(SHARES_KEY, JSON.stringify(record));
+      return record.status;
+    });
+  }
+
   // Connect Gmail: Google Identity Services, scope email +
   // drive.appdata (this app's own hidden Drive folder only).
   // The access token stays on this device (session storage,
@@ -482,24 +566,44 @@
         status("Google could not load. Check internet.");
       });
   }
+  // Sign up order (Sultan 2026-12-26): Gmail connected and
+  // verified FIRST, only then the key is generated. Typing a
+  // Gmail or a saved Gmail from before is not verification;
+  // only Google sign-in in this session enables Connect.
+  var signupConnectedGmail = "";
+  function refreshSignupGate() {
+    var typed = normalizeEmail(
+      document.getElementById("signup-gmail").value);
+    var verified = !!signupConnectedGmail &&
+      typed === signupConnectedGmail;
+    document.getElementById("connect").disabled = !verified;
+    return verified;
+  }
+  document.getElementById("signup-gmail")
+    .addEventListener("input", refreshSignupGate);
   document.getElementById("connect-gmail")
     .addEventListener("click", function () {
       if (!GOOGLE_CLIENT_ID) {
         gmailStatus("Gmail connect is not switched on yet. " +
-          "Type your Gmail above and tap Connect.");
+          "Connect Gmail first, then sign up.");
+        refreshSignupGate();
         return;
       }
       connectGmail(gmailStatus, function (email) {
         var typed = normalizeEmail(
           document.getElementById("signup-gmail").value);
         if (typed && typed !== email) {
+          signupConnectedGmail = "";
           gmailStatus("Connected Gmail is " + email +
             ". It must match the Gmail above.");
+          refreshSignupGate();
           return;
         }
         document.getElementById("signup-gmail").value = email;
+        signupConnectedGmail = email;
         localStorage.setItem(GMAIL_KEY, email);
-        gmailStatus("Gmail connected: " + email);
+        gmailStatus("Gmail connected and verified: " + email);
+        refreshSignupGate();
       });
     });
   // Recovery Gmail ownership: only set by Google sign-in in
@@ -518,8 +622,10 @@
   var connectedGmail = localStorage.getItem(GMAIL_KEY);
   if (connectedGmail) {
     document.getElementById("signup-gmail").value = connectedGmail;
-    gmailStatus("Gmail connected: " + connectedGmail);
+    gmailStatus("Connect Gmail to verify " + connectedGmail +
+      " before sign up.");
   }
+  refreshSignupGate();
 
   document.getElementById("connect")
     .addEventListener("click", function () {
@@ -529,6 +635,13 @@
       var username = check.username;
       if (!document.getElementById("signup-name").value.trim()) {
         setStatus("signup-status", "Name is required.");
+        return;
+      }
+      // Verified Gmail first: no key is generated before this.
+      if (!refreshSignupGate()) {
+        setStatus("signup-status",
+          "Connect Gmail first. Your key is made only after " +
+          "Gmail is verified.");
         return;
       }
       localStorage.setItem(NAME_KEY, username);
@@ -564,14 +677,19 @@
           localStorage.setItem(SESSION_KEY, "1");
           resetFails();
           saveDiscoverSeparate(username, discoverToSave);
-          setStatus("signup-status",
-            "Connected as @" + username + ". Opening Simple 96…");
-          var pending = new URLSearchParams(location.search)
-            .get("contact");
-          location.href = "app.html" + (pending &&
-            validateUsername(pending).ok
-            ? "?contact=" + encodeURIComponent(normalize(pending))
-            : "");
+          return createKeyShares(username).catch(function () {
+            return "Key shares could not be made on this device.";
+          }).then(function (sharesStatus) {
+            setStatus("signup-status",
+              "Connected as @" + username + ". " + sharesStatus +
+              " Opening Simple 96…");
+            var pending = new URLSearchParams(location.search)
+              .get("contact");
+            location.href = "app.html" + (pending &&
+              validateUsername(pending).ok
+              ? "?contact=" + encodeURIComponent(normalize(pending))
+              : "");
+          });
         })
         .catch(function (error) {
           button.disabled = false;
