@@ -12,6 +12,7 @@
   var FAILS_KEY = "simple96_login_fails";
   var PASSKEY_KEY = "simple96_passkey_id";
   var GMAIL_KEY = "simple96_connected_gmail";
+  var PHONE_KEY = "simple96_phone"; // device only, profile row
   var PENDING_KEY = "simple96_pending_try";
   var SHARES_KEY = "simple96_key_shares";
   var API96_KEY = "simple96_api96_device";
@@ -925,6 +926,7 @@
           }
           localStorage.setItem(SESSION_KEY, "1");
           try { localStorage.setItem(DISPLAY_KEY, document.getElementById("signup-name").value.trim()); } catch (error) {}
+          try { localStorage.setItem(PHONE_KEY, document.getElementById("signup-phone").value.trim()); } catch (error) {}
         try { localStorage.removeItem("simple96_signed_out"); } catch (error) {}
           resetFails();
           saveDiscoverSeparate(username, discoverToSave);
@@ -1062,6 +1064,7 @@
               localStorage.setItem(KEYPAIR_KEY, JSON.stringify(
                 { privateKey: jwks[0], publicKey: jwks[1] }));
               localStorage.setItem(NAME_KEY, check.username);
+              try { localStorage.setItem(PHONE_KEY, phone); } catch (e) {}
               localStorage.setItem(SESSION_KEY, "1");
         try { localStorage.removeItem("simple96_signed_out"); } catch (error) {}
               resetFails();

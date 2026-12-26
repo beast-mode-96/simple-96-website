@@ -12,6 +12,8 @@
   var API96_KEY = "simple96_api96_device";
   var SESSION_KEY = "simple96_session";
   var DISPLAY_KEY = "simple96_display_name";
+  var PHONE_KEY = "simple96_phone";
+  var GMAIL_KEY = "simple96_connected_gmail";
   var API96_BASE = "https://msr4096.com";
 
   var serverUrl = "";
@@ -45,6 +47,28 @@
     if (cn) cn.textContent = display;
     var field = document.getElementById("signup-name");
     if (field && !field.value.trim() && display !== username && display !== "Your name") field.value = display;
+    // Profile rows (Sultan 2026-12-26): Name, Username, Phone,
+    // Gmail, Registered device. Phone/Gmail stay on this device
+    // only and show masked.
+    function row(id, text) {
+      var el = document.getElementById(id);
+      if (el) el.textContent = text;
+    }
+    function saved(key) {
+      try { return localStorage.getItem(key) || ""; } catch (e) { return ""; }
+    }
+    var phone = saved(PHONE_KEY).replace(/[^\d+]/g, "");
+    var gmail = saved(GMAIL_KEY);
+    row("profile-name-row", display);
+    row("profile-username-row", username ? "@" + username : "—");
+    row("profile-phone-row", phone.length > 4
+      ? phone.slice(0, phone.length - 7) + " ••• " + phone.slice(-4)
+      : (phone || "Not saved on this device"));
+    row("profile-gmail-row", gmail.indexOf("@") > 0
+      ? gmail.charAt(0) + "•••@" + gmail.split("@")[1]
+      : "Not saved on this device");
+    row("profile-device-row", saved(API96_KEY)
+      ? "This phone · Registered" : "This phone");
   }
   function loadOwnName() {
     var username = "";

@@ -415,3 +415,7 @@ body:has(.bottom-nav){padding-bottom:70px}
 .favorite-person .avatar{width:48px;height:48px}
 .slim-actions{justify-content:flex-end;padding:2px 12px}
 .block-btn{min-height:36px;padding:5px 12px;font-size:14px}
+.profile-rows{display:flex;flex-direction:column}
+.profile-row{display:flex;justify-content:space-between;gap:14px;padding:11px 2px;border-bottom:1px solid var(--line)}
+.profile-row span{color:var(--muted)}
+.profile-row strong{text-align:right;overflow-wrap:anywhere}
