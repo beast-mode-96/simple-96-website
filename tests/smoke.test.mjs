@@ -33,7 +33,7 @@ test("signaling connect and WebRTC call wiring exist", () => {
 });
 
 test("one theme with a phone layout", () => {
-  assert.match(html, /href="theme\.css\?v=20261226bd"/);
+  assert.match(html, /href="theme\.css\?v=20261226be"/);
   assert.doesNotMatch(html, /<style[\s>]|\sstyle\s*=/i);
   assert.match(theme, /@media \(max-width:480px\)/);
 });
@@ -365,12 +365,12 @@ test("live visual fixes: fixed bottom nav, header, composer, sign-in", () => {
 
 test("cache-busting: versioned assets, no-cache headers", () => {
   for (const page of ["index.html", "app.html", "dashboard.html", "privacy.html", "terms.html", "support.html"]) {
-    assert.match(read(page), /href="theme\.css\?v=20261226bd"/, page);
+    assert.match(read(page), /href="theme\.css\?v=20261226be"/, page);
     assert.doesNotMatch(read(page), /href="theme\.css"/, page);
   }
-  assert.match(html, /src="home\.js\?v=20261226bd"/);
-  assert.match(appHtml, /src="app\.js\?v=20261226bd"/);
-  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261226bd"/);
+  assert.match(html, /src="home\.js\?v=20261226be"/);
+  assert.match(appHtml, /src="app\.js\?v=20261226be"/);
+  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261226be"/);
   assert.match(read("_headers"), /Cache-Control: no-cache, must-revalidate/);
 });
 
@@ -379,7 +379,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   assert.match(html, /<h2>Log in<\/h2>/);
   assert.match(html, /<h2>Sign up<\/h2>/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
-  assert.match(html, /src="home\.js\?v=20261226bd"/);
+  assert.match(html, /src="home\.js\?v=20261226be"/);
   // No app UI on home.
   assert.doesNotMatch(html, /bottom-nav|data-nav=|data-view=/);
   assert.doesNotMatch(html,
@@ -388,7 +388,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   // Full app structure on app.html, same wiring.
   assert.match(appHtml, /class="bottom-nav"/);
   assert.match(appHtml, /rel="canonical" href="https:\/\/simple\.msr4096\.com\/app\.html"/);
-  assert.match(appHtml, /src="app\.js\?v=20261226bd"/);
+  assert.match(appHtml, /src="app\.js\?v=20261226be"/);
   assert.doesNotMatch(appHtml, /google-site-verification/);
   // Signup success goes to the app; existing username can continue.
   assert.match(homeJs, /location\.href = "app\.html"/);
@@ -475,17 +475,20 @@ test("beautiful community welcome home: login and signup only", () => {
   assert.doesNotMatch(html, /https?:\/\/[^"']+\.(png|jpg|jpeg|gif|svg|webp)/i);
   assert.doesNotMatch(theme, /--welcome-bg|#e3eefb/);
   assert.match(theme, /--bg:#f7f3ea/);
-  assert.match(theme, /\.welcome-page\{background:var\(--bg\)\}/);
-  assert.match(theme, /\.welcome-hero h1\{position:relative;z-index:2;font-size:34px/);
+  assert.match(theme, /.welcome-page\{background:var\(--bg\);overflow-x:clip\}/);
+  assert.match(theme, /\.welcome-hero h1\{position:relative;z-index:2;font-size:clamp\(24px,7vw,34px\)/);
   assert.match(theme, /\.welcome-person\{[^}]*border-radius:50%/);
   assert.match(theme, /@keyframes welcome-float/);
   assert.match(theme, /prefers-reduced-motion:reduce\)\{[\s\S]*welcome-person/);
   assert.match(theme, /\.welcome-cards\{display:grid;grid-template-columns:1fr;/);
   assert.doesNotMatch(theme, /\.welcome-cards\{[^}]*1fr 1fr/);
-  assert.match(theme, /\.welcome-wrap\{width:min\(560px,calc\(100% - 24px\)\);max-width:560px/);
+  assert.match(theme, /\.welcome-wrap\{width:min\(560px,calc\(100vw - 24px\)\);max-width:560px/);
   // Outer responsive box around the whole welcome / log in / sign up area.
   assert.match(theme, /\.welcome-wrap\{[^}]*margin:14px auto 28px[^}]*background:var\(--panel-2\);border:2px solid var\(--line-2\);border-radius:28px[^}]*overflow:visible/);
-  assert.match(theme, /@media \(max-width:720px\)\{[^}]*\.welcome-wrap\{width:calc\(100% - 16px\);margin:10px auto 20px;border-radius:22px/);
+  assert.match(theme, /@media \(max-width:720px\)\{[^}]*\.welcome-wrap\{width:calc\(100vw - 16px\);margin:10px auto 20px;border-radius:22px/);
+  assert.match(theme, /@media \(max-width:480px\)\{[\s\S]*?\.welcome-wrap\{width:calc\(100vw - 12px\)/);
+  assert.match(theme, /\.welcome-page\{background:var\(--bg\);overflow-x:clip\}/);
+  assert.match(theme, /\.welcome-chips\{flex-wrap:nowrap/);
   assert.match(theme, /\.welcome-art\{position:relative;height:120px/);
   // "Call me" bubble paints above the avatar circles, fully visible.
   assert.match(theme, /\.welcome-bubble\{position:absolute;z-index:3/);
@@ -497,7 +500,7 @@ test("beautiful community welcome home: login and signup only", () => {
   assert.doesNotMatch(theme, /\.welcome-page \.navbar\{[^}]*transparent/);
   // Wiring kept: verification tag, home.js, contact forward, returning user.
   assert.match(html, /google-site-verification/);
-  assert.match(html, /src="home\.js\?v=20261226bd"/);
+  assert.match(html, /src="home\.js\?v=20261226be"/);
   assert.match(homeJs, /contactParam/);
   assert.match(homeJs, /app\.html\?contact=/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
@@ -533,7 +536,7 @@ test("gate: app and dashboard closed until log in / sign up", () => {
   // Gate runs in <head> on both inside pages, before body renders.
   for (const page of ["app.html", "dashboard.html"]) {
     const pageHtml = read(page);
-    assert.match(pageHtml, /<script src="gate\.js\?v=20261226bd"><\/script>/, page);
+    assert.match(pageHtml, /<script src="gate\.js\?v=20261226be"><\/script>/, page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("</head>"), page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("<body"), page);
     assert.match(pageHtml, /name="robots" content="noindex, nofollow"/, page);
