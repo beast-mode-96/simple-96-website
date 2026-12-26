@@ -224,3 +224,5 @@ button:focus-visible,.btn-link:focus-visible,a:focus-visible,summary:focus-visib
 }
 
 .brand-logo{width:clamp(36px,9vw,44px);height:auto;flex:none}
+
+.call-sign{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex:none;border-radius:50%;background:var(--gold);color:var(--navy);box-shadow:0 2px 8px rgba(10,31,61,.18)}
