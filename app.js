@@ -727,7 +727,7 @@
       return;
     }
     if (!connected()) {
-      setStatus("call-status", "Tap Connect first, then call @" + contact + ".");
+      setStatus("call-status", "Connect in Settings first, then call @" + contact + ".");
       return;
     }
     setCallActive(true);
@@ -766,7 +766,7 @@
       return;
     }
     if (!connected()) {
-      setStatus("call-status", "Tap Connect first, then start the group call.");
+      setStatus("call-status", "Connect in Settings first, then start the group call.");
       return;
     }
     setCallActive(true);
@@ -1289,18 +1289,17 @@
   });
   document.getElementById("find-message").addEventListener("click", function () {
     if (!foundUsername) return;
-    document.getElementById("contact").value = foundUsername;
-    document.getElementById("message").focus();
+    openChat(foundUsername);
     setStatus("call-status", "Write to @" + foundUsername + " below.");
   });
   document.getElementById("find-audio").addEventListener("click", function () {
     if (!foundUsername) return;
-    document.getElementById("contact").value = foundUsername;
+    openChat(foundUsername);
     startCall("audio");
   });
   document.getElementById("find-video").addEventListener("click", function () {
     if (!foundUsername) return;
-    document.getElementById("contact").value = foundUsername;
+    openChat(foundUsername);
     startCall("video");
   });
   document.getElementById("discover-on").addEventListener("click", function () {
@@ -1372,7 +1371,7 @@
   var CALLS_KEY = "simple96_calls";
   var UNREAD_KEY = "simple96_unread";
   var VIEW_KEY = "simple96_view";
-  var VIEWS = ["chats", "calls", "contacts", "settings"];
+  var VIEWS = ["chats", "chat", "calls", "contacts", "settings"];
   var currentView = "chats";
   function loadJson(key, fallback) {
     try { return JSON.parse(localStorage.getItem(key) || "null") || fallback; }
@@ -1431,7 +1430,7 @@
   }
   function noteIncoming(name) {
     var open = normalize(document.getElementById("contact").value);
-    if (currentView === "chats" && open === name) return;
+    if (currentView === "chat" && open === name) return;
     var counts = unreadCounts();
     setUnread(name, (counts[name] || 0) + 1);
   }
@@ -1508,7 +1507,7 @@
     document.getElementById("contact").value = name;
     updateChatHeader();
     setUnread(name, 0);
-    showView("chats");
+    showView("chat");
     document.getElementById("message").focus();
   }
   function updateChatHeader() {
@@ -1530,7 +1529,8 @@
       section.hidden = section.getAttribute("data-view") !== view;
     });
     document.querySelectorAll("[data-nav]").forEach(function (button) {
-      if (button.getAttribute("data-nav") === view) {
+      if (button.getAttribute("data-nav") === view ||
+          (view === "chat" && button.getAttribute("data-nav") === "chats")) {
         button.setAttribute("aria-current", "page");
       } else {
         button.removeAttribute("aria-current");
@@ -1546,10 +1546,19 @@
     window.scrollTo({ top: 0, behavior: "auto" });
   }
   function restoreView() {
-    var fromHash = validView(String(location.hash || "").replace(/^#/, ""));
-    if (location.hash) return fromHash;
-    try { return validView(localStorage.getItem(VIEW_KEY)); }
-    catch (error) { return "chats"; }
+    var view;
+    if (location.hash) {
+      view = validView(String(location.hash || "").replace(/^#/, ""));
+    } else {
+      try { view = validView(localStorage.getItem(VIEW_KEY)); }
+      catch (error) { view = "chats"; }
+    }
+    // A conversation needs a chosen contact; without one, Chats list.
+    if (view === "chat" &&
+        !validateUsername(document.getElementById("contact").value).ok) {
+      return "chats";
+    }
+    return view;
   }
   // One delegated listener on the bar itself: a tap anywhere on a
   // bottom button (label or badge) switches and stays on that view.
@@ -1567,10 +1576,21 @@
   });
   document.getElementById("global-search").addEventListener("input", renderChatList);
   document.getElementById("contact").addEventListener("input", updateChatHeader);
-  document.getElementById("new-call").addEventListener("click", function () {
+  document.getElementById("back-to-chats").addEventListener("click", function () {
     showView("chats");
+  });
+  document.getElementById("open-contact-chat").addEventListener("click", function () {
+    var name = normalize(document.getElementById("contact").value);
+    if (!validateUsername(name).ok) {
+      setStatus("find-status", "Enter a valid contact username first.");
+      return;
+    }
+    openChat(name);
+  });
+  document.getElementById("new-call").addEventListener("click", function () {
+    showView("contacts");
     document.getElementById("contact").focus();
-    setStatus("call-status", "Enter a username, then tap Audio call or Video call.");
+    setStatus("find-status", "Enter a username, then tap Open chat, Audio call or Video call.");
   });
 
   // Refresh stays signed in: reaffirm the session on every load.
@@ -1585,7 +1605,7 @@
   document.getElementById("server").value = savedServer;
   renderMessages();
   updateChatHeader();
-  // Refresh keeps the chosen bottom view; a contact link opens Chats.
-  showView(contactParam ? "chats" : restoreView());
+  // Refresh keeps the chosen bottom view; a contact link opens that chat.
+  showView(contactParam ? "chat" : restoreView());
   protect96();
 })();

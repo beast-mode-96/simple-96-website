@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<script src="gate.js?v=20261226bv"></script>
+<script src="gate.js?v=20261226bw"></script>
 <title>Simple 96 App — Chats, Calls, Contacts</title>
 <meta name="description" content="Simple 96: text messages, audio calls and video calls only. No status, no story, no channel. Messages stay on your device, never on a server.">
 <link rel="canonical" href="https://simple.msr4096.com/app.html">
@@ -17,7 +17,7 @@
 <meta property="og:url" content="https://simple.msr4096.com/app.html">
 <meta name="twitter:card" content="summary">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
-<link rel="stylesheet" href="theme.css?v=20261226bv">
+<link rel="stylesheet" href="theme.css?v=20261226bw">
 </head>
 <body>
 <header class="navbar">
@@ -102,6 +102,11 @@
     <p class="muted">By username, phone or Gmail, from the search bar at the top. This page cannot read your phone's address book.</p>
     <p class="muted">Use the search bar at the top.</p>
     <div class="status" id="find-status" role="status" aria-live="polite">Nobody searched yet.</div>
+    <label for="contact">Contact username</label>
+    <input id="contact" autocomplete="off" placeholder="e.g. friend96">
+    <div class="row">
+      <button id="open-contact-chat" type="button">Open chat</button>
+    </div>
     <div class="row" id="find-actions" hidden>
       <button id="find-message" type="button">Message</button>
       <button id="find-audio" class="secondary" type="button">Audio call</button>
@@ -116,6 +121,12 @@
     <div class="row">
       <button id="new-call" type="button">New call</button>
     </div>
+    <label for="group-members">Group call — add usernames</label>
+    <input id="group-members" autocomplete="off" placeholder="friend96, cousin96 (up to 7 people)">
+    <div class="row">
+      <button id="group-audio-call" class="secondary" type="button">Group audio call</button>
+      <button id="group-video-call" class="secondary" type="button">Group video call</button>
+    </div>
   </section>
 
   <section class="card view-section" data-view="chats">
@@ -123,7 +134,10 @@
     <div class="chat-list" id="chat-list" role="list" aria-label="Recent chats"></div>
   </section>
 
-  <section class="card view-section" data-view="chats">
+  <section class="card view-section" data-view="chat" hidden>
+    <div class="row">
+      <button id="back-to-chats" class="secondary" type="button">‹ Chats</button>
+    </div>
     <div class="chat-header">
       <div class="avatar" id="chat-avatar" aria-hidden="true">?</div>
       <div>
@@ -132,19 +146,6 @@
       </div>
     </div>
     <div class="row">
-      <button id="connect" type="button">Connect</button>
-      <button id="sign-out" class="secondary" type="button">Sign out</button>
-    </div>
-    <div class="status" id="server-status" role="status" aria-live="polite"><span class="dot" id="conn-dot"></span>Not connected yet.</div>
-    <div class="status" id="protection-status" role="status" aria-live="polite">Protected by 96</div>
-    <details class="advanced">
-      <summary>Advanced</summary>
-      <label for="server">Connection address</label>
-      <input id="server" autocomplete="off" placeholder="Connection address">
-    </details>
-    <label for="contact">Contact username</label>
-    <input id="contact" autocomplete="off" placeholder="e.g. friend96">
-    <div class="row">
       <button id="block-contact" class="secondary" type="button">Block contact</button>
     </div>
     <div class="row">
@@ -152,13 +153,7 @@
       <button id="video-call" class="secondary" type="button">Video call</button>
       <button id="end-call" class="danger" type="button" disabled>End call</button>
     </div>
-    <label for="group-members">Group call — add usernames</label>
-    <input id="group-members" autocomplete="off" placeholder="friend96, cousin96 (up to 7 people)">
-    <div class="row">
-      <button id="group-audio-call" class="secondary" type="button">Group audio call</button>
-      <button id="group-video-call" class="secondary" type="button">Group video call</button>
-    </div>
-    <div class="status" id="call-status" role="status" aria-live="polite">Connect first, then call by username.</div>
+    <div class="status" id="call-status" role="status" aria-live="polite">Connect in Settings first, then call by username.</div>
     <div id="call-grid" class="call-grid"></div>
     <video id="local-video" class="call-video" autoplay playsinline muted></video>
     <div class="messages" id="messages" role="log" aria-label="Messages" aria-live="polite"><p class="muted empty-state">No messages yet. Say hello — messages stay on this device.</p></div>
@@ -176,6 +171,23 @@
   <section class="view-section settings-view" data-view="settings" hidden>
     <div class="settings-box">
       <div class="settings-row">
+        <span class="settings-icon" aria-hidden="true">◉</span>
+        <div class="settings-main"><strong>Connection</strong><span>Connect this device, or sign out</span></div>
+      </div>
+      <div class="row">
+        <button id="connect" type="button">Connect</button>
+        <button id="sign-out" class="secondary" type="button">Sign out</button>
+      </div>
+      <div class="status" id="server-status" role="status" aria-live="polite"><span class="dot" id="conn-dot"></span>Not connected yet.</div>
+      <div class="status" id="protection-status" role="status" aria-live="polite">Protected by 96</div>
+      <details class="advanced">
+        <summary>Advanced</summary>
+        <label for="server">Connection address</label>
+        <input id="server" autocomplete="off" placeholder="Connection address">
+      </details>
+    </div>
+    <div class="settings-box">
+      <div class="settings-row">
         <span class="settings-icon" aria-hidden="true">i</span>
         <div class="settings-main"><strong>Good to know</strong><span>Early version. Messages stay on your device.</span></div>
       </div>
@@ -188,7 +200,7 @@
   <button type="button" data-nav="contacts">Contacts</button>
   <button type="button" data-nav="settings">Settings</button>
 </nav>
-<script src="fingerprint.js?v=20261226bv"></script>
-<script src="app.js?v=20261226bv"></script>
+<script src="fingerprint.js?v=20261226bw"></script>
+<script src="app.js?v=20261226bw"></script>
 </body>
 </html>
