@@ -48,3 +48,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 .card{box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .navbar{position:sticky;top:0;z-index:10}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.btn-link{display:inline-flex;align-items:center;justify-content:center;background:#f59e0b;color:#111;border-radius:12px;padding:13px 18px;font-weight:800;font-size:16px;min-height:48px;text-decoration:none;flex:1}
+.btn-link:focus-visible{outline:3px solid #fbbf24;outline-offset:2px}
+.steps{margin:10px 0;padding-left:22px;line-height:1.7}

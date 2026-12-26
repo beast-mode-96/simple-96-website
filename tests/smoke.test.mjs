@@ -186,3 +186,17 @@ test("every page: one navbar/footer, dashboard linked, canonical + OG", () => {
     assert.doesNotMatch(pageHtml, /<style[\s>]|\sstyle\s*=/i, page);
   }
 });
+
+test("mandatory 96 signup and login flow", () => {
+  const dashboard = readFileSync(new URL("../dashboard.html", import.meta.url), "utf8");
+  assert.match(html, /Sign up and sign in/);
+  assert.match(html, /href="https:\/\/msr4096\.com\/signin">Sign in with 96/);
+  assert.match(html, /Choose your username/);
+  assert.match(html, /Tap Connect/);
+  assert.match(html, /No separate password/);
+  assert.match(dashboard, /href="https:\/\/msr4096\.com\/signin">Sign in with 96/);
+});
+
+test("Google Search Console verification tag present", () => {
+  assert.match(html, /<meta name="google-site-verification" content="gDcMhNYII-2VM0sMvbIxBpyPU9nl6mdknFUQMJzDMRg">/);
+});
