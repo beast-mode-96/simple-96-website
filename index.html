@@ -35,7 +35,7 @@
     <p class="muted">Your messages stay on your device, never on a server. If the other phone is offline, your message waits safely on your phone until they are back. Calls go directly from device to device.</p>
   </section>
 
-  <section class="card view-section" data-view="settings">
+  <section class="card view-section" data-view="settings" hidden>
     <h2>Get started</h2>
     <p class="muted">One 96 login for everything. No separate password for Simple 96.</p>
     <ol class="steps">
@@ -44,12 +44,12 @@
       <li>Tap Connect to reserve your username to this device. Keep your recovery phrase safe — it brings your username back on a new phone.</li>
     </ol>
     <div class="row">
-      <a class="btn-link" href="https://msr4096.com/signin">Sign in with 96</a>
+      <a class="btn-link signin-btn" href="https://msr4096.com/signin">Sign in with 96</a>
     </div>
     <p class="muted">New to 96? The same button creates your 96 account first. Then come back here to choose your username.</p>
   </section>
 
-  <section class="card view-section" data-view="settings">
+  <section class="card view-section" data-view="settings" hidden>
     <h2>Your username</h2>
     <p class="muted">One unique username per person, reserved to your device. It is your address — people reach you by username, never by phone number.</p>
     <label for="username">Choose a username</label>
@@ -65,7 +65,8 @@
     <input id="signup-phone" type="tel" autocomplete="tel" placeholder="+92 300 1234567">
     <p class="muted">You can skip both. Turn being found on or off any time in Settings on your dashboard.</p>
     <div class="row">
-      <button id="stop-discover" class="secondary" type="button">Stop being found by email/phone</button>
+      <button id="discover-on" type="button">Turn on: let friends find me</button>
+      <button id="stop-discover" class="secondary" type="button">Turn off: Stop being found by email/phone</button>
     </div>
     <div class="row">
       <button id="share-name" class="secondary" type="button">Copy my username link</button>
@@ -74,7 +75,7 @@
     <div class="status phrase" id="phrase-status" role="status" aria-live="polite">Your recovery phrase is hidden. It brings your username back on a new phone — if it is lost, the username is lost too.</div>
   </section>
 
-  <section class="card view-section" data-view="contacts">
+  <section class="card view-section" data-view="contacts" hidden>
     <h2>Find contacts</h2>
     <p class="muted">Find someone by username, or enter a saved phone number or email. If they are on Simple 96 and chose to be found, you can message or call them straight away. This page cannot read your phone's address book — enter a saved number here. Contact import will come with the Android app.</p>
     <label for="find-username">Username</label>
@@ -164,7 +165,7 @@
     <p class="muted">Send location shares where you are right now, one time only. It is never live tracking, and it is never stored on a server.</p>
   </section>
 
-  <section class="card view-section" data-view="settings">
+  <section class="card view-section" data-view="settings" hidden>
     <h2>Good to know</h2>
     <p class="muted">This is an early version. Messages stay on your device and only the two of you can read them. Calls connect directly where the network allows. Fingerprint sign-in with 96 is coming with the Android app.</p>
   </section>

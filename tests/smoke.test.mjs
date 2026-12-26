@@ -294,3 +294,35 @@ test("user-friendly colours: soft light palette, navy text, warm gold", () => {
   assert.match(theme, /--bubble-out:#fde9bd/);
   assert.doesNotMatch(theme, /#0b1220|#141f36/);
 });
+
+test("live visual fixes: fixed bottom nav, header, composer, sign-in", () => {
+  // Bottom nav fixed at bottom, equal widths, active state.
+  assert.match(theme, /\.bottom-nav\{position:fixed;left:0;right:0;bottom:0/);
+  assert.match(theme, /grid-template-columns:repeat\(4,1fr\)/);
+  assert.match(theme, /\.bottom-nav button\[aria-current="page"\]/);
+  assert.match(theme, /body:has\(\.bottom-nav\)\{padding-bottom:/);
+  // Tapping switches views visibly and scrolls to top.
+  assert.match(app, /section\.hidden = section\.getAttribute\("data-view"\) !== view/);
+  assert.match(app, /window\.scrollTo\(\{ top: 0/);
+  assert.match(html, /data-view="contacts" hidden/);
+  assert.match(html, /data-view="settings" hidden/);
+  // Settings toggle on and off.
+  assert.match(html, /id="discover-on"[^>]*>Turn on: let friends find me</);
+  assert.match(html, /id="stop-discover"[^>]*>Turn off/);
+  assert.match(app, /getElementById\("discover-on"\)\.addEventListener/);
+  assert.match(app, /"discover-toggle", username,\s*\n?\s*true/);
+  // Header logo one line, compact nav, no purple visited links.
+  assert.match(theme, /\.brand\{[^}]*white-space:nowrap/);
+  assert.match(theme, /a:visited\{color:var\(--navy\)\}/);
+  assert.doesNotMatch(theme, /purple|#551a8b/i);
+  assert.match(theme, /scroll-padding-top:/);
+  // Composer spacing, no overlap.
+  assert.match(theme, /\.composer\{display:flex;gap:12px/);
+  assert.match(theme, /\.composer input\{flex:1 1 auto;min-width:0/);
+  // Sign in clearly visible in friendly palette, home + dashboard.
+  assert.match(html, /class="btn-link signin-btn"[^>]*>Sign in with 96</);
+  assert.match(read("dashboard.html"), /class="btn-link signin-btn"[^>]*>Sign in with 96</);
+  assert.match(theme, /\.btn-link\.signin-btn\{background:var\(--navy\);color:#ffffff/);
+  // Friendly cream palette present.
+  assert.match(theme, /--bg:#f7f3ea/);
+});

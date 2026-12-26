@@ -1086,6 +1086,39 @@
     document.getElementById("contact").value = foundUsername;
     startCall("video");
   });
+  document.getElementById("discover-on").addEventListener("click", function () {
+    var username = myUsername();
+    if (!validateUsername(username).ok) {
+      setStatus("name-status", "Choose and connect your username first.");
+      return;
+    }
+    var email = document.getElementById("signup-email").value.trim();
+    var phone = document.getElementById("signup-phone").value.trim();
+    if (!email && !phone) {
+      setStatus("name-status", "Add your email or phone above first, then turn this on.");
+      return;
+    }
+    Promise.all([
+      email ? discoverHash("email", email) : Promise.resolve(null),
+      phone ? discoverHash("phone", phone) : Promise.resolve(null),
+    ]).then(function (hashes) {
+      var payload = JSON.stringify(["simple96", "discover-toggle", username,
+        true, hashes[0], hashes[1]]);
+      return signPayload(payload).then(function (signature) {
+        serverUrl = findBase();
+        return postJson("/discover/toggle", {
+          username: username, enabled: true,
+          emailHash: hashes[0], phoneHash: hashes[1], signature: signature,
+        });
+      });
+    }).then(function (result) {
+      if (!result.json.ok) throw new Error("refused");
+      setStatus("name-status",
+        "On. Friends who have your email or phone can find @" + username + ".");
+    }).catch(function () {
+      setStatus("name-status", "Could not turn it on. Connect first, then try again.");
+    });
+  });
   document.getElementById("stop-discover").addEventListener("click", function () {
     var username = myUsername();
     if (!validateUsername(username).ok) {
@@ -1283,6 +1316,7 @@
     });
     if (view === "chats") renderChatList();
     if (view === "calls") renderCalls();
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
   document.querySelectorAll("[data-nav]").forEach(function (button) {
     button.addEventListener("click", function () {
