@@ -897,6 +897,7 @@
     serverUrl = "";
     try { localStorage.removeItem(SERVER_KEY); } catch (error) {}
     try { localStorage.removeItem(SESSION_KEY); } catch (error) {}
+    try { localStorage.setItem("simple96_signed_out", "1"); } catch (error) {}
     recordAudit("signout", username);
     // After logout the welcome page opens the Log in tab clean,
     // never Sign up with old fields/warnings (Sultan 2026-12-26).
@@ -1546,6 +1547,9 @@
     setStatus("call-status", "Enter a username, then tap Audio call or Video call.");
   });
 
+  // Refresh stays signed in: reaffirm the session on every load.
+  try { localStorage.setItem(SESSION_KEY, "1"); } catch (error) {}
+  try { localStorage.removeItem("simple96_signed_out"); } catch (error) {}
   var savedName = localStorage.getItem(NAME_KEY);
   if (savedName) {
     document.getElementById("username").value = savedName;

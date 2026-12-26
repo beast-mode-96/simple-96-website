@@ -433,6 +433,7 @@
     proof.then(function () { return require96(); })
       .then(function () {
         localStorage.setItem(SESSION_KEY, "1");
+        try { localStorage.removeItem("simple96_signed_out"); } catch (error) {}
         openAppAfterLogin();
       }).catch(function (error) {
         setStatus("login-status", error.message, "warning");
@@ -921,6 +922,7 @@
               });
           }
           localStorage.setItem(SESSION_KEY, "1");
+        try { localStorage.removeItem("simple96_signed_out"); } catch (error) {}
           resetFails();
           saveDiscoverSeparate(username, discoverToSave);
           return createKeyShares(username).catch(function () {
@@ -1058,6 +1060,7 @@
                 { privateKey: jwks[0], publicKey: jwks[1] }));
               localStorage.setItem(NAME_KEY, check.username);
               localStorage.setItem(SESSION_KEY, "1");
+        try { localStorage.removeItem("simple96_signed_out"); } catch (error) {}
               resetFails();
               setStatus("recover-status",
                 "Recovered @" + check.username + ". Opening Simple 96…",
@@ -1081,6 +1084,16 @@
   // Already signed up on this device: offer to continue straight
   // into the app. A shared contact link also goes to the app.
   var contactParam = new URLSearchParams(location.search).get("contact");
+  // Refresh self-heal: saved account, never signed out, session flag
+  // lost -> restore it and continue into the app, not welcome.
+  try {
+    if (localStorage.getItem(NAME_KEY) &&
+        localStorage.getItem(KEYPAIR_KEY) &&
+        localStorage.getItem("simple96_signed_out") !== "1" &&
+        localStorage.getItem(SESSION_KEY) !== "1") {
+      localStorage.setItem(SESSION_KEY, "1");
+    }
+  } catch (error) {}
   var savedName = localStorage.getItem(NAME_KEY);
   var signedIn = savedName && validateUsername(savedName).ok &&
     localStorage.getItem(SESSION_KEY) === "1";

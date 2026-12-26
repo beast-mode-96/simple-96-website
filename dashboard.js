@@ -329,6 +329,8 @@
       window.Simple96Fingerprint.ask().then(function () {
         try { localStorage.removeItem("simple96_session"); }
         catch (error) {}
+        try { localStorage.setItem("simple96_signed_out", "1"); }
+        catch (error) {}
         try { localStorage.setItem("simple96_welcome_tab", "login"); }
         catch (error) {}
         location.replace("index.html#login");
