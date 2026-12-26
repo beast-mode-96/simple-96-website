@@ -167,3 +167,7 @@ button:focus-visible,.btn-link:focus-visible,a:focus-visible,summary:focus-visib
 .gmail-tick{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;font-size:20px;font-weight:900;background:#137333;color:#fff;border:2px solid #137333;vertical-align:middle}
 .gmail-tick.verified{background:#137333;color:#fff;border-color:#137333}
 .connected-gmail-name{font-weight:700;color:#137333;overflow-wrap:anywhere}
+
+/* 96 stamp: navy and gold seal, CSS only. */
+.stamp-96{position:relative;display:flex;align-items:center;justify-content:center;width:84px;height:84px;margin:18px auto 4px;border-radius:50%;background:var(--navy);color:var(--gold);border:3px solid var(--gold);outline:2px solid var(--navy);outline-offset:3px;font-size:32px;font-weight:900;letter-spacing:1px;transform:rotate(-6deg);box-shadow:0 8px 20px rgba(22,35,63,.25)}
+.stamp-96::after{content:"";position:absolute;inset:6px;border:1.5px dashed var(--gold);border-radius:50%;opacity:.85}
