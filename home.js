@@ -653,7 +653,7 @@
       connectGmail(gmailStatus, function (email) {
         signupConnectedGmail = email;
         localStorage.setItem(GMAIL_KEY, email);
-        gmailStatus("Gmail connected and verified: " + email);
+        gmailStatus("");
         refreshSignupGate();
       });
     });
@@ -678,7 +678,7 @@
         }
         var nameEl = document.getElementById("recover-gmail-name");
         if (nameEl) nameEl.textContent = email;
-        setStatus("recover-status", "Gmail connected: " + email);
+        setStatus("recover-status", "");
       });
     });
   var connectedGmail = localStorage.getItem(GMAIL_KEY);
