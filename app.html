@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<script src="gate.js?v=20261226ca"></script>
+<script src="gate.js?v=20261226cb"></script>
 <title>Simple 96 App — Chats, Calls, Contacts</title>
 <meta name="description" content="Simple 96: text messages, audio calls and video calls only. No status, no story, no channel. Messages stay on your device, never on a server.">
 <link rel="canonical" href="https://simple.msr4096.com/app.html">
@@ -17,7 +17,7 @@
 <meta property="og:url" content="https://simple.msr4096.com/app.html">
 <meta name="twitter:card" content="summary">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
-<link rel="stylesheet" href="theme.css?v=20261226ca">
+<link rel="stylesheet" href="theme.css?v=20261226cb">
 </head>
 <body class="app-page">
 <header class="navbar">
@@ -30,7 +30,7 @@
   </div>
 </header>
 <main class="wrap app-wrap">
-  <section class="view-section settings-view" data-view="settings" hidden>
+  <section class="view-section settings-view app-view" data-view="settings" hidden>
     <h2>Settings</h2>
     <a class="settings-box profile-box settings-link" href="dashboard.html" aria-label="Open your profile">
       <div class="avatar profile-avatar" id="settings-avatar" aria-hidden="true">?</div>
@@ -39,39 +39,22 @@
     </a>
     <h3 class="settings-group-label">Account</h3>
     <div class="settings-box">
-      <div class="settings-row">
-        <span class="settings-icon" aria-hidden="true">96</span>
-        <div class="settings-main"><strong>Account</strong><span>One 96 login. No separate password.</span></div>
-      </div>
-      <div class="row"><a class="btn-link signin-btn" href="https://security.msr4096.com/login?next=simple">Device / fingerprint</a></div>
-      <div class="settings-row">
-        <span class="settings-icon" aria-hidden="true">@</span>
-        <div class="settings-main"><strong>Profile</strong><span>Your name and username</span></div>
-      </div>
-<label for="signup-name">Name</label>
-    <input id="signup-name" autocomplete="name" placeholder="Your name">
-    <label for="username">Username</label>
-    <input id="username" autocomplete="off" placeholder="e.g. sultan96">
-    <div class="row">
-      <button id="check-name" type="button">Check username</button>
-    </div>
-    <div class="status" id="name-status" role="status" aria-live="polite">No username checked yet.</div>
-    <label for="signup-phone">Phone number</label>
-    <input id="signup-phone" type="tel" autocomplete="tel" placeholder="+92 300 1234567">
-    <label for="signup-gmail">Gmail</label>
-    <input id="signup-gmail" type="email" autocomplete="email" placeholder="you@gmail.com">
-    <p class="status" role="status">Your Gmail is your backup and chat storage. It connects after sign up.</p>
-      <div class="settings-row">
-        <span class="settings-icon" aria-hidden="true">◉</span>
-        <div class="settings-main"><strong>Privacy</strong><span>Let friends find you, or not</span></div>
-      </div>
-<div class="row">
-        <button id="discover-on" type="button">Turn on: let friends find me</button>
-        <button id="stop-discover" class="secondary" type="button">Turn off: Stop being found by email/phone</button>
-      </div>
-      <div class="row">
-        <button id="share-name" class="secondary" type="button">Copy my username link</button>
-      </div>
+      <a class="settings-row settings-link" href="https://security.msr4096.com/login?next=simple"><span class="settings-icon" aria-hidden="true">96</span><div class="settings-main"><strong>Account</strong><span>Device / fingerprint</span></div><span class="settings-chevron" aria-hidden="true">›</span></a>
+      <details class="settings-details"><summary class="settings-row"><span class="settings-icon" aria-hidden="true">@</span><span class="settings-main"><strong>Profile</strong><span>Name and username</span></span><span class="settings-chevron" aria-hidden="true">›</span></summary>
+        <div class="settings-fields">
+          <label for="signup-name">Name</label><input id="signup-name" autocomplete="name" placeholder="Your name">
+          <label for="username">Username</label><input id="username" autocomplete="off" placeholder="e.g. sultan96">
+          <button id="check-name" type="button">Check username</button>
+          <div class="status" id="name-status" role="status" aria-live="polite">No username checked yet.</div>
+        </div></details>
+      <details class="settings-details"><summary class="settings-row"><span class="settings-icon" aria-hidden="true">◉</span><span class="settings-main"><strong>Privacy</strong><span>Let friends find you, or not</span></span><span class="settings-chevron" aria-hidden="true">›</span></summary>
+        <div class="settings-fields">
+          <label for="signup-phone">Phone number</label><input id="signup-phone" type="tel" autocomplete="tel" placeholder="+92 300 1234567">
+          <label for="signup-gmail">Gmail</label><input id="signup-gmail" type="email" autocomplete="email" placeholder="you@gmail.com">
+          <button id="discover-on" type="button">Turn on: let friends find me</button>
+          <button id="stop-discover" class="secondary" type="button">Turn off: Stop being found by email/phone</button>
+          <button id="share-name" class="secondary" type="button">Copy my username link</button>
+        </div></details>
     </div>
     <h3 class="settings-group-label">Help</h3>
     <div class="settings-box">
@@ -82,54 +65,65 @@
     </div>
     <h3 class="settings-group-label">Connection</h3>
     <div class="settings-box">
-      <div class="settings-row"><span class="settings-icon" aria-hidden="true">◉</span><div class="settings-main"><strong>Connection</strong><span>Connect this device</span></div></div>
-<div class="row">
-        <button id="connect" type="button">Connect</button>
-      </div>
-      <div class="status" id="server-status" role="status" aria-live="polite"><span class="dot" id="conn-dot"></span>Not connected yet.</div>
-      <div class="status" id="protection-status" role="status" aria-live="polite">Protected by 96</div>
-      <details class="advanced">
-        <summary>Advanced</summary>
-        <label for="server">Connection address</label>
-        <input id="server" autocomplete="off" placeholder="Connection address">
-      </details>
+      <div class="settings-row"><span class="settings-icon" aria-hidden="true">●</span><div class="settings-main"><strong>Connection</strong><span id="protection-status">Protected by 96</span></div><button id="connect" class="row-action" type="button">Connect</button></div>
+      <div class="status settings-status" id="server-status" role="status" aria-live="polite"><span class="dot" id="conn-dot"></span>Not connected yet.</div>
+      <details class="advanced settings-details"><summary class="settings-row"><span class="settings-icon" aria-hidden="true">i</span><span class="settings-main"><strong>Advanced</strong><span>Connection address</span></span><span class="settings-chevron" aria-hidden="true">›</span></summary>
+        <div class="settings-fields"><label for="server">Connection address</label><input id="server" autocomplete="off" placeholder="Connection address"></div></details>
       <div class="settings-row"><span class="settings-icon" aria-hidden="true">i</span><div class="settings-main"><strong>Good to know</strong><span>Early version. Messages stay on your device.</span></div></div>
     </div>
-    <div class="settings-box signout-box">
-      <button id="sign-out" class="signout-btn" type="button">Sign out</button>
-    </div>
+    <div class="settings-box signout-box"><button id="sign-out" class="signout-btn" type="button">Sign out</button></div>
   </section>
 
-  <section class="card view-section" data-view="contacts" hidden>
-    <h2>Find contacts</h2>
-    <p class="muted">By username, phone or Gmail, from the search bar at the top. This page cannot read your phone's address book.</p>
-    <p class="muted">Use the search bar at the top.</p>
-    <div class="status" id="find-status" role="status" aria-live="polite">Nobody searched yet.</div>
-    <label for="contact">Contact username</label>
-    <input id="contact" autocomplete="off" placeholder="e.g. friend96">
-    <div class="row">
+  <section class="view-section app-view list-view" data-view="contacts" hidden>
+    <h2>Contacts</h2>
+    <button class="person-row my-profile-row" id="my-profile-row" type="button">
+      <span class="avatar" id="contacts-avatar" aria-hidden="true">?</span>
+      <span class="chat-row-main"><span class="chat-row-name" id="contacts-profile-name">Simple 96</span><span class="chat-row-preview" id="contacts-profile-username">Your username</span></span>
+      <span class="settings-chevron" aria-hidden="true">›</span>
+    </button>
+    <div class="quick-row">
+      <span class="settings-icon" aria-hidden="true">+</span>
+      <span class="chat-row-main"><span class="chat-row-name">Find contacts</span><span class="chat-row-preview">Username, phone or Gmail</span></span>
+    </div>
+    <div class="find-box">
+      <input id="contact" autocomplete="off" placeholder="Username, e.g. friend96" aria-label="Contact username">
       <button id="open-contact-chat" type="button">Open chat</button>
     </div>
+    <div class="status list-status" id="find-status" role="status" aria-live="polite">Search at the top, or type a username.</div>
     <div class="row" id="find-actions" hidden>
       <button id="find-message" type="button">Message</button>
       <button id="find-audio" class="secondary" type="button">Audio call</button>
       <button id="find-video" class="secondary" type="button">Video call</button>
     </div>
+    <h3 class="settings-group-label">Your contacts</h3>
+    <div class="chat-list" id="contact-list" role="list" aria-label="Your contacts"></div>
+    <p class="muted list-status">This page cannot read your phone's address book.</p>
+    <button class="person-row invite-row" id="invite-share" type="button">
+      <span class="settings-icon" aria-hidden="true">↗</span>
+      <span class="chat-row-main"><span class="chat-row-name">Invite to Simple 96</span><span class="chat-row-preview">Share your username link</span></span>
+      <span class="settings-chevron" aria-hidden="true">›</span>
+    </button>
   </section>
 
-  <section class="card view-section" data-view="calls" hidden>
+  <section class="view-section app-view list-view" data-view="calls" hidden>
     <h2>Calls</h2>
-    <p class="muted">Recent calls, on this device only.</p>
+    <h3 class="settings-group-label">Favorites</h3>
+    <div class="favorites-row" id="call-favorites" role="list" aria-label="Favorite contacts"></div>
+    <button class="person-row" id="new-call" type="button">
+      <span class="settings-icon" aria-hidden="true">+</span>
+      <span class="chat-row-main"><span class="chat-row-name">New call</span><span class="chat-row-preview">Call by username</span></span>
+      <span class="settings-chevron" aria-hidden="true">›</span>
+    </button>
+    <details class="group-call-box">
+      <summary class="person-row"><span class="settings-icon" aria-hidden="true">96</span><span class="chat-row-main"><span class="chat-row-name">Group call</span><span class="chat-row-preview">Up to 8 people</span></span><span class="settings-chevron" aria-hidden="true">›</span></summary>
+      <div class="settings-fields">
+        <label for="group-members">Group call — add usernames</label>
+        <input id="group-members" autocomplete="off" placeholder="friend96, cousin96 (up to 7 people)">
+        <div class="row"><button id="group-audio-call" class="secondary" type="button">Group audio call</button><button id="group-video-call" class="secondary" type="button">Group video call</button></div>
+      </div>
+    </details>
+    <h3 class="settings-group-label">Recent</h3>
     <div class="chat-list" id="call-list" role="list" aria-label="Recent calls"></div>
-    <div class="row">
-      <button id="new-call" type="button">New call</button>
-    </div>
-    <label for="group-members">Group call — add usernames</label>
-    <input id="group-members" autocomplete="off" placeholder="friend96, cousin96 (up to 7 people)">
-    <div class="row">
-      <button id="group-audio-call" class="secondary" type="button">Group audio call</button>
-      <button id="group-video-call" class="secondary" type="button">Group video call</button>
-    </div>
   </section>
 
   <section class="view-section chats-view" data-view="chats">
@@ -142,7 +136,7 @@
     <div class="chat-list" id="chat-list" role="list" aria-label="Recent chats"></div>
   </section>
 
-  <section class="card view-section" data-view="chat" hidden>
+  <section class="view-section app-view chat-view" data-view="chat" hidden>
     <div class="chat-header">
       <button id="back-to-chats" class="icon-btn" type="button" aria-label="Back to chats">‹</button>
       <div class="avatar" id="chat-avatar" aria-hidden="true">?</div>
@@ -177,7 +171,7 @@
   <button type="button" data-nav="contacts"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span><span class="nav-label">Contacts</span></button>
   <button type="button" data-nav="settings"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span class="nav-label">Settings</span></button>
 </nav>
-<script src="fingerprint.js?v=20261226ca"></script>
-<script src="app.js?v=20261226ca"></script>
+<script src="fingerprint.js?v=20261226cb"></script>
+<script src="app.js?v=20261226cb"></script>
 </body>
 </html>

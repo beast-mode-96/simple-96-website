@@ -1390,15 +1390,67 @@
     catch (error) {}
     renderCalls();
   }
+  function callIcon(kind) {
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("width", "22"); svg.setAttribute("height", "22");
+    svg.setAttribute("fill", "none"); svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "2"); svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round"); svg.setAttribute("aria-hidden", "true");
+    var shapes = kind === "video"
+      ? [["path", { d: "m22 8-6 4 6 4V8Z" }],
+         ["rect", { x: "2", y: "6", width: "14", height: "12", rx: "2" }]]
+      : [["path", { d: "M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" }]];
+    shapes.forEach(function (shape) {
+      var el = document.createElementNS("http://www.w3.org/2000/svg", shape[0]);
+      Object.keys(shape[1]).forEach(function (key) { el.setAttribute(key, shape[1][key]); });
+      svg.appendChild(el);
+    });
+    return svg;
+  }
+  function callPerson(name, kind) {
+    document.getElementById("contact").value = name;
+    openChat(name);
+    startCall(kind);
+  }
+  function renderCallFavorites() {
+    var box = document.getElementById("call-favorites");
+    if (!box) return;
+    var favorites = loadJson(FAVORITES_KEY, []);
+    box.replaceChildren();
+    if (!favorites.length) {
+      var empty = document.createElement("span");
+      empty.className = "favorite-empty";
+      empty.textContent = "Star a chat to keep them here.";
+      box.appendChild(empty);
+      return;
+    }
+    favorites.forEach(function (name) {
+      var item = document.createElement("button");
+      item.type = "button";
+      item.className = "favorite-person";
+      item.setAttribute("role", "listitem");
+      item.setAttribute("aria-label", "Audio call @" + name);
+      var avatar = document.createElement("span");
+      avatar.className = "avatar";
+      avatar.textContent = name.charAt(0);
+      var label = document.createElement("span");
+      label.textContent = "@" + name;
+      item.append(avatar, label);
+      item.addEventListener("click", function () { callPerson(name, "audio"); });
+      box.appendChild(item);
+    });
+  }
   function renderCalls() {
+    renderCallFavorites();
     var box = document.getElementById("call-list");
     if (!box) return;
     var calls = loadJson(CALLS_KEY, []);
     box.replaceChildren();
     if (!calls.length) {
       var empty = document.createElement("p");
-      empty.className = "muted";
-      empty.textContent = "No calls yet. Tap New call to reach someone by username.";
+      empty.className = "muted chat-empty";
+      empty.textContent = "No calls yet.";
       box.appendChild(empty);
       return;
     }
@@ -1416,13 +1468,75 @@
       name.textContent = "@" + call.who;
       var preview = document.createElement("div");
       preview.className = "chat-row-preview";
-      preview.textContent = call.direction + " " + call.kind + " call";
-      main.append(name, preview);
-      var meta = document.createElement("div");
-      meta.className = "chat-row-meta";
-      meta.textContent = new Date(call.at).toLocaleString([], {
+      var when = new Date(call.at).toLocaleString([], {
         month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-      row.append(avatar, main, meta);
+      preview.textContent = (call.direction === "incoming" ? "Incoming" : "Outgoing") +
+        " " + call.kind + " · " + when;
+      main.append(name, preview);
+      var actions = document.createElement("div");
+      actions.className = "call-actions";
+      ["audio", "video"].forEach(function (kind) {
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = "icon-btn" + (kind === call.kind ? " call-btn" : "");
+        button.appendChild(callIcon(kind));
+        button.setAttribute("aria-label", kind + " call @" + call.who);
+        button.addEventListener("click", function () { callPerson(call.who, kind); });
+        actions.appendChild(button);
+      });
+      row.append(avatar, main, actions);
+      box.appendChild(row);
+    });
+  }
+  function renderContacts() {
+    var saved = "";
+    try { saved = localStorage.getItem(NAME_KEY) || ""; } catch (error) {}
+    var display = document.getElementById("signup-name").value.trim();
+    document.getElementById("contacts-profile-name").textContent = display || "Simple 96";
+    document.getElementById("contacts-profile-username").textContent =
+      saved ? "@" + saved : "Your username";
+    document.getElementById("contacts-avatar").textContent =
+      (display || saved || "?").charAt(0);
+    var box = document.getElementById("contact-list");
+    if (!box) return;
+    var query = normalize(document.getElementById("global-search").value);
+    var seen = {};
+    loadMessages().forEach(function (item) {
+      var who = item.incoming ? item.from : item.to;
+      if (who) seen[who] = true;
+    });
+    loadJson(FAVORITES_KEY, []).forEach(function (name) { seen[name] = true; });
+    var names = Object.keys(seen).sort().filter(function (name) {
+      return !query || name.indexOf(query) !== -1;
+    });
+    box.replaceChildren();
+    if (!names.length) {
+      var empty = document.createElement("p");
+      empty.className = "muted chat-empty";
+      empty.textContent = query ? "No contacts match your search." :
+        "No contacts yet. Find someone above.";
+      box.appendChild(empty);
+      return;
+    }
+    names.forEach(function (name) {
+      var row = document.createElement("button");
+      row.type = "button";
+      row.className = "chat-row";
+      row.setAttribute("role", "listitem");
+      var avatar = document.createElement("span");
+      avatar.className = "avatar";
+      avatar.textContent = name.charAt(0);
+      var main = document.createElement("span");
+      main.className = "chat-row-main";
+      var title = document.createElement("span");
+      title.className = "chat-row-name";
+      title.textContent = "@" + name;
+      var preview = document.createElement("span");
+      preview.className = "chat-row-preview";
+      preview.textContent = "Tap to message";
+      main.append(title, preview);
+      row.append(avatar, main);
+      row.addEventListener("click", function () { openChat(name); });
       box.appendChild(row);
     });
   }
@@ -1602,6 +1716,7 @@
     } catch (error) {}
     if (view === "chats") renderChatList();
     if (view === "calls") renderCalls();
+    if (view === "contacts") renderContacts();
     window.scrollTo({ top: 0, behavior: "auto" });
   }
   function restoreView() {
@@ -1633,7 +1748,7 @@
   window.addEventListener("hashchange", function () {
     if (location.hash) showView(restoreView());
   });
-  document.getElementById("global-search").addEventListener("input", renderChatList);
+  document.getElementById("global-search").addEventListener("input", function () { renderChatList(); renderContacts(); });
   document.querySelectorAll("[data-filter]").forEach(function (chip) {
     chip.addEventListener("click", function () {
       chatFilter = chip.getAttribute("data-filter");
@@ -1662,6 +1777,24 @@
     setStatus("find-status", "Enter a username, then tap Open chat, Audio call or Video call.");
   });
 
+  document.getElementById("my-profile-row").addEventListener("click", function () {
+    showView("settings");
+  });
+  document.getElementById("invite-share").addEventListener("click", function () {
+    var username = myUsername();
+    var link = location.origin + "/app.html" +
+      (validateUsername(username).ok ? "?contact=" + encodeURIComponent(username) : "");
+    if (navigator.share) {
+      navigator.share({ title: "Simple 96", text: "Talk with me on Simple 96", url: link })
+        .catch(function () {});
+    } else if (navigator.clipboard) {
+      navigator.clipboard.writeText(link).then(function () {
+        setStatus("find-status", "Invite link copied. Send it to your friend.");
+      }).catch(function () { setStatus("find-status", link); });
+    } else {
+      setStatus("find-status", link);
+    }
+  });
   document.getElementById("new-chat-fab").addEventListener("click", function () {
     showView("contacts");
     document.getElementById("contact").focus();
