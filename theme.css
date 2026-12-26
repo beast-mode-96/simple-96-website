@@ -75,8 +75,6 @@ button:focus-visible,.btn-link:focus-visible,a:focus-visible,summary:focus-visib
 .call-tile{margin:0;background:#000;border-radius:var(--radius);overflow:hidden}
 .call-tile video{width:100%;display:block;aspect-ratio:4/3;object-fit:cover;background:#000}
 .call-tile figcaption{padding:8px 10px;font-weight:700;font-size:14px;background:var(--panel-2)}
-.footer{text-align:center;padding:22px 14px;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
-.footer a{display:inline-flex;align-items:center;min-height:48px;padding:6px 8px}
 @media (max-width:480px){
   h1{font-size:24px}
   .nav-note{display:none}
@@ -110,8 +108,6 @@ button:focus-visible,.btn-link:focus-visible,a:focus-visible,summary:focus-visib
 .btn-link.signin-btn{background:var(--navy);color:#ffffff;border:2px solid var(--gold);box-shadow:0 6px 16px rgba(22,35,63,.28)}
 .btn-link.signin-btn:hover{background:#31497a;color:#ffffff}
 .btn-link.signin-btn:visited{color:#ffffff}
-.footer a{color:var(--navy);font-weight:600}
-.footer a:visited{color:var(--navy)}
 @media (max-width:480px){.brand{font-size:20px}.navbar{padding:8px 10px}.navbar nav a{padding:8px 8px;font-size:15px}}
 
 /* Welcome home: log in and sign up only, warm community feel.
@@ -150,7 +146,6 @@ button:focus-visible,.btn-link:focus-visible,a:focus-visible,summary:focus-visib
 .welcome-cards{display:grid;grid-template-columns:1fr;gap:14px;align-items:start;margin-top:12px}
 .welcome-card{margin:0;border-radius:20px;padding:18px;width:100%}
 .welcome-card h2{font-size:23px}
-.welcome-page .footer{border-top:0;padding-top:8px}
 @media (max-width:720px){
   .welcome-hero h1{font-size:30px}
   .welcome-art{height:110px}
