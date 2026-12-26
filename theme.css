@@ -178,3 +178,4 @@ button:focus-visible,.btn-link:focus-visible,a:focus-visible,summary:focus-visib
 .stamp-side-r{text-align:left;font-size:12px;letter-spacing:2px}
 .stamp-bottom{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);font-size:12px;font-weight:700;letter-spacing:5px;color:#e8c15a}
 @media (max-width:420px){.stamp-num{font-size:76px}.stamp-side{font-size:11px;letter-spacing:2px}}
+.privacy-card p{text-align:justify}
