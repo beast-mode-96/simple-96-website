@@ -1735,8 +1735,17 @@
     setStatus("call-status", "Call ended.");
   });
 
+  // Send stays quiet until there is a real message to send.
+  function syncSendButton() {
+    document.getElementById("send").disabled =
+      !document.getElementById("message").value.trim();
+  }
+  document.getElementById("message").addEventListener("input", syncSendButton);
+  syncSendButton();
   document.getElementById("message").addEventListener("keydown", function (event) {
-    if (event.key === "Enter") document.getElementById("send").click();
+    if (event.key === "Enter" && !document.getElementById("send").disabled) {
+      document.getElementById("send").click();
+    }
   });
 
   document.getElementById("group-audio-call").addEventListener("click", function () { startGroupCall("audio"); });
@@ -1829,6 +1838,7 @@
     }
     if (!body) { setStatus("call-status", "Write a text message first."); return; }
     document.getElementById("message").value = "";
+    syncSendButton();
     if (!serverUrl || !socket || socket.readyState !== WebSocket.OPEN) {
       saveMessage({ to: contact, body: body, delivered: false });
       setStatus("call-status", "Saved on this device. Connect to send it.");

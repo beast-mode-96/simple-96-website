@@ -815,3 +815,37 @@ body[data-current-view="chat"]::after{display:none}
     height:var(--card-button-size);min-height:var(--card-button-size)}
 }
 .call-row-preview.missed{color:var(--gold-dark);font-weight:800}
+
+/* Composer polish (Sultan 2026-12-27): one floating pill, location
+   left, message in the middle, round gold send arrow right. The
+   chat frame is fixed and resizes with the keyboard, so the
+   composer stays above it and never covers the last message. */
+.chat-view .composer{display:flex;align-items:center;gap:6px;
+  width:100%;box-sizing:border-box;margin-top:10px;padding:6px;
+  background:var(--panel);border:1px solid var(--line);
+  border-radius:999px;box-shadow:0 10px 26px rgba(22,35,63,.16)}
+.chat-view .composer:focus-within{border-color:var(--gold);
+  box-shadow:0 0 0 3px rgba(242,181,68,.35),0 10px 26px rgba(22,35,63,.16)}
+.chat-view .composer .location-btn{flex:none;width:44px;height:44px;
+  min-height:44px;padding:0;border-radius:50%;
+  background:var(--soft-blue);color:var(--navy)}
+.chat-view .composer .location-btn:active{background:var(--soft-blue-2)}
+.chat-view .composer input{flex:1 1 auto;min-width:0;width:auto;
+  min-height:44px;padding:10px 4px;border:0;background:transparent;
+  box-shadow:none;font-size:16px;line-height:1.35}
+.chat-view .composer input:focus{box-shadow:none}
+.chat-view .composer .send-btn{flex:none;width:48px;height:48px;
+  min-height:48px;padding:0;border-radius:50%;
+  background:var(--gold);color:var(--navy);
+  box-shadow:0 4px 12px rgba(138,90,0,.28);
+  transition:background .15s ease,opacity .15s ease,transform .15s ease}
+.chat-view .composer .send-btn:hover{background:var(--gold-2)}
+.chat-view .composer .send-btn:active{transform:scale(.94)}
+.chat-view .composer .send-btn:disabled{background:#e9e2d2;
+  color:#8a94a6;box-shadow:none;opacity:.75;cursor:default}
+.chat-view .messages{padding-bottom:14px;scroll-padding-bottom:14px}
+@media (max-width:380px){
+  .chat-view .composer{gap:4px;padding:5px}
+  .chat-view .composer .location-btn{width:42px;height:42px;min-height:42px}
+  .chat-view .composer .send-btn{width:46px;height:46px;min-height:46px}
+}
