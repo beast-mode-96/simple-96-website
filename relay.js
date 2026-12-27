@@ -24,8 +24,13 @@
   // users inside the pool. Warning only, calls are never cut.
   var RELAY_MONTHLY_CAP_BYTES = 1000 * 1000 * 1000;
   var MAX_RESTARTS = 3;
+  // 10s is only a backstop if no ICE state arrives; recovery is
+  // normally driven by the connection state itself.
   var DIRECT_TIMEOUT_MS = 10000;
-  var DISCONNECTED_GRACE_MS = 5000;
+  var DISCONNECTED_GRACE_MS = 4000;
+  var REBUILD_AFTER_MS = 15000;
+  var ADAPT_HOLD_MS = 7000;
+  var VIDEO_FLOOR_BITRATE = 250000;
 
   function isTurnUrl(url) {
     return typeof url === "string" && /^turns?:/i.test(url);
@@ -71,18 +76,20 @@
     if (connection) {
       if (connection.saveData) { video = 250000; audio = 24000; }
       var type = connection.effectiveType || "";
-      if (type === "slow-2g" || type === "2g") { video = 120000; audio = 16000; }
+      if (type === "slow-2g" || type === "2g") { video = VIDEO_FLOOR_BITRATE; audio = 16000; }
       else if (type === "3g") { video = Math.min(video, 400000); }
       if (typeof connection.downlink === "number" && connection.downlink > 0) {
         // Use at most half the estimated downlink for sending.
         var half = Math.floor(connection.downlink * 1000000 / 2);
-        if (half > 0) video = Math.min(video, Math.max(120000, half));
+        if (half > 0) video = Math.min(video, Math.max(VIDEO_FLOOR_BITRATE, half));
       }
     }
     return { video: video, audio: audio };
   }
 
-  var VIDEO_TIERS = [120000, 250000, 400000, 600000];
+  // 0 means audio-only: below the 250 kbps video floor, pause
+  // video instead of sending unusable, data-burning frames.
+  var VIDEO_TIERS = [0, VIDEO_FLOOR_BITRATE, 400000, 600000];
   var AUDIO_TIERS = [16000, 24000, 32000];
 
   function tierStep(tiers, current, direction) {
@@ -151,8 +158,55 @@
     return state === "failed" || state === "disconnected" || state === "timeout";
   }
 
-  function restartDelayMs(restarts) {
+  function restartDelayMs(restarts, reason) {
+    // A failed ICE state is final for that path: restart with
+    // TURN immediately, no backoff wait. Other retries back off.
+    if (reason === "failed") return 0;
     return Math.min(4000, 1000 * Math.pow(2, restarts));
+  }
+
+  // State-driven recovery decision. elapsedMs is how long the
+  // peer has been unhealthy. Returns one action only, so a
+  // single controller can own every recovery timer.
+  function recoveryAction(state, elapsedMs, restarts) {
+    var elapsed = typeof elapsedMs === "number" ? elapsedMs : 0;
+    if (state === "connected" || state === "completed" ||
+        state === "closed") return "none";
+    if (elapsed >= REBUILD_AFTER_MS) return "rebuild";
+    if (state === "failed") {
+      return restarts >= MAX_RESTARTS ? "rebuild" : "restart-turn";
+    }
+    if (state === "disconnected") {
+      return elapsed >= DISCONNECTED_GRACE_MS ? "restart-turn" : "wait";
+    }
+    // new/checking: 10s backstop only.
+    if (elapsed >= DIRECT_TIMEOUT_MS) return "restart-turn";
+    return "wait";
+  }
+
+  // Perfect-negotiation roles, same on both devices: the
+  // smaller username is polite and rolls back on glare; the
+  // impolite side ignores the colliding offer. A restart or
+  // rebuild offer is only made from the stable state.
+  function isPolite(myUsername, peerUsername) {
+    return String(myUsername || "") < String(peerUsername || "");
+  }
+  function offerCollision(signalingState, makingOffer) {
+    return !!makingOffer || signalingState !== "stable";
+  }
+  function shouldAcceptOffer(polite, signalingState, makingOffer) {
+    if (!offerCollision(signalingState, makingOffer)) return true;
+    return !!polite;
+  }
+  function canOffer(signalingState, makingOffer) {
+    return signalingState === "stable" && !makingOffer;
+  }
+
+  // Stats adaptation hold: change bitrate at most once per
+  // hold window, so quality does not flap every stats tick.
+  function adaptDue(lastAdaptAt, now) {
+    if (!lastAdaptAt) return true;
+    return now - lastAdaptAt >= ADAPT_HOLD_MS;
   }
 
   var api = {
@@ -160,6 +214,9 @@
     MAX_RESTARTS: MAX_RESTARTS,
     DIRECT_TIMEOUT_MS: DIRECT_TIMEOUT_MS,
     DISCONNECTED_GRACE_MS: DISCONNECTED_GRACE_MS,
+    REBUILD_AFTER_MS: REBUILD_AFTER_MS,
+    ADAPT_HOLD_MS: ADAPT_HOLD_MS,
+    VIDEO_FLOOR_BITRATE: VIDEO_FLOOR_BITRATE,
     isTurnUrl: isTurnUrl,
     hasTurn: hasTurn,
     directServers: directServers,
@@ -171,6 +228,12 @@
     formatBytes: formatBytes,
     shouldRestart: shouldRestart,
     restartDelayMs: restartDelayMs,
+    recoveryAction: recoveryAction,
+    isPolite: isPolite,
+    offerCollision: offerCollision,
+    shouldAcceptOffer: shouldAcceptOffer,
+    canOffer: canOffer,
+    adaptDue: adaptDue,
   };
 
   if (typeof module !== "undefined" && module.exports) module.exports = api;
