@@ -2313,9 +2313,7 @@
     work.then(function (result) {
       if (!result.json.ok) throw new Error("refused");
       try { localStorage.setItem("simple96_privacy_on", on ? "1" : "0"); } catch (e) {}
-      setStatus("privacy-status", on
-        ? "On. Friends can find you by phone or Gmail."
-        : "Off. Nobody can find you by phone or Gmail.");
+      setStatus("privacy-status", "");
     }).catch(function () {
       fail("Could not change it. Try again.");
     }).then(function () { privacyToggle.disabled = false; });

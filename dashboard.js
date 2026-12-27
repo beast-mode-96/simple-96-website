@@ -240,11 +240,8 @@
     if (json.hasEmail) linked.push("email");
     if (json.hasPhone) linked.push("phone");
     document.getElementById("dash-privacy-toggle").checked = Boolean(json.enabled);
-    setStatus("dash-discover-state", json.enabled && linked.length
-      ? "On. Friends can find you by phone or Gmail."
-      : json.enabled
-        ? "On, but add your phone or Gmail in Profile first."
-        : "Off. Nobody can find you by phone or Gmail.");
+    setStatus("dash-discover-state", json.enabled && !linked.length
+      ? "Add your phone or Gmail in Profile first." : "");
     // Header call sign connects to calls (Sultan 2026-12-26).
   document.getElementById("header-call").addEventListener("click", function () {
     location.href = "app.html#calls";
