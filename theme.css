@@ -561,3 +561,22 @@ input,button,.btn-link,.status,.signout-btn,.settings-link:active,
   .app-page .navbar{width:calc(100% - 20px);border-radius:22px}
   .chats-view .chat-row,.chat-list .chat-row{border-radius:20px}
 }
+
+/* DeepSeek 9 to 10 (2026-12-27): scrim under floating dock and
+   composer, bottom inset so the last chat/message is never under
+   them, and no dock inside a conversation (composer owns bottom). */
+body.app-page::after{content:"";position:fixed;left:0;right:0;bottom:0;
+  height:150px;z-index:47;pointer-events:none;
+  background:linear-gradient(180deg,rgba(247,243,234,0),var(--bg) 72%)}
+.bottom-nav{z-index:50}
+.fab{z-index:49}
+.composer{z-index:48}
+.app-wrap{padding-bottom:calc(136px + env(safe-area-inset-bottom))}
+.chat-list{padding-bottom:24px}
+.messages{padding-bottom:24px;scroll-padding-bottom:24px}
+body[data-current-view="chat"] .bottom-nav{display:none}
+body[data-current-view="chat"] .composer{bottom:calc(12px + env(safe-area-inset-bottom))}
+body[data-current-view="chat"] .app-wrap{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+@media (max-width:480px){
+  body[data-current-view="chat"] .composer{bottom:calc(10px + env(safe-area-inset-bottom))}
+}
