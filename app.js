@@ -2824,6 +2824,14 @@
       })
       .catch(function () {});
   }
+  var privacyRow = document.querySelector(".privacy-row");
+  if (privacyRow && privacyToggle) {
+    privacyRow.addEventListener("click", function (event) {
+      if (event.target.closest(".switch") || privacyToggle.disabled) return;
+      privacyToggle.checked = !privacyToggle.checked;
+      privacyToggle.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  }
   var notificationsToggle = document.getElementById("notifications-toggle");
   paintNotificationsToggle();
   notificationsToggle.addEventListener("change", function () {

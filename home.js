@@ -814,8 +814,12 @@
     // Privacy | Terms & Conditions checkbox ticked (Sultan 2026-12-26).
     var terms = document.getElementById("terms-tick");
     var termsTicked = !!(terms && terms.checked);
-    document.getElementById("connect").disabled =
-      !(verified && termsTicked);
+    // Stay tappable: a tap explains exactly what is missing
+    // instead of a silent disabled button.
+    var connectBtn = document.getElementById("connect");
+    connectBtn.disabled = false;
+    connectBtn.classList.toggle("gate-closed", !(verified && termsTicked));
+    connectBtn.setAttribute("aria-disabled", String(!(verified && termsTicked)));
     var tick = document.getElementById("gmail-tick");
     if (tick) {
       // No cross before connect: tick appears only when Gmail
