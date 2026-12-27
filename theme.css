@@ -637,3 +637,11 @@ body:has(#dialer:not([hidden])) #new-call-fab{display:none}
   .call-history-section .chat-list{padding-right:64px}
   .call-actions .icon-btn{width:40px;height:40px;min-height:40px}
 }
+
+/* Settings clean top (Sultan 2026-12-27): no app header/search
+   on Settings (or its Support/Privacy/Terms pages) — only the
+   Settings heading and content. Chats/Calls/Contacts headings
+   stay hidden too, the bottom nav already names them. */
+body[data-current-view="settings"] .navbar,
+body[data-current-view="info"] .navbar{display:none}
+[data-view="settings"]>h2{margin:16px 2px 8px}
