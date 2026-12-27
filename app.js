@@ -2207,15 +2207,10 @@
           setStatus("edit-username-status",
             "Profile saved." + (extra ? " " + extra : ""), "success");
         };
-        if (gmailChanged) {
-          updateSealedParts(result.json.username).then(done);
-        } else if (result.json.username !== username) {
-          updateSealedParts(result.json.username).then(function () {
-            done("");
-          });
-        } else {
-          done("");
-        }
+        // Every save replaces everywhere (Sultan 2026-12-27):
+        // database above, Gmail custodian sealed part replaced
+        // in Drive, Distribution sealed part updated ready.
+        updateSealedParts(result.json.username).then(done);
         if (result.json.username !== username) {
           // Username changed in the database: reload so chats and
           // connection use the new username everywhere.
