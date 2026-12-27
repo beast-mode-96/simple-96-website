@@ -472,3 +472,62 @@ button.settings-link{width:100%;background:transparent;border:0;text-align:left;
 .profile-row input{flex:1;min-width:0;text-align:right;font-weight:700;background:transparent;border:1px solid transparent;padding:8px}
 .profile-row input:not([readonly]){background:var(--panel);border-color:var(--line)}
 .status:empty{display:none!important}
+
+
+/* Unified Settings pattern + DeepSeek chat design (2026-12-27):
+   grouped rounded boxes, same rows/spacing/colors on every page.
+   Floating pill navigation (not a straight plate), rounded chat
+   cards with gaps, asymmetric bubbles, floating pill composer,
+   gold badges (never red). Cream / navy / gold throughout. */
+:root{--box-radius:18px;--box-shadow:0 8px 24px rgba(22,35,63,.08);--row-gap:10px}
+body{background:var(--bg)}
+.card,.settings-box,.info-body,.welcome-card,.messages,.dialer,.group-call-box,.favorites-row{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--box-radius);box-shadow:var(--box-shadow)}
+.card,.welcome-card{padding:16px}
+.app-view,.chats-view,.list-view,.chat-view,.info-view{background:var(--bg)}
+.app-wrap{padding:0 0 28px}
+.app-view,.chats-view{padding-left:14px;padding-right:14px}
+.settings-view{padding-left:14px;padding-right:14px}
+.app-view>h2,.chats-view>h2,.list-view>h2,.settings-view>h2{margin:12px 2px 8px;font-size:23px}
+.settings-group-label{margin:14px 4px 7px}
+.settings-box{padding:4px 14px;margin:0 0 12px}
+.settings-row,.person-row,.quick-row{min-height:62px;padding:9px 2px;gap:12px}
+.settings-row+.settings-row,.settings-details+.settings-details{border-top:1px solid var(--line)}
+/* Lists become Settings-style grouped cards: one rounded card per row. */
+.chat-list{display:flex;flex-direction:column;gap:var(--row-gap);margin:4px 0 12px}
+.chat-row,.person-row.invite-row,.group-call-box{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--box-radius);
+  box-shadow:var(--box-shadow);padding:10px 14px;min-height:68px}
+.chat-row:hover,.person-row.invite-row:hover{background:var(--panel-2)}
+.group-call-box{padding:0 14px;margin:0 0 12px}
+.group-call-box summary.person-row{border:0;box-shadow:none;background:transparent;padding-left:0;padding-right:0}
+.favorites-row{padding:12px 14px;margin:0 0 12px}
+.dialer{padding:6px 14px 16px}
+.info-body{padding:8px 16px 16px}
+.chat-header{background:var(--panel);border:1px solid var(--line);border-radius:var(--box-radius);box-shadow:var(--box-shadow);padding:10px 12px}
+.messages{margin-top:12px;padding:16px 14px;max-height:52dvh;background:var(--panel-2)}
+.bubble{max-width:82%;padding:10px 14px;border-radius:20px 20px 6px 20px;background:linear-gradient(180deg,var(--gold-2),var(--gold));color:var(--text);border:1px solid var(--line-2);box-shadow:0 4px 12px rgba(22,35,63,.12)}
+.bubble.incoming{border-radius:20px 20px 20px 6px;background:var(--panel);border:1px solid var(--line)}
+.bubble.grouped{margin-top:-3px}
+.composer{position:sticky;bottom:calc(98px + env(safe-area-inset-bottom));z-index:6;margin-top:12px;padding:7px;background:var(--panel);border:1px solid var(--line);border-radius:999px;box-shadow:0 12px 28px rgba(22,35,63,.18)}
+.composer input{background:transparent;border:0;box-shadow:none;padding:10px 8px}
+.send-btn{background:var(--gold);color:var(--navy)}
+/* Floating pill bottom navigation. */
+.bottom-nav{left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:612px;margin:0 auto;
+  border:1px solid var(--line);border-radius:999px;background:var(--panel);box-shadow:0 16px 36px rgba(22,35,63,.24);
+  padding:6px;gap:4px}
+.bottom-nav button{min-height:56px;border-radius:999px;padding:5px 2px;color:var(--muted)}
+.bottom-nav button[aria-current="page"]{background:var(--gold);color:var(--text)}
+.bottom-nav button[aria-current="page"] .nav-icon{background:transparent;transform:none}
+.bottom-nav .nav-icon{width:auto;height:auto}
+body:has(.bottom-nav){padding-bottom:104px}
+.app-page{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+.fab{bottom:calc(104px + env(safe-area-inset-bottom));right:18px}
+.badge,.filter-count,.chat-row-meta .badge{background:var(--gold);color:var(--text);border:1px solid var(--gold-dark)}
+.chat-row.unread .chat-row-meta{color:var(--gold-dark)}
+@media (max-width:480px){
+  .app-view,.chats-view,.settings-view{padding-left:12px;padding-right:12px}
+  .bottom-nav{left:10px;right:10px}
+  .bubble{max-width:88%}
+  .composer{bottom:calc(96px + env(safe-area-inset-bottom))}
+}
