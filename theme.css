@@ -814,3 +814,4 @@ body[data-current-view="chat"]::after{display:none}
   .call-actions .icon-btn{width:var(--card-button-size);
     height:var(--card-button-size);min-height:var(--card-button-size)}
 }
+.call-row-preview.missed{color:var(--gold-dark);font-weight:800}

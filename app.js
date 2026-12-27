@@ -21,6 +21,7 @@
   var socket = null;
   var peers = {}; // username -> RTCPeerConnection, one per call member
   var peerMeta = {}; // username -> relay helper state per peer
+  var pendingIncoming = {}; // unanswered incoming call per contact
   var localStream = null;
 
   function normalize(raw) { return String(raw || "").trim().toLowerCase(); }
@@ -1268,6 +1269,32 @@
   function handleCallSignal(envelope) {
     var signal = envelope.signal || {};
     var kind = signal.callKind || (envelope.type === "video-call" ? "video" : "audio");
+    if (signal.kind === "end") {
+      // Caller hung up. Before we answered = missed call (the
+      // history row already says Missed); after = call ended.
+      var pending = pendingIncoming[envelope.from];
+      var wasMissed = !!(pending && !pending.answered);
+      if (pending) {
+        clearTimeout(pending.timer);
+        delete pendingIncoming[envelope.from];
+      }
+      if (peers[envelope.from]) {
+        try { peers[envelope.from].close(); } catch (e) {}
+        delete peers[envelope.from];
+        clearPeerMeta(envelope.from);
+      }
+      if (!Object.keys(peers).length) {
+        setCallActive(false);
+        if (localStream) {
+          localStream.getTracks().forEach(function (track) { track.stop(); });
+          localStream = null;
+        }
+      }
+      setStatus("call-status", wasMissed
+        ? "Missed " + kind + " call from @" + envelope.from + "."
+        : "Call ended.");
+      return;
+    }
     if (signal.kind === "restart-request" && peers[envelope.from]) {
       var rmeta = peerMeta[envelope.from];
       if (rmeta) rmeta.recovering = false;
@@ -1301,7 +1328,37 @@
           })
         : null;
       setCallActive(true);
-      if (!isRestart && !isRebuild) recordCall(envelope.from, kind, "incoming", !!group, group);
+      if (!isRestart && !isRebuild) {
+        // Recorded as Missed first; upgraded to Incoming only
+        // when the answer is actually sent. Permission denied,
+        // no device, caller hangup or 30s timeout stays Missed.
+        // A group call records once, not once per member offer.
+        var groupAlready = group && Object.keys(pendingIncoming).some(
+          function (name) { return pendingIncoming[name].group; });
+        if (!groupAlready) {
+          var entry = recordCall(envelope.from, kind, "missed", !!group, group);
+          pendingIncoming[envelope.from] = {
+            id: entry.id, kind: kind, group: !!group, answered: false,
+            timer: setTimeout(function () {
+              var waiting = pendingIncoming[envelope.from];
+              if (!waiting || waiting.answered) return;
+              delete pendingIncoming[envelope.from];
+              sendEnvelope({
+                id: newId(), type: kind + "-call", from: myUsername(),
+                to: envelope.from, signal: { kind: "end", callKind: kind },
+              }).catch(function () {});
+              if (peers[envelope.from]) {
+                try { peers[envelope.from].close(); } catch (e) {}
+                delete peers[envelope.from];
+                clearPeerMeta(envelope.from);
+              }
+              if (!Object.keys(peers).length) setCallActive(false);
+              setStatus("call-status",
+                "Missed " + kind + " call from @" + envelope.from + ".");
+            }, 30000),
+          };
+        }
+      }
       setStatus("call-status", isRestart || isRebuild
         ? "Reconnecting with @" + envelope.from + "…"
         : group
@@ -1341,6 +1398,9 @@
                 return sendEnvelope({
                   id: newId(), type: envelope.type, from: myUsername(), to: envelope.from,
                   signal: { kind: "answer", callKind: kind, sdp: answer.sdp },
+                }).then(function (result) {
+                  markIncomingAnswered(envelope.from);
+                  return result;
                 });
               });
             });
@@ -1357,6 +1417,12 @@
           });
         })
         .catch(function (error) {
+          // Could not answer (permission/device): stays Missed.
+          var waiting = pendingIncoming[envelope.from];
+          if (waiting && !waiting.answered) {
+            clearTimeout(waiting.timer);
+            delete pendingIncoming[envelope.from];
+          }
           setStatus("call-status", "Could not answer the call: " + error.message);
         });
     } else if (signal.kind === "answer" && peers[envelope.from]) {
@@ -1638,7 +1704,22 @@
 
 
   document.getElementById("end-call").addEventListener("click", function () {
-    Object.keys(peers).forEach(function (name) { peers[name].close(); });
+    Object.keys(peers).forEach(function (name) {
+      var meta = peerMeta[name];
+      var waiting = pendingIncoming[name];
+      if (waiting && !waiting.answered) {
+        // Ending an unanswered incoming call = declined, not missed.
+        updateCallDirection(waiting.id, "declined");
+        clearTimeout(waiting.timer);
+      }
+      sendEnvelope({
+        id: newId(), type: (meta ? meta.kind : "audio") + "-call",
+        from: myUsername(), to: name,
+        signal: { kind: "end", callKind: meta ? meta.kind : "audio" },
+      }).catch(function () {});
+      peers[name].close();
+    });
+    pendingIncoming = {};
     peers = {};
     clearAllPeerMeta();
     pendingIce = {};
@@ -2327,24 +2408,51 @@
         })
       : [];
     return {
+      id: String(call.id || ""),
       who: String(call.who || ""),
       type: type,
       kind: type,
       group: call.group === true || legacyKind.indexOf("group") !== -1,
       members: members,
-      direction: call.direction === "incoming" ? "incoming" : "outgoing",
+      direction: ["incoming", "missed", "declined"].indexOf(call.direction) !== -1
+        ? call.direction : "outgoing",
       at: Number(call.at) || Date.now(),
     };
   }
   function recordCall(who, kind, direction, group, members) {
     var calls = loadJson(CALLS_KEY, []);
-    calls.unshift(normalizeCall({
-      who: who, type: kind, direction: direction,
+    var entry = normalizeCall({
+      id: newId(), who: who, type: kind, direction: direction,
       group: !!group, members: members || [], at: Date.now(),
-    }));
+    });
+    calls.unshift(entry);
     try { localStorage.setItem(CALLS_KEY, JSON.stringify(calls.slice(0, 50))); }
     catch (error) {}
     renderCalls();
+    return entry;
+  }
+  function updateCallDirection(id, direction) {
+    if (!id) return;
+    var calls = loadJson(CALLS_KEY, []).map(normalizeCall);
+    var changed = false;
+    calls.forEach(function (call) {
+      if (call.id === id && call.direction !== direction) {
+        call.direction = direction;
+        changed = true;
+      }
+    });
+    if (!changed) return;
+    try { localStorage.setItem(CALLS_KEY, JSON.stringify(calls.slice(0, 50))); }
+    catch (error) {}
+    renderCalls();
+  }
+  function markIncomingAnswered(contact) {
+    var waiting = pendingIncoming[contact];
+    if (!waiting || waiting.answered) return;
+    waiting.answered = true;
+    clearTimeout(waiting.timer);
+    delete pendingIncoming[contact];
+    updateCallDirection(waiting.id, "incoming");
   }
   function callIcon(kind) {
     var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -2496,7 +2604,10 @@
         typeIcon.className = "call-type-icon";
         typeIcon.setAttribute("aria-hidden", "true");
         typeIcon.appendChild(callIcon(call.type));
-        var direction = call.direction === "incoming" ? "Incoming" : "Outgoing";
+        var direction = call.direction === "incoming" ? "Incoming"
+          : call.direction === "missed" ? "Missed"
+          : call.direction === "declined" ? "Declined" : "Outgoing";
+        if (call.direction === "missed") preview.classList.add("missed");
         preview.append(typeIcon, document.createTextNode(direction + " · " + when));
         preview.setAttribute("aria-label",
           direction + (call.group ? " group " : " ") + call.type + " call, " + when);
