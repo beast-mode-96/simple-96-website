@@ -6,26 +6,29 @@
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="robots" content="noindex, nofollow">
-<script src="gate.js?v=20261227ar"></script>
+<script src="gate.js?v=20261227as"></script>
 <title>Simple 96 App — Chats, Calls, Contacts</title>
-<meta name="description" content="Simple 96: text messages, audio calls and video calls only. No status, no story, no channel. Messages stay on your device, never on a server.">
+<meta name="description" content="Simple 96: text messages, audio calls and video calls only. No status, no story, no channel. Messages stay on your phone, never on a server.">
 <link rel="canonical" href="https://simple.msr4096.com/app.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Simple 96">
 <meta property="og:title" content="Simple 96 App — Chats, Calls, Contacts">
-<meta property="og:description" content="Simple 96: text messages, audio calls and video calls only. No status, no story, no channel. Messages stay on your device, never on a server.">
+<meta property="og:description" content="Simple 96: text messages, audio calls and video calls only. No status, no story, no channel. Messages stay on your phone, never on a server.">
 <meta property="og:url" content="https://simple.msr4096.com/app.html">
 <meta name="twitter:card" content="summary">
 <link rel="preconnect" href="https://accounts.google.com">
-<link rel="icon" type="image/svg+xml" href="logo.svg?v=20261227ar">
-<link rel="apple-touch-icon" href="icon-192.svg?v=20261227ar">
-<link rel="manifest" href="manifest.webmanifest?v=20261227ar">
+<link rel="icon" type="image/svg+xml" href="logo.svg?v=20261227as">
+<link rel="apple-touch-icon" href="icon-192.svg?v=20261227as">
+<link rel="manifest" href="manifest.webmanifest?v=20261227as">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0a1a3c">
-<link rel="stylesheet" href="theme.css?v=20261227ar">
+<link rel="stylesheet" href="theme.css?v=20261227as">
 </head>
 <body class="app-page">
 <header class="navbar">
-  <div class="brand"><img class="brand-logo" src="logo.svg?v=20261227ar" alt="" width="44" height="44"> Simple <span>96</span></div>
+  <div class="brand"><img class="brand-logo" src="logo.svg?v=20261227as" alt="" width="44" height="44"> Simple <span>96</span></div>
   <button id="header-call" class="call-sign" type="button" aria-label="Calls"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg></button>
   <div class="header-search">
     <span class="search-sign" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span>
@@ -38,7 +41,7 @@
     <h2>Settings</h2>
     <h3 class="settings-group-label">Account</h3>
     <div class="settings-box">
-      <details class="settings-details"><summary class="settings-row"><span class="settings-icon" aria-hidden="true">@</span><span class="settings-main"><strong>Profile</strong><span>Name, username, phone, Gmail, device</span></span><span class="settings-chevron" aria-hidden="true">›</span></summary>
+      <details class="settings-details"><summary class="settings-row"><span class="settings-icon" aria-hidden="true">@</span><span class="settings-main"><strong>Profile</strong><span>Name, username, phone, Gmail, phone</span></span><span class="settings-chevron" aria-hidden="true">›</span></summary>
         <div class="settings-fields" id="profile-box">
           <div class="profile-rows">
             <div class="profile-row"><span>Name</span><input type="text" id="edit-name" autocomplete="name" readonly aria-label="Name"></div>
@@ -46,7 +49,7 @@
             <div class="status" id="edit-username-status" role="status" aria-live="polite"></div>
             <div class="profile-row"><span>Phone</span><input id="edit-phone" type="tel" autocomplete="tel" readonly aria-label="Phone"></div>
             <div class="profile-row"><span>Gmail</span><strong id="profile-gmail-row">—</strong><button id="edit-connect-gmail" class="secondary row-action" type="button">Change Gmail</button><span id="edit-gmail-name"></span></div>
-            <div class="profile-row"><span>Registered device</span><strong id="profile-device-row">This phone</strong></div>
+            <div class="profile-row"><span>Registered phone</span><strong id="profile-device-row">This phone</strong></div>
           </div>
           <button id="profile-edit" class="secondary" type="button">Edit profile</button>
           <div class="row" id="profile-edit-actions" hidden>
@@ -74,7 +77,7 @@
     <div class="info-body" id="info-body"></div>
     <div hidden>
       <div id="info-support"><h3>How do people reach me?</h3><p class="muted">By username. Share your username.</p><h3>Why does it say User unavailable?</h3><p class="muted">They are offline. Try again when they are back.</p><h3>Why did my call not connect?</h3><p class="muted">Try another connection. Allow microphone/camera.</p><h3>How do group calls work?</h3><p class="muted">Up to seven usernames, comma separated. No group chat — calls only.</p><h3>I lost my phone. Can I get my username back?</h3><p class="muted">Yes. Use Recover account with your phone, Connect registered Gmail, then fingerprint.</p></div>
-      <div id="info-privacy"><p>Your messages stay on your device.</p><p class="muted">Delivered? Our copy is deleted.</p><p class="muted">Backup forms in your own Gmail Drive, locked. We never delete it. Only you can.</p><p class="muted">No status, no story, no channel.</p><p class="muted">Recovery: phone match, Connect Gmail, then fingerprint. </p><p class="muted">Location: only when you tap Send location, one time. Not live, never stored.</p></div>
+      <div id="info-privacy"><p>Your messages stay on your phone.</p><p class="muted">Delivered? Our copy is deleted.</p><p class="muted">Backup forms in your own Gmail Drive, locked. We never delete it. Only you can.</p><p class="muted">No status, no story, no channel.</p><p class="muted">Recovery: phone match, Connect Gmail, then fingerprint. </p><p class="muted">Location: only when you tap Send location, one time. Not live, never stored.</p></div>
       <div id="info-terms"><p>Plain words.</p><h3>Terms</h3><p class="muted">Text, audio call, video call, group call, current location only. No status, no story, no channel.</p><p class="muted">Messages stay on devices, never on a server. Offline? User unavailable.</p><h3>Conditions</h3><p class="muted">Your username is your address. Recovery uses your phone and Gmail. Both must match. Then confirm with fingerprint.</p><p class="muted">Use lawfully. Do not harm, threaten or deceive.</p></div>
     </div>
   </section>
@@ -195,8 +198,18 @@
   <button type="button" data-nav="contacts"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span><span class="nav-label">Contacts</span></button>
   <button type="button" data-nav="settings"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span class="nav-label">Settings</span></button>
 </nav>
-<script src="fingerprint.js?v=20261227ar"></script>
-<script src="relay.js?v=20261227ar"></script>
-<script src="app.js?v=20261227ar"></script>
+<div id="app-modal" class="app-modal" hidden>
+  <div class="app-modal-card" role="alertdialog" aria-modal="true" aria-labelledby="app-modal-title" aria-describedby="app-modal-message">
+    <h2 id="app-modal-title">Simple 96</h2>
+    <p id="app-modal-message"></p>
+    <div class="app-modal-actions">
+      <button id="app-modal-cancel" class="secondary" type="button">Cancel</button>
+      <button id="app-modal-confirm" type="button">Confirm</button>
+    </div>
+  </div>
+</div>
+<script src="fingerprint.js?v=20261227as"></script>
+<script src="relay.js?v=20261227as"></script>
+<script src="app.js?v=20261227as"></script>
 </body>
 </html>

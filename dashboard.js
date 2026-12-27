@@ -1,4 +1,4 @@
-// Simple 96 dashboard. Everything here stays on this device; the
+// Simple 96 dashboard. Everything here stays on this phone; the
 // server is only asked about connection state and only receives
 // signed refresh/remove requests. No message ever leaves the device
 // from this page.
@@ -65,7 +65,7 @@
     var username = myUsername();
     var box = document.getElementById("dash-connection");
     if (!username) {
-      setStatus("dash-username", "No username on this device yet. Choose one on the home page.");
+      setStatus("dash-username", "No username on this phone yet. Choose one on the home screen.");
       box.replaceChildren(document.createTextNode("Not connected yet."));
       return;
     }
@@ -148,14 +148,14 @@
 
 
   // Refresh device key: the current key signs the new key in, then
-  // this device keeps only the new key.
+  // this phone keeps only the new key.
   document.getElementById("dash-rotate").addEventListener("click", function () {
     var username = myUsername();
     if (!username || !savedKeypair()) {
-      setStatus("dash-safety", "Choose and connect your username on the home page first.");
+      setStatus("dash-safety", "Choose and connect your username on the home screen first.");
       return;
     }
-    setStatus("dash-safety", "Refreshing this device's protection…");
+    setStatus("dash-safety", "Refreshing this phone's protection…");
     var newDeviceId = "device-" + Math.random().toString(36).slice(2, 12);
     crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true,
       ["sign", "verify"])
@@ -178,29 +178,29 @@
               JSON.stringify({ privateKey: jwks[0], publicKey: jwks[1] }));
             localStorage.setItem(DEVICE_KEY, newDeviceId);
             localStorage.removeItem(API96_KEY);
-            setStatus("dash-safety", "Device protection refreshed. This device is safe to keep using.");
+            setStatus("dash-safety", "Phone protection refreshed. This phone is safe to keep using.");
             protect96();
           });
         });
       })
       .catch(function () {
-        setStatus("dash-safety", "Could not refresh device protection. Try again.");
+        setStatus("dash-safety", "Could not refresh phone protection. Try again.");
       });
   });
 
-  // Remove this device: two taps, so it never happens by accident.
+  // Remove this phone: two taps, so it never happens by accident.
   var revokeArmed = false;
   document.getElementById("dash-revoke").addEventListener("click", function () {
     var username = myUsername();
     if (!username || !savedKeypair()) {
-      setStatus("dash-safety", "Choose and connect your username on the home page first.");
+      setStatus("dash-safety", "Choose and connect your username on the home screen first.");
       return;
     }
     if (!revokeArmed) {
       revokeArmed = true;
-      document.getElementById("dash-revoke").textContent = "Tap again to remove this device";
+      document.getElementById("dash-revoke").textContent = "Tap again to remove this phone";
       setStatus("dash-safety",
-        "This releases @" + username + " from this device. Recover with username, phone, Connect Gmail and fingerprint.");
+        "This releases @" + username + " from this phone. Recover with username, phone, Connect Gmail and fingerprint.");
       return;
     }
     var deviceId = localStorage.getItem(DEVICE_KEY) || "";
@@ -210,19 +210,19 @@
     }).then(function (result) {
       if (!result.json.ok) throw new Error("refused");
       revokeArmed = false;
-      document.getElementById("dash-revoke").textContent = "Remove this device";
+      document.getElementById("dash-revoke").textContent = "Remove this phone";
       setStatus("dash-safety",
-        "This device is removed. @" + username + " is released; recover with username, phone, Connect Gmail and fingerprint.");
+        "This phone is removed. @" + username + " is released; recover with username, phone, Connect Gmail and fingerprint.");
       refreshConnection();
     }).catch(function () {
       revokeArmed = false;
-      document.getElementById("dash-revoke").textContent = "Remove this device";
-      setStatus("dash-safety", "Could not remove this device. Check your connection and try again.");
+      document.getElementById("dash-revoke").textContent = "Remove this phone";
+      setStatus("dash-safety", "Could not remove this phone. Check your connection and try again.");
     });
   });
 
   // Settings toggle: let friends find me by email or phone.
-  // Only scrambled codes leave this device; the state shown is the
+  // Only scrambled codes leave this phone; the state shown is the
   // state the server confirmed, never a guess.
   function normalizeEmail(raw) { return String(raw || "").trim().toLowerCase(); }
   function normalizePhone(raw) { return String(raw || "").replace(/[\s\-()]/g, ""); }

@@ -1,5 +1,5 @@
 // Simple 96 web app: text messages, audio calls, video calls and
-// group calls and current location only. No group chat. Messages stay on this device; the connection
+// group calls and current location only. No group chat. Messages stay on this phone; the connection
 // service only introduces devices to each other and stores nothing.
 // Calls go directly between devices. Customer wording stays plain:
 // no technical words ever reach the page.
@@ -43,7 +43,7 @@
     var field = document.getElementById("signup-name");
     if (field && !field.value.trim() && display !== username && display !== "Your name") field.value = display;
     // Profile rows (Sultan 2026-12-26): Name, Username, Phone,
-    // Gmail, Registered device. Phone/Gmail stay on this device
+    // Gmail, Registered phone. Phone/Gmail stay on this phone
     // only and show masked.
     function row(id, text) {
       var el = document.getElementById(id);
@@ -61,10 +61,10 @@
     var phoneInput = document.getElementById("edit-phone");
     if (phoneInput && phoneInput.readOnly) phoneInput.value = phone.length > 4
       ? phone.slice(0, phone.length - 7) + " ••• " + phone.slice(-4)
-      : (phone || "Not saved on this device");
+      : (phone || "Not saved on this phone");
     row("profile-gmail-row", gmail.indexOf("@") > 0
       ? gmail.charAt(0) + "•••@" + gmail.split("@")[1]
-      : "Not saved on this device");
+      : "Not saved on this phone");
     row("profile-device-row", saved(API96_KEY)
       ? "This phone · Registered" : "This phone");
     // Older accounts were made before phone/Gmail were saved on
@@ -111,8 +111,8 @@
 
   function myUsername() { return normalize(localStorage.getItem(NAME_KEY) || ""); }
 
-  // Block list: device only, never sent to the server. A blocked
-  // sender's text, location and call signals are refused here.
+  // Simple 96 block list. A blocked sender's text, location and
+  // call signals are refused.
   var BLOCKED_KEY = "simple96_blocked";
   function blockedList() {
     try {
@@ -165,7 +165,7 @@
       return;
     }
     if (isBlocked(contact)) {
-      subtitle.textContent = "Blocked on this device.";
+      subtitle.textContent = "Blocked on Simple 96.";
       return;
     }
     var cached = presenceCache[contact];
@@ -192,8 +192,8 @@
       });
   }
 
-  // Device keypair: generated on this device, the private key stays
-  // on this device and is never sent to the server. Only the public
+  // Device keypair: generated on this phone, the private key stays
+  // on this phone and is never sent to the server. Only the public
   // key goes to the directory, and every register, send and live
   // connection is signed so nobody can act as this username.
   // Prototype limit: the private key is kept in browser storage,
@@ -489,7 +489,7 @@
     try {
       localStorage.setItem(MSG_KEY, JSON.stringify(messages));
     } catch (error) {
-      setStatus("call-status", "This device could not save the message. Free some space and try again.");
+      setStatus("call-status", "This phone could not save the message. Free some space and try again.");
     }
     renderMessages();
     if (item.incoming && item.from) noteIncoming(item.from);
@@ -498,7 +498,7 @@
 
 
   // Chat backup: never with us. The server copy is deleted on
-  // delivery (it stores nothing). This device keeps an encrypted
+  // delivery (it stores nothing). This phone keeps an encrypted
   // backup in the user's own Gmail Drive app folder; it keeps
   // forming and we never delete it — only the user can.
   var BACKUP_KEY = "simple96_backup_key";
@@ -605,7 +605,7 @@
     if (!messages.length) {
       var empty = document.createElement("p");
       empty.className = "muted empty-state";
-      empty.textContent = "No messages yet. Say hello — messages stay on this device.";
+      empty.textContent = "No messages yet. Say hello — messages stay on this phone.";
       box.appendChild(empty);
       return;
     }
@@ -645,7 +645,7 @@
       meta.textContent = item.incoming
         ? "From @" + item.from + (when ? " · " + when : "")
         : "To @" + item.to + " · " +
-          (item.delivered ? "✓✓ delivered" : "✓ waiting on this device") +
+          (item.delivered ? "✓✓ delivered" : "✓ waiting on this phone") +
           (when ? " · " + when : "");
       bubble.appendChild(meta);
       box.appendChild(bubble);
@@ -783,7 +783,7 @@
       return JSON.parse(localStorage.getItem(RELAY_USAGE_KEY) || "null");
     } catch (error) { return null; }
   }
-  // Internal counter only: works at the back on this device.
+  // Internal counter only: works at the back on this phone.
   // Never shown in the app; no line, no warning for the customer.
   function saveRelayUsage(record) {
     try { localStorage.setItem(RELAY_USAGE_KEY, JSON.stringify(record)); }
@@ -1140,10 +1140,10 @@
       })
       .catch(function (error) {
         if (error.name === "NotAllowedError") {
-          throw new Error("Microphone/camera permission is off. Allow it in your browser settings, then call again.");
+          throw new Error("Microphone/camera permission is off. Allow it in your phone settings, then call again.");
         }
         if (error.name === "NotFoundError") {
-          throw new Error("No microphone or camera was found on this device.");
+          throw new Error("No microphone or camera was found on this phone.");
         }
         if (error.name === "NotReadableError") {
           throw new Error("Your microphone or camera is busy in another app.");
@@ -1461,7 +1461,7 @@
     } catch (error) {}
   }
 
-  // Sign out: end the live session on this device. Closes the relay
+  // Sign out: end the live session on this phone. Closes the relay
   // connection, every call peer and the microphone/camera stream,
   // clears in-memory keys/caches and the stored connection address,
   // and records an audit entry. The username, device key and
@@ -1542,7 +1542,7 @@
     localStorage.setItem(SERVER_KEY, serverUrl);
     document.getElementById("connect").textContent = "Connecting…";
     setStatus("server-status", "Connecting…");
-    // Request budget: already registered on this device = connect
+    // Request budget: already registered on this phone = connect
     // the one live connection only, no register/discover repeats.
     var alreadyRegistered = false;
     try {
@@ -1589,7 +1589,7 @@
       catch (error) {}
       wireSocket(username);
       if (result.status === 409) {
-        setStatus("server-status", "Username @" + username + " is already registered. If it is yours on this device, the connection will confirm it; if not, choose another name.");
+        setStatus("server-status", "Username @" + username + " is already registered. If it is yours on this phone, the connection will confirm it; if not, choose another name.");
       }
     }).catch(function (error) {
       document.getElementById("connect").textContent = "Connect";
@@ -1619,7 +1619,7 @@
           { const el = document.getElementById("server-status");
             const dot = document.createElement("span"); dot.className = "dot on";
             el.replaceChildren(dot, document.createTextNode(
-              "Connected as @" + username + ". Messages stay on your device.")); }
+              "Connected as @" + username + ". Messages stay on your phone.")); }
         } else if (envelope.type === "text") {
           if (envelope.body && envelope.body.e2e === 1) {
             lookupPublicKey(envelope.from).then(function (publicKey) {
@@ -1628,7 +1628,7 @@
             }).then(function (plain) {
               saveMessage({ from: envelope.from, body: plain, incoming: true });
             }).catch(function () {
-              saveMessage({ from: envelope.from, body: "(encrypted message could not be opened on this device)", incoming: true });
+              saveMessage({ from: envelope.from, body: "(encrypted message could not be opened on this phone)", incoming: true });
             });
           } else {
             saveMessage({ from: envelope.from, body: envelope.body, incoming: true });
@@ -1648,7 +1648,7 @@
               openLocation(JSON.parse(plain));
             }).catch(function () {
               saveMessage({ from: envelope.from,
-                body: "(location could not be opened on this device)",
+                body: "(location could not be opened on this phone)",
                 incoming: true });
             });
           } else {
@@ -1659,7 +1659,7 @@
         }
       };
       socket.onerror = function () {
-        setStatus("server-status", "Connection lost. Messages stay on this device.");
+        setStatus("server-status", "Connection lost. Messages stay on this phone.");
       };
       socket.onclose = function () {
         document.getElementById("connect").textContent = "Connect";
@@ -1781,7 +1781,7 @@
       return;
     }
     if (!navigator.geolocation) {
-      setStatus("call-status", "Location is not available on this device.");
+      setStatus("call-status", "Location is not available on this phone.");
       return;
     }
     setStatus("call-status", "Getting your current location…");
@@ -1800,7 +1800,7 @@
         saveMessage({ to: contact, kind: "location", lat: place.lat,
           lng: place.lng, delivered: false });
         setStatus("call-status",
-          "Saved on this device. Connect, then send your location again.");
+          "Saved on this phone. Connect, then send your location again.");
         return;
       }
       lookupPublicKey(contact).then(function (publicKey) {
@@ -1821,9 +1821,47 @@
       });
     }, function (error) {
       setStatus("call-status", error && error.code === 1
-        ? "Location permission is off. Allow it in your browser settings to send your location."
+        ? "Location permission is off. Allow it in your phone settings to send your location."
         : "Location is not available right now. Nothing was sent.");
     }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
+  });
+
+  // In-app modal: the browser confirm/alert box shows the website
+  // link, so Simple 96 always asks in its own card instead.
+  var modalResolve = null;
+  var modalReturnFocus = null;
+  function closeAppModal(answer) {
+    var modal = document.getElementById("app-modal");
+    if (modal) modal.hidden = true;
+    var resolve = modalResolve;
+    modalResolve = null;
+    if (modalReturnFocus && modalReturnFocus.focus) modalReturnFocus.focus();
+    modalReturnFocus = null;
+    if (resolve) resolve(Boolean(answer));
+  }
+  function askInApp(message, confirmLabel) {
+    var modal = document.getElementById("app-modal");
+    if (!modal) return Promise.resolve(false);
+    if (modalResolve) closeAppModal(false);
+    document.getElementById("app-modal-message").textContent = message;
+    document.getElementById("app-modal-confirm").textContent = confirmLabel || "Confirm";
+    modalReturnFocus = document.activeElement;
+    modal.hidden = false;
+    document.getElementById("app-modal-cancel").focus();
+    return new Promise(function (resolve) { modalResolve = resolve; });
+  }
+  document.getElementById("app-modal-cancel").addEventListener("click", function () {
+    closeAppModal(false);
+  });
+  document.getElementById("app-modal-confirm").addEventListener("click", function () {
+    closeAppModal(true);
+  });
+  document.getElementById("app-modal").addEventListener("click", function (event) {
+    if (event.target === this) closeAppModal(false);
+  });
+  document.addEventListener("keydown", function (event) {
+    var modal = document.getElementById("app-modal");
+    if (event.key === "Escape" && modal && !modal.hidden) closeAppModal(false);
   });
 
   document.getElementById("block-contact").addEventListener("click", function () {
@@ -1834,14 +1872,16 @@
     }
     var blocked = !isBlocked(contact);
     var question = blocked
-      ? "Block @" + contact + " on this device?"
-      : "Unblock @" + contact + "?";
-    if (!window.confirm(question)) return;
-    setBlocked(contact, blocked);
-    refreshPresence();
-    setStatus("call-status", blocked
-      ? "@" + contact + " blocked on this device."
-      : "@" + contact + " unblocked.");
+      ? "Block @" + contact + " on Simple 96?"
+      : "Unblock @" + contact + " on Simple 96?";
+    askInApp(question, blocked ? "Block" : "Unblock").then(function (yes) {
+      if (!yes) return;
+      setBlocked(contact, blocked);
+      refreshPresence();
+      setStatus("call-status", blocked
+        ? "@" + contact + " blocked on Simple 96."
+        : "@" + contact + " unblocked on Simple 96.");
+    });
   });
 
   document.getElementById("send").addEventListener("click", function () {
@@ -1856,7 +1896,7 @@
     syncSendButton();
     if (!serverUrl || !socket || socket.readyState !== WebSocket.OPEN) {
       saveMessage({ to: contact, body: body, delivered: false });
-      setStatus("call-status", "Saved on this device. Connect to send it.");
+      setStatus("call-status", "Saved on this phone. Connect to send it.");
       return;
     }
     lookupPublicKey(contact).then(function (publicKey) {
@@ -1876,7 +1916,7 @@
       })
       .catch(function () {
         saveMessage({ to: contact, body: body, delivered: false });
-        setStatus("call-status", "No connection. The message waits on this device.");
+        setStatus("call-status", "No connection. The message waits on this phone.");
       });
   });
 
@@ -1923,7 +1963,7 @@
       return;
     }
     setStatus("find-status", "Checking…");
-    // Only the scrambled code leaves this device, never the number.
+    // Only the scrambled code leaves this phone, never the number.
     discoverHash(kind, raw).then(function (hash) {
       return fetch(findBase() + "/discover", {
         method: "POST",
@@ -1965,7 +2005,7 @@
   });
   // 96 layer is mandatory before profile save (Sultan
   // 2026-12-26): ignition must be "on", fail-closed, nothing
-  // changes if 96 cannot confirm this device.
+  // changes if 96 cannot confirm this phone.
   function require96() {
     return protect96().then(function (result) {
       if (!result || !result.ok || result.ignition !== "on") {
@@ -1977,7 +2017,7 @@
   }
   // Sealed recovery parts (2-of-3): custodian part belongs to
   // the customer in his own Gmail Drive; distribution part is
-  // sealed ready on this device, sent: false, because the 96
+  // sealed ready on this phone, sent: false, because the 96
   // Distribution share endpoint is not live yet. Never fake sent.
   function gfMul(a, b) {
     var result = 0;
@@ -2002,7 +2042,7 @@
   function sealShare(holder, share) {
     var saved = JSON.parse(localStorage.getItem(KEYPAIR_KEY) || "null");
     if (!saved || !saved.privateKey || !saved.privateKey.d) {
-      return Promise.reject(new Error("device protection unavailable"));
+      return Promise.reject(new Error("phone protection unavailable"));
     }
     return crypto.subtle.importKey("raw",
       base64UrlToBytes(saved.privateKey.d), "HKDF", false,
@@ -2059,7 +2099,7 @@
   }
   // After a Gmail change: custodian sealed part goes to the new
   // Gmail Drive, distribution sealed part is updated ready on
-  // this device (sent: false, endpoint missing, honest).
+  // this phone (sent: false, endpoint missing, honest).
   function updateSealedParts(username) {
     var record = null;
     try {
@@ -2329,12 +2369,12 @@
           error && error.name === "NotAllowedError"
             ? "Fingerprint cancelled. Nothing was changed."
             : error && error.name === "Require96Error"
-              ? "96 could not confirm this device. Nothing was changed."
+              ? "96 could not confirm this phone. Nothing was changed."
               : "Could not save. Try again.", "warning");
       });
     });
   // Privacy: just ON/OFF, no message box (Sultan 2026-12-27);
-  // phone/Gmail come from this device, only scrambled codes leave.
+  // phone/Gmail come from this phone, only scrambled codes leave.
   var privacyToggle = document.getElementById("privacy-toggle");
   try { privacyToggle.checked = localStorage.getItem("simple96_privacy_on") !== "0"; } catch (e) { privacyToggle.checked = true; }
   privacyToggle.addEventListener("change", function () {
@@ -2781,7 +2821,7 @@
           "Tap the star on a chat to keep your closest people here."));
       } else {
         box.appendChild(friendlyEmpty("Your chats will live here",
-          "Find a contact, then say hello. Messages stay on your device.",
+          "Find a contact, then say hello. Messages stay on your phone.",
           "Find a contact", function () { showView("contacts"); }));
       }
       return;
@@ -3082,7 +3122,7 @@
   // Dialer on Calls (Sultan 2026-12-26): floating call button
   // opens the dialer; username or phone keypad entry resolves to
   // a contact, then the real audio/video call starts. Phone is
-  // hashed on this device, plain number never leaves it.
+  // hashed on this phone, plain number never leaves it.
   function dialCall(kind) {
     var raw = document.getElementById("dial-input").value.trim();
     if (!raw) {

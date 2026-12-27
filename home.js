@@ -1,6 +1,6 @@
 // Simple 96 home: log in or sign up only. Sign up reserves the
-// username to this device (same signed register the app uses),
-// then opens app.html. No chat UI lives on the home page.
+// username to this phone (same signed register the app uses),
+// then opens app.html. No chat UI lives on the home screen.
 (function () {
   var NAME_KEY = "simple96_username";
   var SERVER_KEY = "simple96_server";
@@ -61,7 +61,7 @@
     return id;
   }
 
-  // Device keypair: private key stays on this device, only the
+  // Device keypair: private key stays on this phone, only the
   // public key is registered, and the register request is signed.
   var keypairPromise = null;
   function deviceKeypair() {
@@ -109,7 +109,7 @@
     }).then(bytesToBase64Url);
   }
 
-  // Phone/Gmail required: validated and hashed on this device,
+  // Phone/Gmail required: validated and hashed on this phone,
   // only the scrambled code is sent.
   function normalizeEmail(raw) {
     return String(raw || "").trim().toLowerCase();
@@ -179,7 +179,7 @@
         }).then(function (result) {
           if (!result || !result.ok || !result.device_id ||
               !result.challenge) {
-            throw new Error("96 device register failed.");
+            throw new Error("96 phone register failed.");
           }
           localStorage.setItem(API96_KEY, JSON.stringify(
             { id: result.device_id, x: ready.publicJwk.x }));
@@ -214,7 +214,7 @@
         })
         .catch(function () { return register96().then(ignite); });
     }).catch(function () {
-      throw new Error("96 could not confirm this device. " +
+      throw new Error("96 could not confirm this phone. " +
         "Try again. If it keeps happening, use Recover account.");
     });
   }
@@ -357,11 +357,11 @@
   function resetFails() {
     localStorage.removeItem(FAILS_KEY);
   }
-  // Device / fingerprint: real WebAuthn platform prompt on this
+  // Phone / fingerprint: real WebAuthn platform prompt on this
   // phone (fingerprint / face / screen lock). First tap enrols a
   // passkey for this site; later taps verify with it. Success
   // only opens the app when a signed-up session already exists
-  // on this device — it never invents a session. Cancel or no
+  // on this phone — it never invents a session. Cancel or no
   // fingerprint shows a clear message, never silence.
   function isSignedIn() {
     var name = localStorage.getItem(NAME_KEY);
@@ -393,7 +393,7 @@
   // After sign out the session flag is gone, but the account and
   // device key stay on this phone. Fingerprint login restores the
   // session only when the saved username's server record carries
-  // this device's public key AND a signed register proof verifies
+  // this phone's public key AND a signed register proof verifies
   // on the server, then the mandatory 96 check passes. Only a
   // phone with no saved account gets the sign up / recover line.
   function restoreSession(username) {
@@ -445,7 +445,7 @@
       return;
     }
     setStatus("login-status",
-      "Fingerprint confirmed. Confirming this device in 96…",
+      "Fingerprint confirmed. Confirming this phone in 96…",
       "success");
     var proof = isSignedIn() ? Promise.resolve()
       : restoreSession(username);
@@ -561,7 +561,7 @@
           !navigator.credentials.get) {
         noteFail();
         setStatus("login-status",
-          "Fingerprint is not available in this browser. " +
+          "Fingerprint is not available on this phone. " +
           "Use Recover account below.", "warning");
         return;
       }
@@ -616,11 +616,11 @@
   // share alone reveals nothing. The full secret is never
   // stored or assembled after the split, and the device private
   // key is never sent anywhere. The distribution share is
-  // sealed on this device ready for 96 (no endpoint yet,
+  // sealed on this phone ready for 96 (no endpoint yet,
   // never claimed as sent). Exact blocker checked 2026-12-26:
   // 96 Distribution has no share endpoint yet (product status
   // planned in the 96 API catalog), so the sealed distribution
-  // share stays ready on this device, sent: false, until that
+  // share stays ready on this phone, sent: false, until that
   // endpoint exists. The custodian share is sealed
   // and uploaded to the customer's own Drive app folder.
   function gfMul(a, b) {
@@ -646,7 +646,7 @@
   function sealShare(holder, share) {
     var saved = JSON.parse(localStorage.getItem(KEYPAIR_KEY) || "null");
     if (!saved || !saved.privateKey || !saved.privateKey.d) {
-      return Promise.reject(new Error("device protection unavailable"));
+      return Promise.reject(new Error("phone protection unavailable"));
     }
     return crypto.subtle.importKey("raw",
       base64UrlToBytes(saved.privateKey.d), "HKDF", false,
@@ -745,7 +745,7 @@
 
   // Connect Gmail: Google Identity Services, scope email +
   // drive.appdata (this app's own hidden Drive folder only).
-  // The access token stays on this device (session storage,
+  // The access token stays on this phone (session storage,
   // never sent to our server); chat backup/storage will be
   // encrypted files in the user's own Drive app folder.
   function gmailStatus(text, kind) { setStatus("gmail-status", text, kind); }
@@ -949,7 +949,7 @@
           resetFails();
           saveDiscoverSeparate(username, discoverToSave);
           return createKeyShares(username).catch(function () {
-            return "Recovery protection could not be made on this device.";
+            return "Recovery protection could not be made on this phone.";
           }).then(function (sharesStatus) {
             setStatus("signup-status",
               "Connected as @" + username + ". " + sharesStatus +
@@ -1106,7 +1106,7 @@
       });
     });
 
-  // Already signed up on this device: offer to continue straight
+  // Already signed up on this phone: offer to continue straight
   // into the app. A shared contact link also goes to the app.
   var contactParam = new URLSearchParams(location.search).get("contact");
   // Refresh self-heal: saved account, never signed out, session flag
@@ -1142,7 +1142,7 @@
     showRecoverState();
   }
   // "Open Simple 96" is for a returning signed-up session only.
-  // Everyone else sees only the Device / fingerprint button.
+  // Everyone else sees only the Phone / fingerprint button.
   document.getElementById("open-app")
     .addEventListener("click", function (event) {
       event.preventDefault();

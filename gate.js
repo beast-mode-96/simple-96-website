@@ -1,7 +1,7 @@
 // Simple 96 gate: inside pages (app, dashboard) open only after
 // log in / sign up on this browser. Runs in <head>, before the page
 // body renders, so nothing inside is shown before the redirect.
-// Refresh stays signed in: a saved account on this device restores
+// Refresh stays signed in: a saved account on this phone restores
 // the session unless the person explicitly signed out (Sultan
 // 2026-12-26: refresh must not go back home).
 (function () {
@@ -20,7 +20,7 @@
     String(username).trim().toLowerCase());
   var signedUp = validName && session === "1";
   if (!signedUp && validName && hasDevice && signedOut !== "1") {
-    // Session flag lost (refresh / browser cleanup) but this device
+    // Session flag lost (refresh / browser cleanup) but this phone
     // never signed out: restore it instead of kicking home.
     try { localStorage.setItem("simple96_session", "1"); }
     catch (error) {}
