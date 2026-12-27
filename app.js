@@ -1193,6 +1193,10 @@
       setStatus("call-status", "Enter a valid contact username first.");
       return;
     }
+    if (contact === myUsername()) {
+      setStatus("call-status", "That is your own username.", "warning");
+      return;
+    }
     if (!connected()) {
       setStatus("call-status", "One moment, connecting. Try again.");
       return;
@@ -2361,6 +2365,10 @@
     return svg;
   }
   function callPerson(name, kind) {
+    if (normalize(name) === myUsername()) {
+      setStatus("calls-status", "That is your own username.", "warning");
+      return;
+    }
     document.getElementById("contact").value = name;
     openChat(name);
     startCall(kind);
@@ -2421,7 +2429,8 @@
     if (!sections.audio || !sections.video || !sections.group) return;
     var grouped = { audio: [], video: [], group: [] };
     loadJson(CALLS_KEY, []).map(normalizeCall).forEach(function (call) {
-      if (!call.group && call.who === myUsername()) return;
+      // Own name stays visible: it is part of the platform
+      // (Sultan 2026-12-27). Tapping it warns, never calls self.
       grouped[call.group ? "group" : call.type].push(call);
     });
     var totalCalls = grouped.audio.length + grouped.video.length + grouped.group.length;
@@ -2462,7 +2471,8 @@
         main.className = "chat-row-main";
         var name = document.createElement("div");
         name.className = "chat-row-name";
-        var people = call.members.filter(function (member) {
+        var people = call.members.slice();
+        var recallPeople = people.filter(function (member) {
           return member !== myUsername();
         });
         name.textContent = call.group
@@ -2497,7 +2507,7 @@
             (call.group ? "Group " : "") + kind + " call " + name.textContent);
           button.addEventListener("click", function () {
             if (call.group) {
-              var members = people.length >= 2 ? people :
+              var members = recallPeople.length >= 2 ? recallPeople :
                 String(call.who).split(",").map(normalize).filter(function (member) {
                   return validateUsername(member).ok && member !== myUsername();
                 });
@@ -2937,6 +2947,10 @@
       return;
     }
     function go(username) {
+      if (normalize(username) === myUsername()) {
+        setStatus("dial-status", "That is your own username.", "warning");
+        return;
+      }
       document.getElementById("dialer").hidden = true;
       openChat(username);
       startCall(kind);
@@ -2997,9 +3011,9 @@
     loadJson(CALLS_KEY, []).forEach(function (call) {
       if (call.who && validateUsername(call.who).ok) seen[call.who] = true;
     });
-    var names = Object.keys(seen).filter(function (name) {
-      return name !== myUsername();
-    }).sort();
+    // Own name stays visible in contacts too (Sultan 2026-12-27).
+    if (validateUsername(myUsername()).ok) seen[myUsername()] = true;
+    var names = Object.keys(seen).sort();
     box.replaceChildren();
     if (!names.length) {
       var empty = document.createElement("p");
@@ -3026,10 +3040,15 @@
       title.textContent = "@" + name;
       var preview = document.createElement("span");
       preview.className = "chat-row-preview";
-      preview.textContent = callFilter === "all"
-        ? (mainKind === "video" ? "Video" : "Audio") : "";
+      preview.textContent = name === myUsername() ? "You"
+        : callFilter === "all"
+          ? (mainKind === "video" ? "Video" : "Audio") : "";
       main.append(title, preview);
       main.addEventListener("click", function () {
+        if (name === myUsername()) {
+          setStatus("dial-status", "That is your own username.", "warning");
+          return;
+        }
         document.getElementById("dialer").hidden = true;
         openChat(name);
         startCall(mainKind);
@@ -3040,6 +3059,10 @@
       video.setAttribute("aria-label", "Video call @" + name);
       video.textContent = "Video";
       video.addEventListener("click", function () {
+        if (name === myUsername()) {
+          setStatus("dial-status", "That is your own username.", "warning");
+          return;
+        }
         document.getElementById("dialer").hidden = true;
         openChat(name);
         startCall("video");
