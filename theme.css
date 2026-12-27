@@ -645,3 +645,4 @@ body:has(#dialer:not([hidden])) #new-call-fab{display:none}
 body[data-current-view="settings"] .navbar,
 body[data-current-view="info"] .navbar{display:none}
 [data-view="settings"]>h2{margin:16px 2px 8px}
+.dialer .group-call-box{margin:10px 0 0;box-shadow:none}
