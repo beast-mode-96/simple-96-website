@@ -601,7 +601,9 @@ body:has(#dialer:not([hidden])) #new-call-fab{display:none}
 
 /* Separate call history (Sultan 2026-12-27): audio and video
    have their own sections; group audio + video share one list. */
-.call-filter-chips{padding:4px 0 10px}
+/* Calls only: All/Audio/Video/Group use the exact Chats
+   All/Unread/Favorites pill chips (same class, size, spacing). */
+.call-filter-chips{padding:8px 12px 2px}
 .call-history-section{margin-top:8px}
 .call-history-section[hidden]{display:none}
 .call-history-section .settings-group-label{margin-top:14px}
