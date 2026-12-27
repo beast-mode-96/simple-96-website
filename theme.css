@@ -924,3 +924,21 @@ html[data-restore-view="info"] .bottom-nav [data-nav="settings"]{background:var(
 .filter-chips{width:100%;overflow:visible}
 .filter-chip{flex:1 1 0;min-width:0;padding-left:6px;padding-right:6px;
   text-align:center;white-space:nowrap}
+
+/* Chats/conversation audit fix (Sultan 2026-12-27): the refresh
+   restore rule forced display:block on the open conversation,
+   breaking its fixed flex frame — header/composer stopped being
+   pinned and messages pushed the composer off the bottom.
+   Conversation restores as flex; only messages scroll. Filter
+   chips align exactly with the cards below them, and the double
+   bottom padding that made Chats scroll into empty space is gone
+   (body padding already clears the floating dock). */
+html[data-restore-view="chat"] .view-section[data-view="chat"]{display:flex!important}
+html[data-restore-view="chat"] body.app-page::after{display:none}
+.filter-chips,.call-filter-chips{padding-left:0;padding-right:0}
+.filter-chip{display:inline-flex;align-items:center;justify-content:center}
+.app-wrap{padding-bottom:16px}
+@media (max-width:380px){
+  .filter-chip{font-size:14px}
+  .filter-count{margin-left:4px;min-width:20px;padding:0 5px}
+}
