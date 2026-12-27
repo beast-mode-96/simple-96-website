@@ -646,3 +646,41 @@ body[data-current-view="settings"] .navbar,
 body[data-current-view="info"] .navbar{display:none}
 [data-view="settings"]>h2{margin:16px 2px 8px}
 .dialer .group-call-box{margin:10px 0 0;box-shadow:none}
+
+/* Dialer panel (Sultan 2026-12-27): category buttons
+   All/Audio/Video/Group stay at the very top of Calls; the
+   compact dialer opens below them, history below the dialer.
+   Close button, left placeholder, normal call-button order:
+   input, keypad, then Audio/Video. */
+.call-filter-chips{padding:10px 2px 4px}
+.dialer{position:static;margin:8px 0 12px;padding:0;background:transparent;
+  border:0;border-radius:var(--box-radius);box-shadow:none;overflow:visible}
+.dialer[hidden]{display:none!important}
+.dialer-sheet{background:var(--panel);border:1px solid var(--line);
+  border-radius:var(--box-radius);box-shadow:var(--box-shadow);
+  padding:14px 16px 16px;animation:dialer-in 180ms ease-out}
+@keyframes dialer-in{from{transform:translateY(8px);opacity:.6}to{transform:none;opacity:1}}
+.dialer-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px}
+.dialer-head h3{margin:0;font-size:19px}
+.dialer-close{flex:none;width:40px;height:40px;min-height:40px;padding:0;
+  border-radius:50%;background:var(--soft-blue);color:var(--navy);
+  font-size:24px;line-height:1}
+.dialer input{text-align:left;font-size:16px;min-height:50px;padding:12px 14px}
+.dial-pad{grid-template-columns:repeat(3,54px);gap:8px 16px;margin:12px auto 2px}
+.dial-pad button{width:54px;height:54px;min-height:54px;font-size:20px}
+.dialer .row{margin-top:10px}
+.dialer .row button{min-height:48px}
+.dialer .status{margin-top:10px}
+.dialer-contacts-label{margin:12px 4px 5px}
+#dial-contact-list{max-height:168px;overflow-y:auto;overscroll-behavior:contain;
+  padding-bottom:2px;margin-bottom:0}
+#dial-contact-list .chat-row{min-height:56px;padding:6px 10px}
+#dial-contact-list .avatar{width:40px;height:40px;font-size:16px}
+.dialer .group-call-box{margin:10px 0 0}
+.dialer .group-call-box summary.person-row{min-height:52px;padding-top:6px;padding-bottom:6px}
+@media (max-width:380px){
+  .dial-pad{grid-template-columns:repeat(3,50px);gap:7px 13px}
+  .dial-pad button{width:50px;height:50px;min-height:50px}
+  .dialer-sheet{padding-left:13px;padding-right:13px}
+}
+@media (prefers-reduced-motion:reduce){.dialer-sheet{animation:none}}

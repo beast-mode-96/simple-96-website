@@ -2687,6 +2687,8 @@
     if (fab) fab.hidden = view !== "chats";
     var callFab = document.getElementById("new-call-fab");
     if (callFab) callFab.hidden = view !== "calls";
+    var dialerSheet = document.getElementById("dialer");
+    if (dialerSheet) dialerSheet.hidden = true;
     if (view === "settings" || view === "contacts") paintProfile();
     document.querySelectorAll(".view-section").forEach(function (section) {
       section.hidden = section.getAttribute("data-view") !== view;
@@ -2965,13 +2967,20 @@
       box.appendChild(row);
     });
   }
+  function closeDialer() {
+    document.getElementById("dialer").hidden = true;
+  }
   document.getElementById("new-call-fab").addEventListener("click", function () {
     var dialer = document.getElementById("dialer");
     dialer.hidden = !dialer.hidden;
     if (!dialer.hidden) {
       renderDialContacts();
-      document.getElementById("dial-input").focus();
+      document.getElementById("dial-input").focus({ preventScroll: true });
     }
+  });
+  document.getElementById("dialer-close").addEventListener("click", closeDialer);
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") closeDialer();
   });
   document.querySelectorAll("[data-dial]").forEach(function (key) {
     key.addEventListener("click", function () {
