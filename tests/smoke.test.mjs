@@ -33,7 +33,7 @@ test("signaling connect and WebRTC call wiring exist", () => {
 });
 
 test("one theme with a phone layout", () => {
-  assert.match(html, /href="theme\.css\?v=20261227e"/);
+  assert.match(html, /href="theme\.css\?v=20261227f"/);
   assert.doesNotMatch(html, /<style[\s>]|\sstyle\s*=/i);
   assert.match(theme, /@media \(max-width:480px\)/);
 });
@@ -403,12 +403,12 @@ test("live visual fixes: fixed bottom nav, header, composer, sign-in", () => {
 
 test("cache-busting: versioned assets, no-cache headers", () => {
   for (const page of ["index.html", "app.html", "dashboard.html", "privacy.html", "terms.html", "support.html"]) {
-    assert.match(read(page), /href="theme\.css\?v=20261227e"/, page);
+    assert.match(read(page), /href="theme\.css\?v=20261227f"/, page);
     assert.doesNotMatch(read(page), /href="theme\.css"/, page);
   }
-  assert.match(html, /src="home\.js\?v=20261227e"/);
-  assert.match(appHtml, /src="app\.js\?v=20261227e"/);
-  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261227e"/);
+  assert.match(html, /src="home\.js\?v=20261227f"/);
+  assert.match(appHtml, /src="app\.js\?v=20261227f"/);
+  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261227f"/);
   assert.match(read("_headers"), /Cache-Control: no-cache, must-revalidate/);
 });
 
@@ -417,7 +417,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   assert.match(html, /<h2>Log in<\/h2>/);
   assert.match(html, /<h2>Sign up<\/h2>/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
-  assert.match(html, /src="home\.js\?v=20261227e"/);
+  assert.match(html, /src="home\.js\?v=20261227f"/);
   // No app UI on home.
   assert.doesNotMatch(html, /bottom-nav|data-nav=|data-view=/);
   assert.doesNotMatch(html,
@@ -426,7 +426,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   // Full app structure on app.html, same wiring.
   assert.match(appHtml, /class="bottom-nav"/);
   assert.match(appHtml, /rel="canonical" href="https:\/\/simple\.msr4096\.com\/app\.html"/);
-  assert.match(appHtml, /src="app\.js\?v=20261227e"/);
+  assert.match(appHtml, /src="app\.js\?v=20261227f"/);
   assert.doesNotMatch(appHtml, /google-site-verification/);
   // Signup success goes to the app; existing username can continue.
   assert.match(homeJs, /location\.replace\("app\.html"/);
@@ -542,7 +542,7 @@ test("beautiful community welcome home: login and signup only", () => {
   assert.doesNotMatch(theme, /\.welcome-page \.navbar\{[^}]*transparent/);
   // Wiring kept: verification tag, home.js, contact forward, returning user.
   assert.match(html, /google-site-verification/);
-  assert.match(html, /src="home\.js\?v=20261227e"/);
+  assert.match(html, /src="home\.js\?v=20261227f"/);
   assert.match(homeJs, /contactParam/);
   assert.match(homeJs, /app\.html\?contact=/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
@@ -588,7 +588,7 @@ test("gate: app and dashboard closed until log in / sign up", () => {
   // Gate runs in <head> on both inside pages, before body renders.
   for (const page of ["app.html", "dashboard.html"]) {
     const pageHtml = read(page);
-    assert.match(pageHtml, /<script src="gate\.js\?v=20261227e"><\/script>/, page);
+    assert.match(pageHtml, /<script src="gate\.js\?v=20261227f"><\/script>/, page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("</head>"), page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("<body"), page);
     assert.match(pageHtml, /name="robots" content="noindex, nofollow"/, page);
@@ -1261,7 +1261,7 @@ test("in-app relay helper: direct first, TURN fallback, honest limit", async () 
   assert.match(app, /iceRestart: true/);
   assert.match(app, /restart-request/);
   assert.match(app, /setConfiguration\(\{ iceServers: iceServers \}\)/);
-  assert.match(appHtml, /src="relay\.js\?v=20261227e"/);
+  assert.match(appHtml, /src="relay\.js\?v=20261227f"/);
   // Honest limit is written in the helper, never faked.
   assert.match(read("relay.js"), /cannot be a TURN server/);
 });
@@ -1293,8 +1293,9 @@ test("relay helper: adaptive bitrate and usage cap warning", async () => {
   assert.equal(Relay.shouldRestart(3, "failed"), false);
   assert.equal(Relay.shouldRestart(0, "failed"), true);
   assert.match(app, /simple96_relay_usage/);
-  assert.match(app, /fair share/);
-  assert.match(appHtml, /id="relay-usage"/);
+  assert.match(app, /Internal counter only/);
+  assert.doesNotMatch(appHtml, /id="relay-usage"|id="settings-relay-usage"/);
+  assert.doesNotMatch(app, /showRelayUsage|fair share/);
 });
 
 test("relay recovery: state-driven ICE, glare guard, adaptation hold", async () => {
@@ -1345,7 +1346,7 @@ test("relay recovery: state-driven ICE, glare guard, adaptation hold", async () 
   assert.doesNotMatch(app, /directTimer|graceTimer|restartTimer/);
 });
 
-test("comparison pass: nav feedback, friendly empty, 150ms, fab shrink, relay in settings", () => {
+test("comparison pass: nav feedback, friendly empty, 150ms, fab shrink, counter hidden", () => {
   assert.match(theme, /\.bottom-nav button\[aria-current="page"\] \.nav-icon\{[^}]*background:var\(--gold\)/);
   assert.match(theme, /\.bottom-nav button:active\{transform:scale\(\.92\)\}/);
   assert.match(theme, /transition:[^}]*150ms/);
@@ -1356,7 +1357,7 @@ test("comparison pass: nav feedback, friendly empty, 150ms, fab shrink, relay in
   assert.match(app, /No calls yet — your family is one tap away/);
   assert.match(app, /Add your first contact/);
   assert.match(app, /fab-shrink/);
-  assert.match(app, /settings-relay-usage/);
-  assert.match(appHtml, /id="settings-relay-usage"/);
+  assert.doesNotMatch(appHtml, /Relay data|Call help data|settings-relay-usage/);
+  assert.doesNotMatch(app, /"Relay data|"Call help data|showRelayUsage/);
   assert.doesNotMatch(appHtml, /data-nav="status"|cloud sync/i);
 });

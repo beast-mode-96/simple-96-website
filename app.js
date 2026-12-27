@@ -775,40 +775,18 @@
       return JSON.parse(localStorage.getItem(RELAY_USAGE_KEY) || "null");
     } catch (error) { return null; }
   }
+  // Internal counter only: works at the back on this device.
+  // Never shown in the app; no line, no warning for the customer.
   function saveRelayUsage(record) {
     try { localStorage.setItem(RELAY_USAGE_KEY, JSON.stringify(record)); }
     catch (error) {}
-    showRelayUsage(record);
   }
-  function showRelayUsage(record) {
-    var el = document.getElementById("relay-usage");
-    if (!el || !Relay) return;
-    var level = Relay.usageLevel(record || relayUsageRecord());
-    el.textContent = level.bytes > 0
-      ? "Relay data this month: " + Relay.formatBytes(level.bytes) +
-        " of " + Relay.formatBytes(level.capBytes) + " fair share."
-      : "";
-    el.hidden = !(level.bytes > 0);
-    var settingsEl = document.getElementById("settings-relay-usage");
-    if (settingsEl) settingsEl.textContent =
-      Relay.formatBytes(level.bytes) + " of " +
-      Relay.formatBytes(level.capBytes) + " fair share";
-  }
-  showRelayUsage();
   function addRelayBytes(bytes) {
     if (!Relay || !(bytes > 0)) return;
     var record = Relay.addUsage(relayUsageRecord(), bytes);
     var level = Relay.usageLevel(record);
     var mark = level.over ? "over" : (level.warn ? "warn" : "");
-    if (mark && record.warned !== mark) {
-      record.warned = mark;
-      setStatus("call-status", level.over
-        ? "Relay fair share reached this month (" +
-          Relay.formatBytes(level.bytes) + "). Calls still work; " +
-          "direct calls use no relay data."
-        : "Relay data is at " + Math.round(level.ratio * 100) +
-          "% of your monthly fair share.", "warning");
-    }
+    if (mark && record.warned !== mark) record.warned = mark;
     saveRelayUsage(record);
   }
 
@@ -2687,7 +2665,6 @@
     var callFab = document.getElementById("new-call-fab");
     if (callFab) callFab.hidden = view !== "calls";
     if (view === "settings" || view === "contacts") paintProfile();
-    if (view === "settings") showRelayUsage();
     document.querySelectorAll(".view-section").forEach(function (section) {
       section.hidden = section.getAttribute("data-view") !== view;
     });
