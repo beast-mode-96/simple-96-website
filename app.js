@@ -2691,6 +2691,8 @@
     if (callFab) callFab.hidden = view !== "calls";
     var dialerSheet = document.getElementById("dialer");
     if (dialerSheet) dialerSheet.hidden = true;
+    var callOptions = document.getElementById("call-options");
+    if (callOptions) callOptions.hidden = true;
     if (view === "settings" || view === "contacts") paintProfile();
     document.querySelectorAll(".view-section").forEach(function (section) {
       section.hidden = section.getAttribute("data-view") !== view;
@@ -2987,17 +2989,47 @@
   }
   function closeDialer() {
     document.getElementById("dialer").hidden = true;
+    var options = document.getElementById("call-options");
+    if (options) options.hidden = true;
+  }
+  function openDialer() {
+    var dialer = document.getElementById("dialer");
+    dialer.hidden = false;
+    applyCallCategory();
+    renderDialContacts();
+    if (callFilter !== "group") {
+      document.getElementById("dial-input").focus({ preventScroll: true });
+    }
+  }
+  function setCallCategory(kind) {
+    callFilter = kind;
+    document.querySelectorAll("[data-call-filter]").forEach(function (chip) {
+      chip.setAttribute("aria-pressed",
+        chip.getAttribute("data-call-filter") === kind ? "true" : "false");
+    });
+    applyCallCategory();
+    renderCalls();
   }
   document.getElementById("new-call-fab").addEventListener("click", function () {
+    var options = document.getElementById("call-options");
     var dialer = document.getElementById("dialer");
-    dialer.hidden = !dialer.hidden;
-    if (!dialer.hidden) {
-      applyCallCategory();
-      renderDialContacts();
-      if (callFilter !== "group") {
-        document.getElementById("dial-input").focus({ preventScroll: true });
-      }
+    if (callFilter === "all") {
+      dialer.hidden = true;
+      options.hidden = !options.hidden;
+      this.setAttribute("aria-expanded", options.hidden ? "false" : "true");
+      return;
     }
+    options.hidden = true;
+    if (dialer.hidden) openDialer(); else closeDialer();
+  });
+  document.querySelectorAll("[data-call-option]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      document.getElementById("call-options").hidden = true;
+      document.getElementById("new-call-fab")
+        .setAttribute("aria-expanded", "false");
+      setCallCategory(button.getAttribute("data-call-option"));
+      openDialer();
+    });
   });
   document.getElementById("dialer-close").addEventListener("click", closeDialer);
   document.addEventListener("keydown", function (event) {

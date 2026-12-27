@@ -696,3 +696,9 @@ body[data-current-view="info"] .navbar{display:none}
 #dialer[data-category="group"] .dialer-contacts-label,
 #dialer[data-category="group"] #dial-contact-list{display:none}
 #dialer[data-category="group"] .group-call-box{margin-top:0}
+
+/* All Calls floating options */
+.call-options{position:fixed;right:18px;bottom:calc(168px + env(safe-area-inset-bottom));z-index:45;display:grid;gap:8px;width:168px;padding:10px;background:var(--panel);border:1px solid var(--line);border-radius:22px;box-shadow:0 12px 32px rgba(6,18,42,.22)}
+.call-options[hidden]{display:none!important}
+.call-options button{min-height:48px;border-radius:999px;background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:700}
+.call-options button:active{background:var(--gold)}
