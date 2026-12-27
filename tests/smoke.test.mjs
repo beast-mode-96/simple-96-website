@@ -33,7 +33,7 @@ test("signaling connect and WebRTC call wiring exist", () => {
 });
 
 test("one theme with a phone layout", () => {
-  assert.match(html, /href="theme\.css\?v=20261227ay"/);
+  assert.match(html, /href="theme\.css\?v=20261227az"/);
   assert.doesNotMatch(html, /<style[\s>]|\sstyle\s*=/i);
   assert.match(theme, /@media \(max-width:480px\)/);
 });
@@ -252,7 +252,9 @@ test("terms, support, robots and sitemap cover public pages only", () => {
 test("every page: one navbar, app/dashboard header name + call sign only, no footer", () => {
   for (const page of ["index.html", "app.html", "dashboard.html", "privacy.html", "terms.html", "support.html"]) {
     const pageHtml = read(page).replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, "");
-    assert.equal((pageHtml.match(/class="navbar"/g) || []).length, 1, page);
+    // Welcome home is a premium onboarding screen: logo in hero, no navbar.
+    assert.equal((pageHtml.match(/class="navbar"/g) || []).length,
+      page === "index.html" ? 0 : 1, page);
     assert.doesNotMatch(pageHtml, /<footer[\s>]/i, page + " footer cleared");
     if (page === "app.html") assert.doesNotMatch(pageHtml, /href="dashboard\.html"/, page);
     if (page === "app.html" || page === "dashboard.html") {
@@ -414,21 +416,21 @@ test("live visual fixes: fixed bottom nav, header, composer, sign-in", () => {
 
 test("cache-busting: versioned assets, no-cache headers", () => {
   for (const page of ["index.html", "app.html", "dashboard.html", "privacy.html", "terms.html", "support.html"]) {
-    assert.match(read(page), /href="theme\.css\?v=20261227ay"/, page);
+    assert.match(read(page), /href="theme\.css\?v=20261227az"/, page);
     assert.doesNotMatch(read(page), /href="theme\.css"/, page);
   }
-  assert.match(html, /src="home\.js\?v=20261227ay"/);
-  assert.match(appHtml, /src="app\.js\?v=20261227ay"/);
-  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261227ay"/);
+  assert.match(html, /src="home\.js\?v=20261227az"/);
+  assert.match(appHtml, /src="app\.js\?v=20261227az"/);
+  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261227az"/);
   assert.match(read("_headers"), /Cache-Control: no-store, must-revalidate/);
 });
 
 test("home is only log in and sign up; app lives on app.html", () => {
-  assert.match(html, /<h1 id="welcome-title">Welcome to Simple <span><span class="crown-nine">9<\/span>6<\/span><\/h1>/);
+  assert.match(html, /<h1 id="welcome-title">Welcome to Simple <span>96<\/span><\/h1>/);
   assert.match(html, /<h2>Log in<\/h2>/);
   assert.match(html, /<h2>Sign up<\/h2>/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
-  assert.match(html, /src="home\.js\?v=20261227ay"/);
+  assert.match(html, /src="home\.js\?v=20261227az"/);
   // No app UI on home.
   assert.doesNotMatch(html, /bottom-nav|data-nav=|data-view=/);
   assert.doesNotMatch(html,
@@ -437,7 +439,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   // Full app structure on app.html, same wiring.
   assert.match(appHtml, /class="bottom-nav"/);
   assert.match(appHtml, /rel="canonical" href="https:\/\/simple\.msr4096\.com\/app\.html"/);
-  assert.match(appHtml, /src="app\.js\?v=20261227ay"/);
+  assert.match(appHtml, /src="app\.js\?v=20261227az"/);
   assert.doesNotMatch(appHtml, /google-site-verification/);
   // Signup success goes to the app; existing username can continue.
   assert.match(homeJs, /location\.replace\("app\.html"/);
@@ -520,15 +522,15 @@ test("home literally only log in and sign up; Settings heading", () => {
   assert.doesNotMatch(appHtml, /<h2>Get started<\/h2>/);
 });
 
-test("beautiful community welcome home: login and signup only", () => {
+test("professional premium welcome home: login and signup only", () => {
   assert.match(html, /class="welcome-hero"/);
   assert.match(html, /Talk like royal family/);
-  assert.match(html, /<span class="crown-nine">9<\/span>6/);
-  assert.match(html, /rel="icon" type="image\/svg\+xml" href="logo\.svg\?v=20261227ay"/);
-  assert.match(html, /class="brand-logo" src="logo\.svg\?v=20261227ay"/);
+  assert.doesNotMatch(html, /crown-nine|welcome-art|welcome-bubble|welcome-people|Hello!|Assalam-o-Alaikum|Call me/);
+  assert.match(html, /rel="icon" type="image\/svg\+xml" href="logo\.svg\?v=20261227az"/);
+  assert.match(html, /class="welcome-logo brand-logo" src="logo\.svg\?v=20261227az"/);
   assert.match(read("logo.svg"), /crowned nine speech bubble logo[\s\S]*data:image\/webp;base64,/);
   for (const page of ["index.html","app.html","dashboard.html","privacy.html","terms.html","support.html"]) {
-    assert.match(read(page), /class="brand-logo" src="logo\.svg\?v=20261227ay"/, page);
+    assert.match(read(page), /brand-logo" src="logo\.svg\?v=20261227az"/, page);
     assert.match(read(page), /rel="manifest" href="manifest\.webmanifest/, page);
     assert.match(read(page), /name="theme-color" content="#0a1a3c"/, page);
   }
@@ -536,13 +538,12 @@ test("beautiful community welcome home: login and signup only", () => {
   assert.equal(manifest.name, "Simple 96");
   assert.deepEqual(manifest.icons.map((i) => i.sizes), ["192x192", "512x512", "512x512"]);
   for (const icon of ["logo.svg", "icon-192.svg", "icon-512.svg"]) assert.match(read(icon), /data:image\/webp;base64,/);
-  assert.match(theme, /\.crown-nine::before\{[^}]*top:-\.62em;width:\.95em;height:\.58em[^}]*var\(--gold\)[^}]*clip-path:polygon/);
-  assert.match(theme, /\.welcome-hero\{[^}]*padding:22px 10px 4px;overflow:visible/);
-  assert.match(theme, /\.welcome-hero h1\{[^}]*margin:30px 0 8px;padding-top:\.55em/);
-  assert.match(theme, /\.welcome-wrap\{[^}]*padding-top:18px/);
+  assert.match(theme, /\.welcome-logo\{width:76px;height:76px/);
+  assert.match(theme, /\.welcome-page\{background:linear-gradient\(180deg,#0a1a3c/);
+  assert.match(theme, /\.welcome-hero h1\{margin:22px 0 8px/);
+  assert.match(theme, /\.welcome-card\{background:#ffffff;border:0;border-radius:24px/);
   assert.match(theme, /\.welcome-line\{[^}]*font-family:Georgia[^}]*font-style:italic[^}]*font-weight:800[^}]*letter-spacing:\.06em[^}]*color:var\(--gold-dark\)/);
-  assert.match(html, /class="welcome-people"/);
-  assert.match(html, /class="welcome-bubble bubble-a">Hello!</);
+  assert.match(html, /class="welcome-logo brand-logo"/);
   assert.match(html, /<li>Text<\/li>/);
   assert.match(html, /<li>Audio<\/li>/);
   assert.match(html, /<li>Video<\/li>/);
@@ -553,38 +554,23 @@ test("beautiful community welcome home: login and signup only", () => {
   assert.doesNotMatch(html, /href="(dashboard|support)\.html"/);
   assert.doesNotMatch(html, /<footer[\s>]/i);
   // Original CSS shapes only: no external images, no emoji icons.
-  assert.doesNotMatch(html, /<img(?![^>]*class="brand-logo" src="logo\.svg\?v=20261227ay")[\s>]/);
+  assert.doesNotMatch(html, /<img(?![^>]*class="welcome-logo brand-logo" src="logo\.svg\?v=20261227az")[\s>]/);
   assert.doesNotMatch(html, /https?:\/\/[^"']+\.(png|jpg|jpeg|gif|svg|webp)/i);
   assert.doesNotMatch(theme, /--welcome-bg|#e3eefb/);
   assert.match(theme, /--bg:#f7f3ea/);
   assert.match(theme, /.welcome-page\{background:var\(--bg\);overflow-x:clip\}/);
   assert.match(theme, /html,body\{max-width:100vw;overflow-x:hidden\}/);
   assert.match(theme, /\*,\*::before,\*::after\{box-sizing:border-box\}/);
-  assert.match(theme, /\.welcome-hero h1\{position:relative;z-index:2;font-size:clamp\(24px,7vw,34px\)/);
-  assert.match(theme, /\.welcome-person\{[^}]*border-radius:50%/);
-  assert.match(theme, /@keyframes welcome-float/);
-  assert.match(theme, /prefers-reduced-motion:reduce\)\{[\s\S]*welcome-person/);
+  assert.match(theme, /\.welcome-hero h1 span\{color:#d4af37\}/);
   assert.match(theme, /\.welcome-cards\{display:grid;grid-template-columns:1fr;/);
   assert.doesNotMatch(theme, /\.welcome-cards\{[^}]*1fr 1fr/);
-  assert.match(theme, /\.welcome-wrap\{width:min\(560px,calc\(100vw - 16px\)\);max-width:min\(560px,100vw\)/);
+  assert.match(theme, /\.welcome-wrap\{width:min\(520px,calc\(100vw - 32px\)\)/);
   // Outer responsive box around the whole welcome / log in / sign up area.
-  assert.match(theme, /\.welcome-wrap\{[^}]*margin:14px auto 28px[^}]*background:var\(--panel-2\);border:2px solid var\(--line-2\);border-radius:28px[^}]*overflow:visible/);
-  assert.match(theme, /@media \(max-width:720px\)\{[^}]*\.welcome-wrap\{width:calc\(100vw - 16px\);margin:10px auto 20px;border-radius:22px/);
-  assert.match(theme, /@media \(max-width:480px\)\{[\s\S]*?\.welcome-wrap\{width:calc\(100vw - 16px\);max-width:calc\(100vw - 16px\)/);
-  assert.match(theme, /\.welcome-page\{background:var\(--bg\);overflow-x:clip\}/);
-  assert.match(theme, /\.welcome-chips\{flex-wrap:nowrap/);
-  assert.match(theme, /\.welcome-art\{position:relative;height:120px/);
-  // "Call me" bubble paints above the avatar circles, fully visible.
-  assert.match(theme, /\.welcome-bubble\{position:absolute;z-index:3/);
-  assert.match(theme, /\.welcome-people\{position:absolute;z-index:1/);
-  assert.match(theme, /\.bubble-c\{left:4%;bottom:8px/);
-  // Welcome header is solid cream and non-sticky: never overlays content.
-  assert.match(theme,
-    /\.welcome-page \.navbar\{position:static;[^}]*background:var\(--bg\)/);
-  assert.doesNotMatch(theme, /\.welcome-page \.navbar\{[^}]*transparent/);
+  assert.match(theme, /\.welcome-toggle button\[aria-selected="true"\]\{background:linear-gradient\(180deg,#f2d675,#d4af37\)/);
+  assert.doesNotMatch(html, /class="navbar"/);
   // Wiring kept: verification tag, home.js, contact forward, returning user.
   assert.match(html, /google-site-verification/);
-  assert.match(html, /src="home\.js\?v=20261227ay"/);
+  assert.match(html, /src="home\.js\?v=20261227az"/);
   assert.match(homeJs, /contactParam/);
   assert.match(homeJs, /app\.html\?contact=/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
@@ -630,7 +616,7 @@ test("gate: app and dashboard closed until log in / sign up", () => {
   // Gate runs in <head> on both inside pages, before body renders.
   for (const page of ["app.html", "dashboard.html"]) {
     const pageHtml = read(page);
-    assert.match(pageHtml, /<script src="gate\.js\?v=20261227ay"><\/script>/, page);
+    assert.match(pageHtml, /<script src="gate\.js\?v=20261227az"><\/script>/, page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("</head>"), page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("<body"), page);
     assert.match(pageHtml, /name="robots" content="noindex, nofollow"/, page);
@@ -698,9 +684,7 @@ test("recover account: username + phone AND Gmail, no phrase, customer is custod
   assert.match(homeJs, /function noteFail\(\)/);
   assert.match(homeJs, /function resetFails\(\)/);
   assert.match(theme, /\.recover-plate\.recover-hot\{/);
-  // Hero blobs stay inside the art, heading fully clear.
-  assert.match(theme, /\.welcome-art\{[^}]*overflow:hidden/);
-  assert.match(theme, /\.welcome-hero h1\{position:relative;z-index:2/);
+  assert.doesNotMatch(html, /welcome-blob|welcome-person/);
   assert.match(html, /id="recover-form" hidden>/);
   assert.match(homeJs, /recover-toggle/);
   assert.doesNotMatch(html, /Check username|No username checked yet|Not connected yet/);
@@ -1293,7 +1277,7 @@ test("in-app relay helper: direct first, TURN fallback, honest limit", async () 
   assert.match(app, /iceRestart: true/);
   assert.match(app, /restart-request/);
   assert.match(app, /setConfiguration\(\{ iceServers: iceServers \}\)/);
-  assert.match(appHtml, /src="relay\.js\?v=20261227ay"/);
+  assert.match(appHtml, /src="relay\.js\?v=20261227az"/);
   // Honest limit is written in the helper, never faked.
   assert.match(read("relay.js"), /cannot be a TURN server/);
 });

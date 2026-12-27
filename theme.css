@@ -942,3 +942,44 @@ html[data-restore-view="chat"] body.app-page::after{display:none}
   .filter-chip{font-size:14px}
   .filter-count{margin-left:4px;min-width:20px;padding:0 5px}
 }
+
+/* Professional welcome (Sultan 2026-12-27): premium navy and gold,
+   minimal onboarding structure learned from professional messaging
+   apps, original Simple 96 identity. No decorative bubbles, circles
+   or crown art: logo, title, tagline, chips, toggle, card only. */
+.welcome-page{background:linear-gradient(180deg,#0a1a3c 0%,#06122a 55%,#050e22 100%);min-height:100dvh}
+.welcome-wrap{width:min(520px,calc(100vw - 32px));max-width:min(520px,100vw);margin:0 auto;padding:44px 0 40px;background:transparent;border:0;border-radius:0;box-shadow:none}
+.welcome-hero{text-align:center;padding:0 8px}
+.welcome-logo{width:76px;height:76px;border-radius:20px;box-shadow:0 16px 40px rgba(0,0,0,.45),0 0 0 1px rgba(212,175,55,.45)}
+.welcome-hero h1{margin:22px 0 8px;padding:0;font-size:clamp(28px,7vw,36px);font-weight:800;letter-spacing:-.02em;color:#f7f3e8}
+.welcome-hero h1 span{color:#d4af37}
+.welcome-line{color:#f2d675;font-size:clamp(17px,4.8vw,20px);letter-spacing:.04em;text-shadow:none}
+.welcome-line::before,.welcome-line::after{flex-basis:36px;background:linear-gradient(90deg,transparent,rgba(212,175,55,.7))}
+.welcome-line::after{background:linear-gradient(90deg,rgba(212,175,55,.7),transparent)}
+.welcome-chips{margin:22px 0 0;gap:8px}
+.welcome-chips li{background:rgba(247,243,232,.06);border:1px solid rgba(212,175,55,.35);color:#f7f3e8;font-size:14px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:8px 18px;min-height:40px}
+.welcome-toggle{background:rgba(247,243,232,.08);border:1px solid rgba(247,243,232,.14);margin-top:28px;padding:5px}
+.welcome-toggle button{color:rgba(247,243,232,.72);font-weight:600}
+.welcome-toggle button[aria-selected="true"]{background:linear-gradient(180deg,#f2d675,#d4af37);color:#0a1a3c;font-weight:800;box-shadow:0 6px 18px rgba(212,175,55,.35)}
+.welcome-cards{margin-top:16px}
+.welcome-card{background:#ffffff;border:0;border-radius:24px;padding:24px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.welcome-card h2{font-size:21px;letter-spacing:-.01em;color:#0a1a3c}
+.welcome-card label{font-size:14px;font-weight:700;color:#24365e}
+.welcome-card input{border:1px solid #d8dee9;border-radius:14px;background:#fbfcfe}
+.welcome-card input:focus{border-color:#d4af37;box-shadow:0 0 0 3px rgba(212,175,55,.35)}
+.welcome-card .signin-btn{background:#0a1a3c;border:0;border-radius:14px;box-shadow:0 10px 24px rgba(10,26,60,.35)}
+.welcome-card .signin-btn:hover{background:#12295c}
+.welcome-card button.secondary{background:#eef2f8;color:#0a1a3c;border-radius:14px}
+.welcome-card button.secondary:hover{background:#e2eaf5}
+.welcome-card #connect{background:linear-gradient(180deg,#f2d675,#d4af37);color:#0a1a3c;border-radius:14px}
+.welcome-card #connect:disabled{background:#e9e2d2;color:#4c5566}
+.welcome-card .recover-plate{background:#f7f3e8;border:1px solid #e6dcc6;border-radius:14px}
+@media (max-width:480px){
+  .welcome-wrap{width:calc(100vw - 32px);max-width:calc(100vw - 32px);margin:0 auto;padding:36px 0 32px}
+  .welcome-hero{padding:0}
+  .welcome-hero h1{margin:20px 0 6px}
+  .welcome-chips{margin-top:20px}
+  .welcome-chips li{flex:1 1 0;justify-content:center;padding:8px 4px;font-size:13px;min-height:40px}
+  .welcome-toggle{margin-top:24px}
+  .welcome-card{padding:20px;border-radius:22px}
+}

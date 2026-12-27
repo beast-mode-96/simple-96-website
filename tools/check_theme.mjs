@@ -10,7 +10,9 @@ for (const page of pages) {
   if (!/href="theme\.css\?v=[^"]+"/.test(html)) failures.push(page + ": theme.css is not linked");
   if (/<style[\s>]/i.test(html)) failures.push(page + ": style block found");
   if (/\sstyle\s*=/i.test(html)) failures.push(page + ": inline style found");
-  if ((html.match(/class="navbar"/g) || []).length !== 1) failures.push(page + ": navbar count is not 1");
+  // Welcome home is a premium onboarding screen: logo in hero, no navbar.
+  const navCount = (html.match(/class="navbar"/g) || []).length;
+  if (navCount !== (page === "index.html" ? 0 : 1)) failures.push(page + ": navbar count is wrong");
   if (/<footer[\s>]/i.test(html)) failures.push(page + ": footer found (cleared 2026-12-26)");
   if (!/name="viewport"/.test(html)) failures.push(page + ": viewport meta missing (phone layout)");
   // Inside pages link each other; public pages never expose inside.
