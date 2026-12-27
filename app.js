@@ -789,6 +789,10 @@
         " of " + Relay.formatBytes(level.capBytes) + " fair share."
       : "";
     el.hidden = !(level.bytes > 0);
+    var settingsEl = document.getElementById("settings-relay-usage");
+    if (settingsEl) settingsEl.textContent =
+      Relay.formatBytes(level.bytes) + " of " +
+      Relay.formatBytes(level.capBytes) + " fair share";
   }
   showRelayUsage();
   function addRelayBytes(bytes) {
@@ -2417,6 +2421,24 @@
       box.appendChild(item);
     });
   }
+  function friendlyEmpty(title, line, actionLabel, action) {
+    var box = document.createElement("div");
+    box.className = "empty-friendly";
+    var mark = document.createElement("span");
+    mark.className = "empty-mark"; mark.textContent = "96";
+    mark.setAttribute("aria-hidden", "true");
+    var head = document.createElement("strong"); head.textContent = title;
+    var text = document.createElement("span"); text.textContent = line;
+    box.append(mark, head, text);
+    if (actionLabel && action) {
+      var button = document.createElement("button");
+      button.type = "button"; button.className = "chat-empty-action";
+      button.textContent = actionLabel;
+      button.addEventListener("click", action);
+      box.appendChild(button);
+    }
+    return box;
+  }
   function renderCalls() {
     renderCallFavorites();
     var box = document.getElementById("call-list");
@@ -2424,10 +2446,12 @@
     var calls = loadJson(CALLS_KEY, []);
     box.replaceChildren();
     if (!calls.length) {
-      var empty = document.createElement("p");
-      empty.className = "muted chat-empty";
-      empty.textContent = "No calls yet.";
-      box.appendChild(empty);
+      box.appendChild(friendlyEmpty(
+        "No calls yet — your family is one tap away",
+        "Tap the gold call button to start an audio or video call.",
+        "Start a call", function () {
+          document.getElementById("new-call-fab").click();
+        }));
       return;
     }
     calls.forEach(function (call) {
@@ -2482,11 +2506,14 @@
     });
     box.replaceChildren();
     if (!names.length) {
-      var empty = document.createElement("p");
-      empty.className = "muted chat-empty";
-      empty.textContent = query ? "No contacts match your search." :
-        "No contacts yet. Find someone above.";
-      box.appendChild(empty);
+      box.appendChild(query
+        ? friendlyEmpty("No contacts match your search",
+            "Try a username, phone number or Gmail above.")
+        : friendlyEmpty("Add your first contact",
+            "Search a username, phone number or Gmail above, then say hello.",
+            "Invite to Simple 96", function () {
+              document.getElementById("invite-share").click();
+            }));
       return;
     }
     names.forEach(function (name) {
@@ -2564,24 +2591,19 @@
     }
     box.replaceChildren();
     if (!names.length) {
-      var empty = document.createElement("p");
-      empty.className = "muted";
-      empty.className = "muted chat-empty";
-      empty.textContent = query
-        ? "No chats match your search."
-        : chatFilter === "unread"
-          ? "No unread chats."
-          : chatFilter === "favorites"
-            ? "No favorites yet. Tap the star on a chat."
-            : "No chats yet. Find a contact, then say hello.";
-      box.appendChild(empty);
-      if (!query && chatFilter === "all") {
-        var find = document.createElement("button");
-        find.type = "button";
-        find.className = "chat-empty-action";
-        find.textContent = "Find a contact";
-        find.addEventListener("click", function () { showView("contacts"); });
-        box.appendChild(find);
+      if (query) {
+        box.appendChild(friendlyEmpty("No chats match your search",
+          "Try another name or word."));
+      } else if (chatFilter === "unread") {
+        box.appendChild(friendlyEmpty("All caught up",
+          "No unread chats. Nice and quiet."));
+      } else if (chatFilter === "favorites") {
+        box.appendChild(friendlyEmpty("No favorites yet",
+          "Tap the star on a chat to keep your closest people here."));
+      } else {
+        box.appendChild(friendlyEmpty("Your chats will live here",
+          "Find a contact, then say hello. Messages stay on your device.",
+          "Find a contact", function () { showView("contacts"); }));
       }
       return;
     }
@@ -2665,6 +2687,7 @@
     var callFab = document.getElementById("new-call-fab");
     if (callFab) callFab.hidden = view !== "calls";
     if (view === "settings" || view === "contacts") paintProfile();
+    if (view === "settings") showRelayUsage();
     document.querySelectorAll(".view-section").forEach(function (section) {
       section.hidden = section.getAttribute("data-view") !== view;
     });
@@ -2723,6 +2746,24 @@
       showView(button.getAttribute("data-nav"));
     });
   }
+  // Floating button shrinks while scrolling, back when still/top.
+  var fabShrinkTimer = null, fabTicking = false;
+  window.addEventListener("scroll", function () {
+    if (fabTicking) return; fabTicking = true;
+    requestAnimationFrame(function () {
+      fabTicking = false;
+      var shrink = window.scrollY > 80;
+      document.querySelectorAll(".fab").forEach(function (fab) {
+        fab.classList.toggle("fab-shrink", shrink);
+      });
+      clearTimeout(fabShrinkTimer);
+      fabShrinkTimer = setTimeout(function () {
+        document.querySelectorAll(".fab").forEach(function (fab) {
+          fab.classList.remove("fab-shrink");
+        });
+      }, 700);
+    });
+  }, { passive: true });
   window.addEventListener("popstate", function (event) {
     var view = event.state && event.state.simple96View;
     if (event.state && event.state.simple96Root) {

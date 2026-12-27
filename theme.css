@@ -433,3 +433,26 @@ button.settings-link{width:100%;background:transparent;border:0;text-align:left;
 .dial-pad button{min-height:56px;border-radius:50%;background:var(--panel);color:var(--navy);border:1px solid var(--line);font-size:22px;font-weight:800;box-shadow:0 2px 8px rgba(10,31,61,.10)}
 .dial-pad button:active{background:var(--gold)}
 .dial-contact-main{background:transparent;border:0;padding:0;text-align:left;min-height:48px}
+
+/* Comparison pass (DeepSeek, 2026-12-27): selected nav pill,
+   press feedback, friendly empty states, 150ms transitions,
+   floating button shrinks while scrolling. Original design. */
+.bottom-nav button{transition:transform 150ms ease,background-color 150ms ease,color 150ms ease;-webkit-tap-highlight-color:transparent}
+.bottom-nav button:active{transform:scale(.92)}
+.bottom-nav .nav-icon{display:flex;align-items:center;justify-content:center;width:52px;height:28px;border-radius:999px;transition:background-color 150ms ease,transform 150ms ease}
+.bottom-nav .nav-icon svg{width:22px;height:22px}
+.bottom-nav button[aria-current="page"]{background:transparent;color:var(--text)}
+.bottom-nav button[aria-current="page"] .nav-icon{background:var(--gold);transform:scale(1.06)}
+.view-section{animation:view-in 150ms ease}
+@keyframes view-in{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}
+.chat-row,.person-row,.filter-chip,.fab,button{transition:transform 150ms ease,background-color 150ms ease,opacity 150ms ease}
+.chat-row:active,.person-row:active{transform:scale(.99)}
+.fab{transition:transform 150ms ease,opacity 150ms ease,background-color 150ms ease}
+.fab:active{transform:scale(.92)}
+.fab.fab-shrink{transform:scale(.72);opacity:.85}
+.empty-friendly{padding:44px 28px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}
+.empty-friendly .empty-mark{width:64px;height:64px;border-radius:50%;background:var(--soft-blue);border:2px solid var(--gold);display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--navy);font-size:20px}
+.empty-friendly strong{font-size:17px}
+.empty-friendly span{color:var(--muted);max-width:300px}
+.empty-friendly .chat-empty-action{margin-top:8px}
+@media (prefers-reduced-motion:reduce){.view-section{animation:none}.bottom-nav button,.fab,.chat-row{transition:none}}
