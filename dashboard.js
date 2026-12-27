@@ -239,17 +239,17 @@
     var linked = [];
     if (json.hasEmail) linked.push("email");
     if (json.hasPhone) linked.push("phone");
+    document.getElementById("dash-privacy-toggle").checked = Boolean(json.enabled);
     setStatus("dash-discover-state", json.enabled && linked.length
-      ? "On: friends can find you by " + linked.join(" or ") + "."
+      ? "On. Friends can find you by phone or Gmail."
       : json.enabled
-        ? "On, but no email or phone is linked yet. Add one below."
-        : "Off: nobody can find you by email or phone.");
+        ? "On, but add your phone or Gmail in Profile first."
+        : "Off. Nobody can find you by phone or Gmail.");
     // Header call sign connects to calls (Sultan 2026-12-26).
   document.getElementById("header-call").addEventListener("click", function () {
     location.href = "app.html#calls";
   });
-  document.getElementById("dash-discover-on").disabled = Boolean(json.enabled);
-    document.getElementById("dash-discover-off").disabled = !json.enabled;
+  document.getElementById("dash-privacy-toggle").disabled = false;
   }
   function refreshDiscoverState() {
     var username = myUsername();
@@ -279,8 +279,9 @@
         "Choose and connect your username on the home page first.");
       return;
     }
-    var email = document.getElementById("dash-gmail").value.trim();
-    var phone = document.getElementById("dash-phone").value.trim();
+    var email = ""; var phone = "";
+    try { email = localStorage.getItem("simple96_connected_gmail") || ""; } catch (e) {}
+    try { phone = localStorage.getItem("simple96_phone") || ""; } catch (e) {}
     if (enabled && email && !/^[^\s@]+@gmail\.com$/.test(normalizeEmail(email))) {
       setStatus("dash-discover-state", "Gmail is required, like you@gmail.com.");
       return;
@@ -305,8 +306,6 @@
       });
     }).then(function (result) {
       if (!result.json.ok) throw new Error("refused");
-      document.getElementById("dash-gmail").value = "";
-      document.getElementById("dash-phone").value = "";
       showDiscoverState(result.json);
     }).catch(function () {
       setStatus("dash-discover-state",
@@ -318,11 +317,8 @@
   document.getElementById("header-call").addEventListener("click", function () {
     location.href = "app.html#calls";
   });
-  document.getElementById("dash-discover-on").addEventListener("click", function () {
-    setDiscover(true);
-  });
-  document.getElementById("dash-discover-off").addEventListener("click", function () {
-    setDiscover(false);
+  document.getElementById("dash-privacy-toggle").addEventListener("change", function () {
+    setDiscover(this.checked);
   });
 
   // Sign out asks fingerprint first (Sultan 2026-12-26). Cancel or

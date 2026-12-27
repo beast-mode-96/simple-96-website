@@ -332,8 +332,9 @@
   // Phone/Gmail required: validated here, hashed here, only
   // the scrambled code is sent so friends can find this username.
   function signupDiscover() {
-    var gmail = document.getElementById("signup-gmail").value.trim();
-    var phone = document.getElementById("signup-phone").value.trim();
+    var gmail = ""; var phone = "";
+    try { gmail = localStorage.getItem(GMAIL_KEY) || ""; } catch (e) {}
+    try { phone = localStorage.getItem(PHONE_KEY) || ""; } catch (e) {}
     if (!/^[^\s@]+@gmail\.com$/i.test(gmail)) {
       return Promise.reject(new Error("Gmail is required, like you@gmail.com."));
     }
@@ -2264,62 +2265,60 @@
               : "Could not save. Try again.", "warning");
       });
     });
-  document.getElementById("discover-on").addEventListener("click", function () {
+  // Privacy: just ON/OFF. Permission message is on the row;
+  // phone/Gmail come from this device, only scrambled codes leave.
+  var privacyToggle = document.getElementById("privacy-toggle");
+  try { privacyToggle.checked = localStorage.getItem("simple96_privacy_on") !== "0"; } catch (e) { privacyToggle.checked = true; }
+  privacyToggle.addEventListener("change", function () {
+    var on = privacyToggle.checked;
     var username = myUsername();
-    if (!validateUsername(username).ok) {
-      setStatus("name-status", "Choose and connect your username first.");
-      return;
+    function fail(message) {
+      privacyToggle.checked = !on;
+      setStatus("privacy-status", message, "warning");
     }
-    var email = document.getElementById("signup-gmail").value.trim();
-    var phone = document.getElementById("signup-phone").value.trim();
-    if (!email && !phone) {
-      setStatus("name-status", "Add your email or phone above first, then turn this on.");
-      return;
-    }
-    Promise.all([
-      email ? discoverHash("email", email) : Promise.resolve(null),
-      phone ? discoverHash("phone", phone) : Promise.resolve(null),
-    ]).then(function (hashes) {
-      var payload = JSON.stringify(["simple96", "discover-toggle", username,
-        true, hashes[0], hashes[1]]);
-      return signPayload(payload).then(function (signature) {
-        serverUrl = findBase();
-        return postJson("/discover/toggle", {
-          username: username, enabled: true,
-          emailHash: hashes[0], phoneHash: hashes[1], signature: signature,
+    if (!validateUsername(username).ok) { fail("Sign in first, then try again."); return; }
+    privacyToggle.disabled = true;
+    var work;
+    if (on) {
+      var email = ""; var phone = "";
+      try { email = localStorage.getItem(GMAIL_KEY) || ""; } catch (e) {}
+      try { phone = localStorage.getItem(PHONE_KEY) || ""; } catch (e) {}
+      if (!email && !phone) {
+        privacyToggle.disabled = false;
+        fail("Add your phone or Gmail in Profile first.");
+        return;
+      }
+      work = Promise.all([
+        email ? discoverHash("email", email) : Promise.resolve(null),
+        phone ? discoverHash("phone", phone) : Promise.resolve(null),
+      ]).then(function (hashes) {
+        var payload = JSON.stringify(["simple96", "discover-toggle", username,
+          true, hashes[0], hashes[1]]);
+        return signPayload(payload).then(function (signature) {
+          serverUrl = findBase();
+          return postJson("/discover/toggle", {
+            username: username, enabled: true,
+            emailHash: hashes[0], phoneHash: hashes[1], signature: signature,
+          });
         });
       });
-    }).then(function (result) {
-      if (!result.json.ok) throw new Error("refused");
-      setStatus("name-status",
-        "On. Friends who have your email or phone can find @" + username + ".");
-    }).catch(function () {
-      setStatus("name-status", "Could not turn it on. Connect first, then try again.");
-    });
-  });
-  document.getElementById("stop-discover").addEventListener("click", function () {
-    var username = myUsername();
-    if (!validateUsername(username).ok) {
-      setStatus("name-status", "Choose and connect your username first.");
-      return;
+    } else {
+      work = signPayload(JSON.stringify(["simple96", "discover-remove", username]))
+        .then(function (signature) {
+          serverUrl = findBase();
+          return postJson("/discover/remove",
+            { username: username, signature: signature });
+        });
     }
-    signPayload(JSON.stringify(["simple96", "discover-remove", username]))
-      .then(function (signature) {
-        serverUrl = findBase();
-        return postJson("/discover/remove",
-          { username: username, signature: signature });
-      })
-      .then(function (result) {
-        if (!result.json.ok) throw new Error("refused");
-        document.getElementById("signup-gmail").value = "";
-        document.getElementById("signup-phone").value = "";
-        setStatus("name-status",
-          "Done. Nobody can find @" + username + " by email or phone now.");
-      })
-      .catch(function () {
-        setStatus("name-status",
-          "Could not stop it. Connect first, then try again.");
-      });
+    work.then(function (result) {
+      if (!result.json.ok) throw new Error("refused");
+      try { localStorage.setItem("simple96_privacy_on", on ? "1" : "0"); } catch (e) {}
+      setStatus("privacy-status", on
+        ? "On. Friends can find you by phone or Gmail."
+        : "Off. Nobody can find you by phone or Gmail.");
+    }).catch(function () {
+      fail("Could not change it. Try again.");
+    }).then(function () { privacyToggle.disabled = false; });
   });
 
   var contactParam = new URLSearchParams(location.search).get("contact");
