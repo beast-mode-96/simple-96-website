@@ -251,7 +251,7 @@ test("terms, support, robots and sitemap cover public pages only", () => {
 
 test("every page: one navbar, app/dashboard header name + call sign only, no footer", () => {
   for (const page of ["index.html", "app.html", "dashboard.html", "privacy.html", "terms.html", "support.html"]) {
-    const pageHtml = read(page);
+    const pageHtml = read(page).replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, "");
     assert.equal((pageHtml.match(/class="navbar"/g) || []).length, 1, page);
     assert.doesNotMatch(pageHtml, /<footer[\s>]/i, page + " footer cleared");
     if (page === "app.html") assert.doesNotMatch(pageHtml, /href="dashboard\.html"/, page);
@@ -304,7 +304,7 @@ test("professional pass: wording, composer, button states, no tech words", () =>
   assert.match(theme, /min-height:48px/);
   // Customer-clean: no technical words on any public page.
   for (const page of ["index.html", "app.html", "dashboard.html", "privacy.html", "terms.html", "support.html"]) {
-    const pageHtml = read(page);
+    const pageHtml = read(page).replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, "");
     assert.doesNotMatch(pageHtml,
       /signaling|websocket|webrtc|durable object|end to end|encrypted/i, page);
     if (page === "app.html" || page === "support.html") assert.match(pageHtml, /aria-current="page"/, page);
@@ -1373,3 +1373,16 @@ test("A to Z pass: short wording, fast cache, no dead refs", () => {
 });
 
 test("no extra empty boxes",()=>{assert.match(read("theme.css"),/\.status:empty\{display:none/);assert.doesNotMatch(read("app.html"),/signout-box/);assert.equal((read("dashboard.html").match(/class="card"/g)||[]).length,1);assert.doesNotMatch(read("support.html"),/Log in or sign up/);});
+
+test("security headers: CSP header, HSTS, tight connect-src", () => {
+  const headers = read("_headers");
+  assert.match(headers, /Content-Security-Policy:/);
+  assert.match(headers, /Strict-Transport-Security:/);
+  assert.match(headers, /frame-ancestors 'none'/);
+  for (const page of ["index.html", "app.html", "dashboard.html"]) {
+    assert.doesNotMatch(read(page), /connect-src 'self' https: wss:/);
+  }
+  for (const js of ["app.js", "home.js", "dashboard.js", "relay.js"]) {
+    assert.doesNotMatch(read(js), /innerHTML|eval\(|document\.write/);
+  }
+});
