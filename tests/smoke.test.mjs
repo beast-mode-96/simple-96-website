@@ -33,7 +33,7 @@ test("signaling connect and WebRTC call wiring exist", () => {
 });
 
 test("one theme with a phone layout", () => {
-  assert.match(html, /href="theme\.css\?v=20261227y"/);
+  assert.match(html, /href="theme\.css\?v=20261227z"/);
   assert.doesNotMatch(html, /<style[\s>]|\sstyle\s*=/i);
   assert.match(theme, /@media \(max-width:480px\)/);
 });
@@ -110,7 +110,7 @@ test("app structure: chats, calls, contacts, settings, bottom nav", () => {
   assert.doesNotMatch(appHtml, /global-search-btn/);
   assert.match(theme, /\.header-search input\{width:100%/);
   assert.doesNotMatch(appHtml, /id="chat-search"|id="find-username"|id="find-phone"|id="find-gmail"/);
-  assert.match(appHtml, /id="call-list"/);
+  assert.match(appHtml, /id="audio-call-list"/);
   assert.doesNotMatch(appHtml, /id="new-call"/);
   assert.match(appHtml, /id="chats-badge"/);
   assert.match(app, /function showView/);
@@ -414,12 +414,12 @@ test("live visual fixes: fixed bottom nav, header, composer, sign-in", () => {
 
 test("cache-busting: versioned assets, no-cache headers", () => {
   for (const page of ["index.html", "app.html", "dashboard.html", "privacy.html", "terms.html", "support.html"]) {
-    assert.match(read(page), /href="theme\.css\?v=20261227y"/, page);
+    assert.match(read(page), /href="theme\.css\?v=20261227z"/, page);
     assert.doesNotMatch(read(page), /href="theme\.css"/, page);
   }
-  assert.match(html, /src="home\.js\?v=20261227y"/);
-  assert.match(appHtml, /src="app\.js\?v=20261227y"/);
-  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261227y"/);
+  assert.match(html, /src="home\.js\?v=20261227z"/);
+  assert.match(appHtml, /src="app\.js\?v=20261227z"/);
+  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261227z"/);
   assert.match(read("_headers"), /Cache-Control: no-cache, must-revalidate/);
 });
 
@@ -428,7 +428,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   assert.match(html, /<h2>Log in<\/h2>/);
   assert.match(html, /<h2>Sign up<\/h2>/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
-  assert.match(html, /src="home\.js\?v=20261227y"/);
+  assert.match(html, /src="home\.js\?v=20261227z"/);
   // No app UI on home.
   assert.doesNotMatch(html, /bottom-nav|data-nav=|data-view=/);
   assert.doesNotMatch(html,
@@ -437,7 +437,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   // Full app structure on app.html, same wiring.
   assert.match(appHtml, /class="bottom-nav"/);
   assert.match(appHtml, /rel="canonical" href="https:\/\/simple\.msr4096\.com\/app\.html"/);
-  assert.match(appHtml, /src="app\.js\?v=20261227y"/);
+  assert.match(appHtml, /src="app\.js\?v=20261227z"/);
   assert.doesNotMatch(appHtml, /google-site-verification/);
   // Signup success goes to the app; existing username can continue.
   assert.match(homeJs, /location\.replace\("app\.html"/);
@@ -502,11 +502,11 @@ test("beautiful community welcome home: login and signup only", () => {
   assert.match(html, /class="welcome-hero"/);
   assert.match(html, /Talk like royal family/);
   assert.match(html, /<span class="crown-nine">9<\/span>6/);
-  assert.match(html, /rel="icon" type="image\/svg\+xml" href="logo\.svg\?v=20261227y"/);
-  assert.match(html, /class="brand-logo" src="logo\.svg\?v=20261227y"/);
+  assert.match(html, /rel="icon" type="image\/svg\+xml" href="logo\.svg\?v=20261227z"/);
+  assert.match(html, /class="brand-logo" src="logo\.svg\?v=20261227z"/);
   assert.match(read("logo.svg"), /crowned nine speech bubble logo[\s\S]*data:image\/webp;base64,/);
   for (const page of ["index.html","app.html","dashboard.html","privacy.html","terms.html","support.html"]) {
-    assert.match(read(page), /class="brand-logo" src="logo\.svg\?v=20261227y"/, page);
+    assert.match(read(page), /class="brand-logo" src="logo\.svg\?v=20261227z"/, page);
     assert.match(read(page), /rel="manifest" href="manifest\.webmanifest/, page);
     assert.match(read(page), /name="theme-color" content="#0a1a3c"/, page);
   }
@@ -531,7 +531,7 @@ test("beautiful community welcome home: login and signup only", () => {
   assert.doesNotMatch(html, /href="(dashboard|support)\.html"/);
   assert.doesNotMatch(html, /<footer[\s>]/i);
   // Original CSS shapes only: no external images, no emoji icons.
-  assert.doesNotMatch(html, /<img(?![^>]*class="brand-logo" src="logo\.svg\?v=20261227y")[\s>]/);
+  assert.doesNotMatch(html, /<img(?![^>]*class="brand-logo" src="logo\.svg\?v=20261227z")[\s>]/);
   assert.doesNotMatch(html, /https?:\/\/[^"']+\.(png|jpg|jpeg|gif|svg|webp)/i);
   assert.doesNotMatch(theme, /--welcome-bg|#e3eefb/);
   assert.match(theme, /--bg:#f7f3ea/);
@@ -562,7 +562,7 @@ test("beautiful community welcome home: login and signup only", () => {
   assert.doesNotMatch(theme, /\.welcome-page \.navbar\{[^}]*transparent/);
   // Wiring kept: verification tag, home.js, contact forward, returning user.
   assert.match(html, /google-site-verification/);
-  assert.match(html, /src="home\.js\?v=20261227y"/);
+  assert.match(html, /src="home\.js\?v=20261227z"/);
   assert.match(homeJs, /contactParam/);
   assert.match(homeJs, /app\.html\?contact=/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
@@ -608,7 +608,7 @@ test("gate: app and dashboard closed until log in / sign up", () => {
   // Gate runs in <head> on both inside pages, before body renders.
   for (const page of ["app.html", "dashboard.html"]) {
     const pageHtml = read(page);
-    assert.match(pageHtml, /<script src="gate\.js\?v=20261227y"><\/script>/, page);
+    assert.match(pageHtml, /<script src="gate\.js\?v=20261227z"><\/script>/, page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("</head>"), page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("<body"), page);
     assert.match(pageHtml, /name="robots" content="noindex, nofollow"/, page);
@@ -1104,7 +1104,7 @@ test("coder-community patterns: ticks, grouped bubbles, sticky date", () => {
 test("mobile app shell: calls, contacts, settings are app views", () => {
   const calls = appHtml.match(/data-view="calls"[\s\S]*?<\/section>/)[0];
   assert.match(calls, /id="call-favorites"/);
-  assert.match(calls, /Favorites[\s\S]*Group call[\s\S]*Recent[\s\S]*id="call-list"/);
+  assert.match(calls, /Favorites[\s\S]*Group call[\s\S]*Call history[\s\S]*id="audio-call-list"/);
   assert.doesNotMatch(calls, /class="card/);
   const contacts = appHtml.match(/data-view="contacts"[\s\S]*?<\/section>/)[0];
   assert.match(contacts, /id="contact-list"[\s\S]*id="invite-share"/);
@@ -1271,7 +1271,7 @@ test("in-app relay helper: direct first, TURN fallback, honest limit", async () 
   assert.match(app, /iceRestart: true/);
   assert.match(app, /restart-request/);
   assert.match(app, /setConfiguration\(\{ iceServers: iceServers \}\)/);
-  assert.match(appHtml, /src="relay\.js\?v=20261227y"/);
+  assert.match(appHtml, /src="relay\.js\?v=20261227z"/);
   // Honest limit is written in the helper, never faked.
   assert.match(read("relay.js"), /cannot be a TURN server/);
 });
@@ -1364,7 +1364,7 @@ test("comparison pass: nav feedback, friendly empty, 150ms, fab shrink, counter 
   assert.match(theme, /\.empty-friendly/);
   assert.match(app, /function friendlyEmpty/);
   assert.match(app, /Your chats will live here/);
-  assert.match(app, /No calls yet — your family is one tap away/);
+  assert.match(app, /No audio calls yet/);
   assert.match(app, /Add your first contact/);
   assert.match(app, /fab-shrink/);
   assert.doesNotMatch(appHtml, /Relay data|Call help data|settings-relay-usage/);
@@ -1448,4 +1448,25 @@ test("dialer phone fix: round keys, short placeholder, Video pill inside row", (
   assert.match(app, /video\.className = "dial-video-btn"/);
   assert.match(theme, /\.dial-video-btn\{[^}]*border-radius:999px/);
   assert.match(theme, /body:has\(#dialer:not\(\[hidden\]\)\) #new-call-fab\{display:none\}/);
+});
+
+test("call history: audio/video separate, group audio+video combined", () => {
+  const calls = appHtml.match(/data-view="calls"[\s\S]*?<\/section>/)[0];
+  for (const filter of ["all", "audio", "video", "group"]) {
+    assert.match(calls, new RegExp(`data-call-filter="${filter}"`));
+  }
+  assert.match(calls, /Audio calls[\s\S]*id="audio-call-list"[\s\S]*Video calls[\s\S]*id="video-call-list"[\s\S]*Group calls[\s\S]*id="group-call-list"/);
+  assert.doesNotMatch(calls, /id="call-list"|>Recent</);
+  // Dialer keeps separate side-by-side audio/video buttons.
+  assert.match(calls, /<div class="row"><button id="dial-audio"[^>]*>Audio call<\/button><button id="dial-video"[^>]*>Video call<\/button><\/div>/);
+  assert.match(theme, /\.dialer \.row\{flex-wrap:nowrap\}/);
+  // Local history records normalized type + group + members,
+  // including incoming group calls and legacy "audio group" rows.
+  assert.match(app, /function normalizeCall\(call\)/);
+  assert.match(app, /group: call\.group === true \|\| legacyKind\.indexOf\("group"\)/);
+  assert.match(app, /recordCall\(members\.join\(", "\), kind, "outgoing", true, members\)/);
+  assert.match(app, /recordCall\(envelope\.from, kind, "incoming", !!group, group\)/);
+  assert.match(app, /grouped\[call\.group \? "group" : call\.type\]\.push\(call\)/);
+  assert.match(app, /data-call-filter/);
+  assert.match(app, /callFilter !== "all" && callFilter !== name/);
 });

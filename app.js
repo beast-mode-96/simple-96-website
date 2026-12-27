@@ -1237,7 +1237,7 @@
       return;
     }
     setCallActive(true);
-    recordCall(members.join(", "), kind + " group", "outgoing");
+    recordCall(members.join(", "), kind, "outgoing", true, members);
     var group = [myUsername()].concat(members);
     setStatus("call-status", "Group " + kind + " call with " +
       members.map(function (m) { return "@" + m; }).join(", ") + "…");
@@ -1297,7 +1297,7 @@
           })
         : null;
       setCallActive(true);
-      if (!isRestart && !isRebuild) recordCall(envelope.from, kind, "incoming");
+      if (!isRestart && !isRebuild) recordCall(envelope.from, kind, "incoming", !!group, group);
       setStatus("call-status", isRestart || isRebuild
         ? "Reconnecting with @" + envelope.from + "…"
         : group
@@ -2285,6 +2285,7 @@
   var UNREAD_KEY = "simple96_unread";
   var FAVORITES_KEY = "simple96_favorites";
   var chatFilter = "all";
+  var callFilter = "all";
   var VIEW_KEY = "simple96_view";
   var VIEWS = ["chats", "chat", "calls", "contacts", "settings", "info"];
   var currentView = "chats";
@@ -2292,9 +2293,32 @@
     try { return JSON.parse(localStorage.getItem(key) || "null") || fallback; }
     catch (error) { return fallback; }
   }
-  function recordCall(who, kind, direction) {
+  function normalizeCall(call) {
+    call = call || {};
+    var legacyKind = String(call.kind || "");
+    var type = call.type === "video" || legacyKind.indexOf("video") !== -1
+      ? "video" : "audio";
+    var members = Array.isArray(call.members)
+      ? call.members.map(normalize).filter(function (name) {
+          return validateUsername(name).ok;
+        })
+      : [];
+    return {
+      who: String(call.who || ""),
+      type: type,
+      kind: type,
+      group: call.group === true || legacyKind.indexOf("group") !== -1,
+      members: members,
+      direction: call.direction === "incoming" ? "incoming" : "outgoing",
+      at: Number(call.at) || Date.now(),
+    };
+  }
+  function recordCall(who, kind, direction, group, members) {
     var calls = loadJson(CALLS_KEY, []);
-    calls.unshift({ who: who, kind: kind, direction: direction, at: Date.now() });
+    calls.unshift(normalizeCall({
+      who: who, type: kind, direction: direction,
+      group: !!group, members: members || [], at: Date.now(),
+    }));
     try { localStorage.setItem(CALLS_KEY, JSON.stringify(calls.slice(0, 50))); }
     catch (error) {}
     renderCalls();
@@ -2370,51 +2394,90 @@
   }
   function renderCalls() {
     renderCallFavorites();
-    var box = document.getElementById("call-list");
-    if (!box) return;
-    var calls = loadJson(CALLS_KEY, []);
-    box.replaceChildren();
-    if (!calls.length) {
-      box.appendChild(friendlyEmpty(
-        "No calls yet — your family is one tap away",
-        "Tap the gold call button to start an audio or video call.",
-        "Start a call", function () {
-          document.getElementById("new-call-fab").click();
-        }));
-      return;
-    }
-    calls.forEach(function (call) {
-      var row = document.createElement("div");
-      row.className = "chat-row";
-      row.setAttribute("role", "listitem");
-      var avatar = document.createElement("div");
-      avatar.className = "avatar";
-      avatar.textContent = String(call.who || "?").charAt(0);
-      var main = document.createElement("div");
-      main.className = "chat-row-main";
-      var name = document.createElement("div");
-      name.className = "chat-row-name";
-      name.textContent = "@" + call.who;
-      var preview = document.createElement("div");
-      preview.className = "chat-row-preview";
-      var when = new Date(call.at).toLocaleString([], {
-        month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-      preview.textContent = (call.direction === "incoming" ? "Incoming" : "Outgoing") +
-        " " + call.kind + " · " + when;
-      main.append(name, preview);
-      var actions = document.createElement("div");
-      actions.className = "call-actions";
-      ["audio", "video"].forEach(function (kind) {
-        var button = document.createElement("button");
-        button.type = "button";
-        button.className = "icon-btn" + (kind === call.kind ? " call-btn" : "");
-        button.appendChild(callIcon(kind));
-        button.setAttribute("aria-label", kind + " call @" + call.who);
-        button.addEventListener("click", function () { callPerson(call.who, kind); });
-        actions.appendChild(button);
+    var sections = {
+      audio: document.getElementById("audio-call-list"),
+      video: document.getElementById("video-call-list"),
+      group: document.getElementById("group-call-list"),
+    };
+    if (!sections.audio || !sections.video || !sections.group) return;
+    var grouped = { audio: [], video: [], group: [] };
+    loadJson(CALLS_KEY, []).map(normalizeCall).forEach(function (call) {
+      grouped[call.group ? "group" : call.type].push(call);
+    });
+    document.querySelectorAll("[data-call-section]").forEach(function (section) {
+      var name = section.getAttribute("data-call-section");
+      section.hidden = callFilter !== "all" && callFilter !== name;
+    });
+    var emptyText = {
+      audio: "No audio calls yet",
+      video: "No video calls yet",
+      group: "No group calls yet",
+    };
+    Object.keys(sections).forEach(function (sectionName) {
+      var box = sections[sectionName];
+      var calls = grouped[sectionName];
+      box.replaceChildren();
+      if (!calls.length) {
+        var empty = document.createElement("p");
+        empty.className = "call-history-empty";
+        empty.textContent = emptyText[sectionName];
+        box.appendChild(empty);
+        return;
+      }
+      calls.forEach(function (call) {
+        var row = document.createElement("div");
+        row.className = "chat-row";
+        row.setAttribute("role", "listitem");
+        var avatar = document.createElement("div");
+        avatar.className = "avatar";
+        avatar.textContent = call.group ? "96" :
+          String(call.who || "?").charAt(0);
+        var main = document.createElement("div");
+        main.className = "chat-row-main";
+        var name = document.createElement("div");
+        name.className = "chat-row-name";
+        var people = call.members.filter(function (member) {
+          return member !== myUsername();
+        });
+        name.textContent = call.group
+          ? (people.length ? people.map(function (member) {
+              return "@" + member;
+            }).join(", ") : "@" + call.who)
+          : "@" + call.who;
+        var preview = document.createElement("div");
+        preview.className = "chat-row-preview";
+        var when = new Date(call.at).toLocaleString([], {
+          month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+        preview.textContent =
+          (call.direction === "incoming" ? "Incoming" : "Outgoing") +
+          (call.group ? " group " : " ") + call.type + " call · " + when;
+        main.append(name, preview);
+        var actions = document.createElement("div");
+        actions.className = "call-actions";
+        ["audio", "video"].forEach(function (kind) {
+          var button = document.createElement("button");
+          button.type = "button";
+          button.className = "icon-btn" + (kind === call.type ? " call-btn" : "");
+          button.appendChild(callIcon(kind));
+          button.setAttribute("aria-label",
+            (call.group ? "Group " : "") + kind + " call " + name.textContent);
+          button.addEventListener("click", function () {
+            if (call.group) {
+              var members = people.length >= 2 ? people :
+                String(call.who).split(",").map(normalize).filter(function (member) {
+                  return validateUsername(member).ok && member !== myUsername();
+                });
+              document.getElementById("group-members").value = members.join(", ");
+              startGroupCall(kind);
+            } else {
+              callPerson(call.who, kind);
+            }
+          });
+          actions.appendChild(button);
+        });
+        row.append(avatar, main, actions);
+        box.appendChild(row);
       });
-      row.append(avatar, main, actions);
-      box.appendChild(row);
     });
   }
   function renderContacts() {
@@ -2722,6 +2785,16 @@
           other === chip ? "true" : "false");
       });
       renderChatList();
+    });
+  });
+  document.querySelectorAll("[data-call-filter]").forEach(function (chip) {
+    chip.addEventListener("click", function () {
+      callFilter = chip.getAttribute("data-call-filter");
+      document.querySelectorAll("[data-call-filter]").forEach(function (other) {
+        other.setAttribute("aria-pressed",
+          other === chip ? "true" : "false");
+      });
+      renderCalls();
     });
   });
   document.getElementById("contact").addEventListener("input", updateChatHeader);

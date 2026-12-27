@@ -598,3 +598,14 @@ body:has(#dialer:not([hidden])) #new-call-fab{display:none}
   .dial-pad button{width:58px;height:58px;min-height:58px}
   .dial-video-btn{padding:8px 14px}
 }
+
+/* Separate call history (Sultan 2026-12-27): audio and video
+   have their own sections; group audio + video share one list. */
+.call-filter-chips{padding:4px 0 10px}
+.call-history-section{margin-top:8px}
+.call-history-section[hidden]{display:none}
+.call-history-section .settings-group-label{margin-top:14px}
+.call-history-empty{margin:0;padding:16px;border:1px solid var(--line);
+  border-radius:var(--box-radius);background:var(--panel);color:var(--muted);
+  box-shadow:var(--box-shadow);text-align:center}
+.call-actions{display:flex;gap:8px;flex:none}
