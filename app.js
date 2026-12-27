@@ -3076,6 +3076,9 @@
     });
   });
   document.getElementById("dialer-close").addEventListener("click", closeDialer);
+  document.getElementById("dialer").addEventListener("click", function (event) {
+    if (event.target === this) closeDialer();
+  });
   document.addEventListener("keydown", function (event) {
     if (event.key === "Escape") closeDialer();
   });

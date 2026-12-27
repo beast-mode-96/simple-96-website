@@ -702,3 +702,35 @@ body[data-current-view="info"] .navbar{display:none}
 .call-options[hidden]{display:none!important}
 .call-options button{min-height:48px;border-radius:999px;background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:700}
 .call-options button:active{background:var(--gold)}
+
+/* Dialer location (Sultan correction 2026-12-27): full proper
+   size, bottom anchored above the floating navigation.
+   Category stays top, history in the middle behind the overlay;
+   never inline page push. */
+.dialer{position:fixed;inset:0;z-index:80;margin:0;
+  padding:0 12px calc(96px + env(safe-area-inset-bottom));
+  display:flex;align-items:flex-end;justify-content:center;
+  background:rgba(6,18,42,.48);border:0;border-radius:0;
+  box-shadow:none;overflow:hidden}
+.dialer[hidden]{display:none!important}
+.dialer-sheet{width:min(616px,100%);max-height:calc(100dvh - 112px);
+  overflow-y:auto;overscroll-behavior:contain;
+  border-radius:26px;padding:14px 16px 16px;
+  box-shadow:0 18px 44px rgba(6,18,42,.30);
+  animation:dialer-sheet-in 180ms ease-out}
+@keyframes dialer-sheet-in{from{transform:translateY(28px);opacity:.7}to{transform:none;opacity:1}}
+.dialer-head{margin-bottom:8px}
+.dialer input{min-height:48px}
+#dial-pad{gap:8px 16px;margin-top:12px}
+.dial-pad button{width:54px;height:54px;min-height:54px}
+#dial-contact-list{max-height:168px;overflow-y:auto;overscroll-behavior:contain}
+body:has(#dialer:not([hidden])){overflow:hidden}
+body:has(#dialer:not([hidden])) #new-call-fab{display:none}
+/* Empty history pill spans the full row width. */
+.call-history-section .chat-list:has(.call-history-empty){padding-right:0}
+.call-history-empty{width:100%;box-sizing:border-box;border-radius:999px}
+@media (max-width:380px){
+  .dialer{padding-left:10px;padding-right:10px}
+  .dialer-sheet{padding-left:13px;padding-right:13px}
+}
+@media (prefers-reduced-motion:reduce){.dialer-sheet{animation:none}}

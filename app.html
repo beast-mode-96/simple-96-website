@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<script src="gate.js?v=20261227ah"></script>
+<script src="gate.js?v=20261227ai"></script>
 <title>Simple 96 App — Chats, Calls, Contacts</title>
 <meta name="description" content="Simple 96: text messages, audio calls and video calls only. No status, no story, no channel. Messages stay on your device, never on a server.">
 <link rel="canonical" href="https://simple.msr4096.com/app.html">
@@ -17,15 +17,15 @@
 <meta property="og:url" content="https://simple.msr4096.com/app.html">
 <meta name="twitter:card" content="summary">
 <link rel="preconnect" href="https://accounts.google.com">
-<link rel="icon" type="image/svg+xml" href="logo.svg?v=20261227ah">
-<link rel="apple-touch-icon" href="icon-192.svg?v=20261227ah">
-<link rel="manifest" href="manifest.webmanifest?v=20261227ah">
+<link rel="icon" type="image/svg+xml" href="logo.svg?v=20261227ai">
+<link rel="apple-touch-icon" href="icon-192.svg?v=20261227ai">
+<link rel="manifest" href="manifest.webmanifest?v=20261227ai">
 <meta name="theme-color" content="#0a1a3c">
-<link rel="stylesheet" href="theme.css?v=20261227ah">
+<link rel="stylesheet" href="theme.css?v=20261227ai">
 </head>
 <body class="app-page">
 <header class="navbar">
-  <div class="brand"><img class="brand-logo" src="logo.svg?v=20261227ah" alt="" width="44" height="44"> Simple <span>96</span></div>
+  <div class="brand"><img class="brand-logo" src="logo.svg?v=20261227ai" alt="" width="44" height="44"> Simple <span>96</span></div>
   <button id="header-call" class="call-sign" type="button" aria-label="Calls"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg></button>
   <div class="header-search">
     <span class="search-sign" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span>
@@ -104,30 +104,6 @@
       <button type="button" class="filter-chip" data-call-filter="video" aria-pressed="false">Video</button>
       <button type="button" class="filter-chip" data-call-filter="group" aria-pressed="false">Group</button>
     </div>
-    <div class="dialer" id="dialer" hidden>
-      <div class="dialer-sheet" role="region" aria-label="New call">
-        <div class="dialer-head"><h3>New call</h3><button id="dialer-close" class="dialer-close" type="button" aria-label="Close dialer">&times;</button></div>
-        <input type="text" id="dial-input" autocomplete="off" inputmode="text" placeholder="Username or phone" aria-label="Username or phone number to call">
-        <div class="dial-pad" role="group" aria-label="Dial pad">
-          <button type="button" data-dial="1">1</button><button type="button" data-dial="2">2</button><button type="button" data-dial="3">3</button>
-          <button type="button" data-dial="4">4</button><button type="button" data-dial="5">5</button><button type="button" data-dial="6">6</button>
-          <button type="button" data-dial="7">7</button><button type="button" data-dial="8">8</button><button type="button" data-dial="9">9</button>
-          <button type="button" data-dial="+">+</button><button type="button" data-dial="0">0</button><button type="button" id="dial-back" aria-label="Delete last digit">&#9003;</button>
-        </div>
-        <div class="row"><button id="dial-audio" type="button">Audio call</button><button id="dial-video" class="secondary" type="button">Video call</button></div>
-        <div class="status list-status" id="dial-status" role="status" aria-live="polite"></div>
-        <h3 class="settings-group-label dialer-contacts-label">Contacts</h3>
-        <div class="chat-list" id="dial-contact-list" role="list" aria-label="Contacts to call"></div>
-        <details class="group-call-box">
-        <summary class="person-row"><span class="settings-icon" aria-hidden="true">96</span><span class="chat-row-main"><span class="chat-row-name">Group call</span><span class="chat-row-preview">Up to 8 people</span></span><span class="settings-chevron" aria-hidden="true">›</span></summary>
-        <div class="settings-fields">
-          <label for="group-members">Group call — add usernames</label>
-          <input type="text" id="group-members" autocomplete="off" placeholder="friend96, cousin96">
-          <div class="row"><button id="group-audio-call" class="secondary" type="button">Group audio call</button><button id="group-video-call" class="secondary" type="button">Group video call</button></div>
-        </div>
-      </details>
-      </div>
-    </div>
     <h3 class="settings-group-label">Call history</h3>
     <div class="call-history-section" data-call-section="audio">
       <h3 class="settings-group-label">Audio calls</h3>
@@ -181,6 +157,30 @@
   </section>
 
 </main>
+    <div class="dialer" id="dialer" hidden>
+      <div class="dialer-sheet" role="dialog" aria-modal="true" aria-label="New call">
+        <div class="dialer-head"><h3>New call</h3><button id="dialer-close" class="dialer-close" type="button" aria-label="Close dialer">&times;</button></div>
+        <h3 class="settings-group-label dialer-contacts-label">Contacts</h3>
+        <div class="chat-list" id="dial-contact-list" role="list" aria-label="Contacts to call"></div>
+        <input type="text" id="dial-input" autocomplete="off" inputmode="text" placeholder="Username or phone" aria-label="Username or phone number to call">
+        <div class="dial-pad" role="group" aria-label="Dial pad">
+          <button type="button" data-dial="1">1</button><button type="button" data-dial="2">2</button><button type="button" data-dial="3">3</button>
+          <button type="button" data-dial="4">4</button><button type="button" data-dial="5">5</button><button type="button" data-dial="6">6</button>
+          <button type="button" data-dial="7">7</button><button type="button" data-dial="8">8</button><button type="button" data-dial="9">9</button>
+          <button type="button" data-dial="+">+</button><button type="button" data-dial="0">0</button><button type="button" id="dial-back" aria-label="Delete last digit">&#9003;</button>
+        </div>
+        <div class="row"><button id="dial-audio" type="button">Audio call</button><button id="dial-video" class="secondary" type="button">Video call</button></div>
+        <div class="status list-status" id="dial-status" role="status" aria-live="polite"></div>
+        <details class="group-call-box">
+        <summary class="person-row"><span class="settings-icon" aria-hidden="true">96</span><span class="chat-row-main"><span class="chat-row-name">Group call</span><span class="chat-row-preview">Up to 8 people</span></span><span class="settings-chevron" aria-hidden="true">›</span></summary>
+        <div class="settings-fields">
+          <label for="group-members">Group call — add usernames</label>
+          <input type="text" id="group-members" autocomplete="off" placeholder="friend96, cousin96">
+          <div class="row"><button id="group-audio-call" class="secondary" type="button">Group audio call</button><button id="group-video-call" class="secondary" type="button">Group video call</button></div>
+        </div>
+      </details>
+      </div>
+    </div>
 <button id="new-chat-fab" class="fab" type="button" aria-label="New chat"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
 <div id="call-options" class="call-options" role="menu" aria-label="Choose call type" hidden>
 <button type="button" role="menuitem" data-call-option="audio">Audio call</button>
@@ -194,8 +194,8 @@
   <button type="button" data-nav="contacts"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span><span class="nav-label">Contacts</span></button>
   <button type="button" data-nav="settings"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span class="nav-label">Settings</span></button>
 </nav>
-<script src="fingerprint.js?v=20261227ah"></script>
-<script src="relay.js?v=20261227ah"></script>
-<script src="app.js?v=20261227ah"></script>
+<script src="fingerprint.js?v=20261227ai"></script>
+<script src="relay.js?v=20261227ai"></script>
+<script src="app.js?v=20261227ai"></script>
 </body>
 </html>

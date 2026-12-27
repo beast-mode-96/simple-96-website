@@ -33,7 +33,7 @@ test("signaling connect and WebRTC call wiring exist", () => {
 });
 
 test("one theme with a phone layout", () => {
-  assert.match(html, /href="theme\.css\?v=20261227ag"/);
+  assert.match(html, /href="theme\.css\?v=20261227ai"/);
   assert.doesNotMatch(html, /<style[\s>]|\sstyle\s*=/i);
   assert.match(theme, /@media \(max-width:480px\)/);
 });
@@ -414,12 +414,12 @@ test("live visual fixes: fixed bottom nav, header, composer, sign-in", () => {
 
 test("cache-busting: versioned assets, no-cache headers", () => {
   for (const page of ["index.html", "app.html", "dashboard.html", "privacy.html", "terms.html", "support.html"]) {
-    assert.match(read(page), /href="theme\.css\?v=20261227ag"/, page);
+    assert.match(read(page), /href="theme\.css\?v=20261227ai"/, page);
     assert.doesNotMatch(read(page), /href="theme\.css"/, page);
   }
-  assert.match(html, /src="home\.js\?v=20261227ag"/);
-  assert.match(appHtml, /src="app\.js\?v=20261227ag"/);
-  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261227ag"/);
+  assert.match(html, /src="home\.js\?v=20261227ai"/);
+  assert.match(appHtml, /src="app\.js\?v=20261227ai"/);
+  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261227ai"/);
   assert.match(read("_headers"), /Cache-Control: no-cache, must-revalidate/);
 });
 
@@ -428,7 +428,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   assert.match(html, /<h2>Log in<\/h2>/);
   assert.match(html, /<h2>Sign up<\/h2>/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
-  assert.match(html, /src="home\.js\?v=20261227ag"/);
+  assert.match(html, /src="home\.js\?v=20261227ai"/);
   // No app UI on home.
   assert.doesNotMatch(html, /bottom-nav|data-nav=|data-view=/);
   assert.doesNotMatch(html,
@@ -437,7 +437,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   // Full app structure on app.html, same wiring.
   assert.match(appHtml, /class="bottom-nav"/);
   assert.match(appHtml, /rel="canonical" href="https:\/\/simple\.msr4096\.com\/app\.html"/);
-  assert.match(appHtml, /src="app\.js\?v=20261227ag"/);
+  assert.match(appHtml, /src="app\.js\?v=20261227ai"/);
   assert.doesNotMatch(appHtml, /google-site-verification/);
   // Signup success goes to the app; existing username can continue.
   assert.match(homeJs, /location\.replace\("app\.html"/);
@@ -502,11 +502,11 @@ test("beautiful community welcome home: login and signup only", () => {
   assert.match(html, /class="welcome-hero"/);
   assert.match(html, /Talk like royal family/);
   assert.match(html, /<span class="crown-nine">9<\/span>6/);
-  assert.match(html, /rel="icon" type="image\/svg\+xml" href="logo\.svg\?v=20261227ag"/);
-  assert.match(html, /class="brand-logo" src="logo\.svg\?v=20261227ag"/);
+  assert.match(html, /rel="icon" type="image\/svg\+xml" href="logo\.svg\?v=20261227ai"/);
+  assert.match(html, /class="brand-logo" src="logo\.svg\?v=20261227ai"/);
   assert.match(read("logo.svg"), /crowned nine speech bubble logo[\s\S]*data:image\/webp;base64,/);
   for (const page of ["index.html","app.html","dashboard.html","privacy.html","terms.html","support.html"]) {
-    assert.match(read(page), /class="brand-logo" src="logo\.svg\?v=20261227ag"/, page);
+    assert.match(read(page), /class="brand-logo" src="logo\.svg\?v=20261227ai"/, page);
     assert.match(read(page), /rel="manifest" href="manifest\.webmanifest/, page);
     assert.match(read(page), /name="theme-color" content="#0a1a3c"/, page);
   }
@@ -531,7 +531,7 @@ test("beautiful community welcome home: login and signup only", () => {
   assert.doesNotMatch(html, /href="(dashboard|support)\.html"/);
   assert.doesNotMatch(html, /<footer[\s>]/i);
   // Original CSS shapes only: no external images, no emoji icons.
-  assert.doesNotMatch(html, /<img(?![^>]*class="brand-logo" src="logo\.svg\?v=20261227ag")[\s>]/);
+  assert.doesNotMatch(html, /<img(?![^>]*class="brand-logo" src="logo\.svg\?v=20261227ai")[\s>]/);
   assert.doesNotMatch(html, /https?:\/\/[^"']+\.(png|jpg|jpeg|gif|svg|webp)/i);
   assert.doesNotMatch(theme, /--welcome-bg|#e3eefb/);
   assert.match(theme, /--bg:#f7f3ea/);
@@ -562,7 +562,7 @@ test("beautiful community welcome home: login and signup only", () => {
   assert.doesNotMatch(theme, /\.welcome-page \.navbar\{[^}]*transparent/);
   // Wiring kept: verification tag, home.js, contact forward, returning user.
   assert.match(html, /google-site-verification/);
-  assert.match(html, /src="home\.js\?v=20261227ag"/);
+  assert.match(html, /src="home\.js\?v=20261227ai"/);
   assert.match(homeJs, /contactParam/);
   assert.match(homeJs, /app\.html\?contact=/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
@@ -608,7 +608,7 @@ test("gate: app and dashboard closed until log in / sign up", () => {
   // Gate runs in <head> on both inside pages, before body renders.
   for (const page of ["app.html", "dashboard.html"]) {
     const pageHtml = read(page);
-    assert.match(pageHtml, /<script src="gate\.js\?v=20261227ag"><\/script>/, page);
+    assert.match(pageHtml, /<script src="gate\.js\?v=20261227ai"><\/script>/, page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("</head>"), page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("<body"), page);
     assert.match(pageHtml, /name="robots" content="noindex, nofollow"/, page);
@@ -1018,7 +1018,7 @@ test("chats view shows only the chat list", () => {
   const contacts = appHtml.match(/data-view="contacts"[\s\S]*?<\/section>/)[0];
   assert.doesNotMatch(contacts, /id="contact"|open-contact-chat|find-box/);
   const calls = appHtml.match(/data-view="calls"[\s\S]*?<\/section>/)[0];
-  assert.match(calls, /id="group-members"/);
+  assert.match(appHtml, /id="group-members"/);
   const settings = appHtml.slice(appHtml.lastIndexOf('data-view="settings"'));
   assert.match(settings, /id="connect"[^>]*>Connect</);
   assert.match(settings, /id="sign-out"[^>]*>Sign out</);
@@ -1105,7 +1105,7 @@ test("mobile app shell: calls, contacts, settings are app views", () => {
   const calls = appHtml.match(/data-view="calls"[\s\S]*?<\/section>/)[0];
   assert.doesNotMatch(calls, /id="call-favorites"/);
   assert.match(calls, /Call history[\s\S]*id="audio-call-list"/);
-  assert.match(calls, /call-filter-chips[\s\S]*id="dialer"[\s\S]*Call history/);
+  assert.match(calls, /call-filter-chips[\s\S]*Call history/);
   assert.doesNotMatch(calls, /class="card/);
   const contacts = appHtml.match(/data-view="contacts"[\s\S]*?<\/section>/)[0];
   assert.match(contacts, /id="contact-list"[\s\S]*id="invite-share"/);
@@ -1272,7 +1272,7 @@ test("in-app relay helper: direct first, TURN fallback, honest limit", async () 
   assert.match(app, /iceRestart: true/);
   assert.match(app, /restart-request/);
   assert.match(app, /setConfiguration\(\{ iceServers: iceServers \}\)/);
-  assert.match(appHtml, /src="relay\.js\?v=20261227ag"/);
+  assert.match(appHtml, /src="relay\.js\?v=20261227ai"/);
   // Honest limit is written in the helper, never faked.
   assert.match(read("relay.js"), /cannot be a TURN server/);
 });
@@ -1510,17 +1510,17 @@ test("calls top has no favorites or group card, group start in dialer", () => {
   assert.match(app, /data-call-filter="group"/);
 });
 
-test("category buttons on top, dialer below them, history below dialer", () => {
+test("category buttons on top, dialer overlay sheet, history behind it", () => {
   const calls = appHtml.match(/data-view="calls"[\s\S]*?<\/section>/)[0];
   const chipsAt = calls.indexOf("call-filter-chips");
   const dialerAt = calls.indexOf('id="dialer"');
   const historyAt = calls.indexOf("Call history");
-  assert.ok(chipsAt > -1 && chipsAt < dialerAt && dialerAt < historyAt);
+  assert.ok(chipsAt > -1 && historyAt > chipsAt && dialerAt === -1);
   for (const f of ["all", "audio", "video", "group"]) {
-    assert.ok(calls.indexOf(`data-call-filter="${f}"`) < dialerAt, f);
+    assert.ok(calls.indexOf(`data-call-filter="${f}"`) > -1, f);
   }
-  const sheet = calls.slice(dialerAt);
-  assert.match(sheet, /class="dialer-sheet" role="region" aria-label="New call"/);
+  const sheet = appHtml.slice(appHtml.indexOf('id="dialer"'));
+  assert.match(sheet, /class="dialer-sheet" role="dialog" aria-modal="true" aria-label="New call"/);
   assert.match(sheet, /id="dialer-close"[^>]*aria-label="Close dialer"/);
   assert.doesNotMatch(appHtml, />Dialer</);
   // Normal call-button order: input, keypad, then Audio/Video.
@@ -1530,7 +1530,7 @@ test("category buttons on top, dialer below them, history below dialer", () => {
   const contactsAt = sheet.indexOf('id="dial-contact-list"');
   const groupAt = sheet.indexOf("group-call-box");
   assert.ok(inputAt > -1 && inputAt < padAt && padAt < audioAt);
-  assert.ok(audioAt < contactsAt && contactsAt < groupAt);
+  assert.ok(contactsAt < inputAt && audioAt < groupAt);
   assert.match(theme, /\.dialer input\{text-align:left/);
   assert.match(theme, /\.dial-pad\{grid-template-columns:repeat\(3,54px\)/);
   assert.match(app, /getElementById\("dialer-close"\)\.addEventListener\("click", closeDialer\)/);
@@ -1574,4 +1574,28 @@ test("calls category persists across refresh via hash and storage", () => {
   assert.match(app, /view === "calls" \? "\/" \+ callFilter/);
   assert.match(app, /simple96CallFilter: callFilter/);
   assert.match(app, /applyCallCategory\(\);\s*showView\(contactParam/);
+});
+
+test("dialer full size bottom above navigation, empty history full width", () => {
+  assert.ok(appHtml.indexOf('id="dialer"') > appHtml.indexOf("</main>"));
+  assert.match(theme, /\.dialer\{position:fixed;inset:0;z-index:80/);
+  assert.match(theme, /align-items:flex-end/);
+  assert.match(theme, /\.dialer-sheet\{width:min\(616px,100%\);max-height:calc\(100dvh - 112px\)/);
+  assert.match(theme, /#dial-contact-list\{max-height:168px;overflow-y:auto/);
+  assert.match(theme, /body:has\(#dialer:not\(\[hidden\]\)\)\{overflow:hidden\}/);
+  assert.match(theme, /\.chat-list:has\(\.call-history-empty\)\{padding-right:0\}/);
+  assert.match(theme, /\.call-history-empty\{width:100%;box-sizing:border-box;border-radius:999px\}/);
+  assert.match(app, /getElementById\("dialer"\)\.addEventListener\("click"/);
+  assert.match(app, /if \(event\.target === this\) closeDialer\(\)/);
+});
+
+test("dialer anchored above navigation, category top history middle", () => {
+  assert.match(theme, /padding:0 12px calc\(96px \+ env\(safe-area-inset-bottom\)\)/);
+  assert.doesNotMatch(theme, /body:has\(#dialer:not\(\[hidden\]\)\) \.bottom-nav/);
+});
+
+test("order category history contacts above dialer at bottom", () => {
+  const sheet = appHtml.slice(appHtml.indexOf('id="dialer"'));
+  assert.ok(sheet.indexOf('id="dial-contact-list"') < sheet.indexOf('id="dial-input"'));
+  assert.ok(sheet.indexOf('id="dial-input"') < sheet.indexOf('class="dial-pad"'));
 });
