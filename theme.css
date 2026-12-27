@@ -734,3 +734,9 @@ body:has(#dialer:not([hidden])) #new-call-fab{display:none}
   .dialer-sheet{padding-left:13px;padding-right:13px}
 }
 @media (prefers-reduced-motion:reduce){.dialer-sheet{animation:none}}
+
+/* Audio/Video category already names the type at the top:
+   no repeated section heading in those categories. All keeps
+   its Audio/Video/Group section headings. */
+body[data-call-filter="audio"] [data-call-section="audio"]>.settings-group-label,
+body[data-call-filter="video"] [data-call-section="video"]>.settings-group-label{display:none}

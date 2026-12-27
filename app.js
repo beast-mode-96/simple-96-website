@@ -2433,8 +2433,9 @@
         : callFilter !== name;
     });
     var emptyText = {
-      audio: totalCalls || callFilter !== "all" ? "No audio calls yet" : "No calls yet",
-      video: "No video calls yet",
+      audio: callFilter === "audio" ? "No calls yet"
+        : totalCalls ? "No audio calls yet" : "No calls yet",
+      video: callFilter === "video" ? "No calls yet" : "No video calls yet",
       group: "No group calls yet",
     };
     Object.keys(sections).forEach(function (sectionName) {
@@ -2478,7 +2479,9 @@
             " · " + at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
         preview.textContent =
           (call.direction === "incoming" ? "Incoming" : "Outgoing") +
-          (call.group ? " group " : " ") + call.type + " · " + when;
+          (callFilter === "audio" || callFilter === "video"
+            ? "" : (call.group ? " group " : " ") + call.type) +
+          " · " + when;
         main.append(name, preview);
         var actions = document.createElement("div");
         actions.className = "call-actions";
@@ -2859,6 +2862,7 @@
   }
   function applyCallCategory() {
     paintCallFilter();
+    document.body.setAttribute("data-call-filter", callFilter);
     var dialer = document.getElementById("dialer");
     if (!dialer) return;
     dialer.setAttribute("data-category", callFilter);
