@@ -131,6 +131,111 @@
     catch (error) {}
     updateBlockButton();
   }
+  // Platform block: signed to the server, which keeps only a
+  // hashed pair and refuses the blocked sender/caller for text,
+  // location and calls. Local list is just this phone's view.
+  var BLOCKED_HASHES_KEY = "simple96_blocked_hashes";
+  function blockTargetHash(username) {
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(
+      "simple96-block-target:" + normalize(username))).then(function (digest) {
+      return "sha256:" + Array.from(new Uint8Array(digest)).map(function (byte) {
+        return byte.toString(16).padStart(2, "0");
+      }).join("");
+    });
+  }
+  function blockedHashes() {
+    try {
+      var list = JSON.parse(localStorage.getItem(BLOCKED_HASHES_KEY) || "[]");
+      return Array.isArray(list) ? list : [];
+    } catch (error) { return []; }
+  }
+  function saveBlockedHashes(list) {
+    try { localStorage.setItem(BLOCKED_HASHES_KEY, JSON.stringify(list)); }
+    catch (error) {}
+  }
+  function postBlock(contact, blocked) {
+    var username = myUsername();
+    var payload = JSON.stringify(["simple96", "block", username,
+      normalize(contact), blocked === true]);
+    return signPayload(payload).then(function (signature) {
+      var base = serverUrl || findBase();
+      return fetch(base + "/block", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ username: username, target: normalize(contact),
+          blocked: blocked === true, signature: signature }),
+      }).then(function (response) { return response.json(); });
+    }).then(function (json) {
+      if (!json || !json.ok) throw new Error("block failed");
+      return blockTargetHash(contact).then(function (hash) {
+        var list = blockedHashes().filter(function (item) { return item !== hash; });
+        if (blocked) list.push(hash);
+        saveBlockedHashes(list);
+      });
+    });
+  }
+  var blockSyncDone = false;
+  function syncBlocks() {
+    if (blockSyncDone) return;
+    blockSyncDone = true;
+    var username = myUsername();
+    if (!validateUsername(username).ok) return;
+    var payload = JSON.stringify(["simple96", "block-sync", username]);
+    signPayload(payload).then(function (signature) {
+      var base = serverUrl || findBase();
+      return fetch(base + "/block/sync", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ username: username, signature: signature }),
+      }).then(function (response) { return response.json(); });
+    }).then(function (json) {
+      if (!json || !json.ok || !Array.isArray(json.hashes)) return;
+      saveBlockedHashes(json.hashes);
+      // Match hashes against names this phone already knows; the
+      // server never sends a plain block list.
+      var candidates = {};
+      blockedList().forEach(function (name) { candidates[name] = true; });
+      try {
+        JSON.parse(localStorage.getItem(MSG_KEY) || "[]").forEach(function (item) {
+          if (item.from) candidates[normalize(item.from)] = true;
+          if (item.to) candidates[normalize(item.to)] = true;
+        });
+        JSON.parse(localStorage.getItem("simple96_favorites") || "[]")
+          .forEach(function (name) { candidates[normalize(name)] = true; });
+      } catch (error) {}
+      var contactEl = document.getElementById("contact");
+      if (contactEl && contactEl.value) candidates[normalize(contactEl.value)] = true;
+      delete candidates[username];
+      var names = Object.keys(candidates).filter(function (name) {
+        return validateUsername(name).ok;
+      });
+      return Promise.all(names.map(function (name) {
+        return blockTargetHash(name).then(function (hash) {
+          return { name: name, hash: hash };
+        });
+      })).then(function (pairs) {
+        var matched = pairs.filter(function (pair) {
+          return json.hashes.indexOf(pair.hash) !== -1;
+        }).map(function (pair) { return pair.name; });
+        // Local-only blocks from before platform block move up.
+        var localOnly = blockedList().filter(function (name) {
+          return matched.indexOf(name) === -1;
+        });
+        var merged = matched.concat(localOnly);
+        try { localStorage.setItem(BLOCKED_KEY, JSON.stringify(merged)); }
+        catch (error) {}
+        updateBlockButton();
+        refreshPresence();
+        var chain = Promise.resolve();
+        localOnly.forEach(function (name) {
+          chain = chain.then(function () {
+            return postBlock(name, true).catch(function () {});
+          });
+        });
+        return chain;
+      });
+    }).catch(function () { blockSyncDone = false; });
+  }
   function updateBlockButton() {
     var button = document.getElementById("block-contact");
     if (!button) return;
@@ -148,6 +253,19 @@
     button.title = label;
     var labelNode = document.getElementById("block-contact-label");
     if (labelNode) labelNode.textContent = label;
+    // A block synced from another login may only be known as a
+    // hash until this contact is opened; match it then.
+    if (contact && !blocked && blockedHashes().length &&
+        updateBlockButton.checked !== contact) {
+      updateBlockButton.checked = contact;
+      blockTargetHash(contact).then(function (hash) {
+        if (blockedHashes().indexOf(hash) !== -1 &&
+            normalize(document.getElementById("contact").value) === contact) {
+          setBlocked(contact, true);
+          refreshPresence();
+        }
+      }).catch(function () {});
+    }
   }
 
   // Presence: existing lookup online state, shown in chat header.
@@ -1614,6 +1732,7 @@
         }
         if (envelope.from && isBlocked(envelope.from)) return;
         if (envelope.type === "connected") {
+          syncBlocks();
           try { localStorage.setItem(SESSION_KEY, "1"); } catch (error) {}
           document.getElementById("connect").textContent = "Connected";
           { const el = document.getElementById("server-status");
@@ -1878,9 +1997,16 @@
       if (!yes) return;
       setBlocked(contact, blocked);
       refreshPresence();
-      setStatus("call-status", blocked
-        ? "@" + contact + " blocked on Simple 96."
-        : "@" + contact + " unblocked on Simple 96.");
+      postBlock(contact, blocked).then(function () {
+        setStatus("call-status", blocked
+          ? "@" + contact + " blocked on Simple 96."
+          : "@" + contact + " unblocked on Simple 96.");
+      }).catch(function () {
+        setBlocked(contact, !blocked);
+        refreshPresence();
+        setStatus("call-status",
+          "Could not save. Check your internet and try again.", "warning");
+      });
     });
   });
 

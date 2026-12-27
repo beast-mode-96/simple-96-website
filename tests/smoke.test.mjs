@@ -498,7 +498,12 @@ test("96 Live Chat phase: User unavailable, presence, Simple 96 block", () => {
   assert.match(app, /" blocked on Simple 96\."/);
   assert.match(app, /" unblocked on Simple 96\."/);
   assert.doesNotMatch(app, /[Bb]lock[^\n]*\bdevice\b/);
-  assert.doesNotMatch(app, /postJson\("\/block/);
+  // Platform block: signed server record + sync on login.
+  assert.match(app, /"simple96", "block", username/);
+  assert.match(app, /base \+ "\/block"/);
+  assert.match(app, /base \+ "\/block\/sync"/);
+  assert.match(app, /syncBlocks\(\);/);
+  assert.doesNotMatch(app, /on this device\?/);
 });
 
 test("home literally only log in and sign up; Settings heading", () => {
