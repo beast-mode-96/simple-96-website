@@ -2018,6 +2018,12 @@
   }
   document.getElementById("edit-connect-gmail")
     .addEventListener("click", function () {
+      // Change Gmail button is always visible in Profile (Sultan
+      // 2026-12-27): enter edit mode first so Save (fingerprint +
+      // 96) is ready after Connect Gmail.
+      if (!document.getElementById("profile-edit").hidden) {
+        document.getElementById("profile-edit").click();
+      }
       setStatus("edit-username-status", "Opening Google…");
       loadGoogleScript().then(function () {
         var client = google.accounts.oauth2.initTokenClient({
@@ -2073,7 +2079,6 @@
       ["edit-name", "edit-username", "edit-phone"].forEach(function (id) {
         document.getElementById(id).readOnly = false;
       });
-      document.getElementById("edit-connect-gmail").hidden = false;
       document.getElementById("profile-edit-actions").hidden = false;
       document.getElementById("profile-edit").hidden = true;
     });
@@ -2082,7 +2087,6 @@
       ["edit-name", "edit-username", "edit-phone"].forEach(function (id) {
         document.getElementById(id).readOnly = true;
       });
-      document.getElementById("edit-connect-gmail").hidden = true;
       document.getElementById("profile-edit-actions").hidden = true;
       document.getElementById("profile-edit").hidden = false;
       setStatus("edit-username-status", "");
@@ -2196,8 +2200,7 @@
         ["edit-name", "edit-username", "edit-phone"].forEach(function (id) {
           document.getElementById(id).readOnly = true;
         });
-        document.getElementById("edit-connect-gmail").hidden = true;
-        document.getElementById("profile-edit-actions").hidden = true;
+          document.getElementById("profile-edit-actions").hidden = true;
         document.getElementById("profile-edit").hidden = false;
         paintProfile();
         var done = function (extra) {
