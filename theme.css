@@ -684,3 +684,15 @@ body[data-current-view="info"] .navbar{display:none}
   .dialer-sheet{padding-left:13px;padding-right:13px}
 }
 @media (prefers-reduced-motion:reduce){.dialer-sheet{animation:none}}
+
+/* Category behavior: only the selected kind in the dialer. */
+#dialer[data-category="audio"] #dial-video,
+#dialer[data-category="audio"] .group-call-box,
+#dialer[data-category="video"] #dial-audio,
+#dialer[data-category="video"] .group-call-box{display:none}
+#dialer[data-category="group"] #dial-input,
+#dialer[data-category="group"] .dial-pad,
+#dialer[data-category="group"] .dialer-sheet>.row,
+#dialer[data-category="group"] .dialer-contacts-label,
+#dialer[data-category="group"] #dial-contact-list{display:none}
+#dialer[data-category="group"] .group-call-box{margin-top:0}

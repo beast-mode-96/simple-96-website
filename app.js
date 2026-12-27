@@ -2463,7 +2463,9 @@
         main.append(name, preview);
         var actions = document.createElement("div");
         actions.className = "call-actions";
-        ["audio", "video"].forEach(function (kind) {
+        (callFilter === "audio" ? ["audio"]
+          : callFilter === "video" ? ["video"]
+          : ["audio", "video"]).forEach(function (kind) {
           var button = document.createElement("button");
           button.type = "button";
           button.className = "icon-btn" + (kind === call.type ? " call-btn" : "");
@@ -2798,6 +2800,17 @@
       renderChatList();
     });
   });
+  // Category behavior (Sultan 2026-12-27): Audio shows only the
+  // audio dialer/button/history, Video only video, Group only
+  // group, All shows everything.
+  function applyCallCategory() {
+    var dialer = document.getElementById("dialer");
+    if (!dialer) return;
+    dialer.setAttribute("data-category", callFilter);
+    var groupBox = dialer.querySelector(".group-call-box");
+    if (groupBox) groupBox.open = callFilter === "group";
+    if (!dialer.hidden) renderDialContacts();
+  }
   document.querySelectorAll("[data-call-filter]").forEach(function (chip) {
     chip.addEventListener("click", function () {
       callFilter = chip.getAttribute("data-call-filter");
@@ -2805,6 +2818,7 @@
         other.setAttribute("aria-pressed",
           other === chip ? "true" : "false");
       });
+      applyCallCategory();
       renderCalls();
     });
   });
@@ -2940,18 +2954,21 @@
       var main = document.createElement("button");
       main.type = "button";
       main.className = "chat-row-main dial-contact-main";
-      main.setAttribute("aria-label", "Audio call @" + name);
+      var mainKind = callFilter === "video" ? "video" : "audio";
+      main.setAttribute("aria-label",
+        (mainKind === "video" ? "Video" : "Audio") + " call @" + name);
       var title = document.createElement("span");
       title.className = "chat-row-name";
       title.textContent = "@" + name;
       var preview = document.createElement("span");
       preview.className = "chat-row-preview";
-      preview.textContent = "Tap to audio call";
+      preview.textContent = mainKind === "video"
+        ? "Tap to video call" : "Tap to audio call";
       main.append(title, preview);
       main.addEventListener("click", function () {
         document.getElementById("dialer").hidden = true;
         openChat(name);
-        startCall("audio");
+        startCall(mainKind);
       });
       var video = document.createElement("button");
       video.type = "button";
@@ -2963,7 +2980,8 @@
         openChat(name);
         startCall("video");
       });
-      row.append(avatar, main, video);
+      if (callFilter === "all") row.append(avatar, main, video);
+      else row.append(avatar, main);
       box.appendChild(row);
     });
   }
@@ -2974,8 +2992,11 @@
     var dialer = document.getElementById("dialer");
     dialer.hidden = !dialer.hidden;
     if (!dialer.hidden) {
+      applyCallCategory();
       renderDialContacts();
-      document.getElementById("dial-input").focus({ preventScroll: true });
+      if (callFilter !== "group") {
+        document.getElementById("dial-input").focus({ preventScroll: true });
+      }
     }
   });
   document.getElementById("dialer-close").addEventListener("click", closeDialer);
