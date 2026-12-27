@@ -2366,7 +2366,7 @@
       item.setAttribute("aria-label", "Audio call @" + name);
       var avatar = document.createElement("span");
       avatar.className = "avatar";
-      avatar.textContent = name.charAt(0);
+      avatar.textContent = name.charAt(0).toUpperCase();
       var label = document.createElement("span");
       label.textContent = "@" + name;
       item.append(avatar, label);
@@ -2404,12 +2404,17 @@
     loadJson(CALLS_KEY, []).map(normalizeCall).forEach(function (call) {
       grouped[call.group ? "group" : call.type].push(call);
     });
+    var totalCalls = grouped.audio.length + grouped.video.length + grouped.group.length;
     document.querySelectorAll("[data-call-section]").forEach(function (section) {
       var name = section.getAttribute("data-call-section");
-      section.hidden = callFilter !== "all" && callFilter !== name;
+      // All view: empty sections stay hidden (no big empty cards).
+      // One small "No calls yet" shows only when history is fully empty.
+      section.hidden = callFilter === "all"
+        ? (totalCalls ? !grouped[name].length : name !== "audio")
+        : callFilter !== name;
     });
     var emptyText = {
-      audio: "No audio calls yet",
+      audio: totalCalls || callFilter !== "all" ? "No audio calls yet" : "No calls yet",
       video: "No video calls yet",
       group: "No group calls yet",
     };
@@ -2446,11 +2451,15 @@
           : "@" + call.who;
         var preview = document.createElement("div");
         preview.className = "chat-row-preview";
-        var when = new Date(call.at).toLocaleString([], {
-          month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+        var at = new Date(call.at);
+        var today = new Date();
+        var when = at.toDateString() === today.toDateString()
+          ? at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+          : at.toLocaleDateString([], { month: "short", day: "numeric" }) +
+            " · " + at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
         preview.textContent =
           (call.direction === "incoming" ? "Incoming" : "Outgoing") +
-          (call.group ? " group " : " ") + call.type + " call · " + when;
+          (call.group ? " group " : " ") + call.type + " · " + when;
         main.append(name, preview);
         var actions = document.createElement("div");
         actions.className = "call-actions";
@@ -2515,7 +2524,7 @@
       row.setAttribute("role", "listitem");
       var avatar = document.createElement("span");
       avatar.className = "avatar";
-      avatar.textContent = name.charAt(0);
+      avatar.textContent = name.charAt(0).toUpperCase();
       var main = document.createElement("span");
       main.className = "chat-row-main";
       var title = document.createElement("span");
@@ -2607,7 +2616,7 @@
       row.setAttribute("role", "listitem");
       var avatar = document.createElement("div");
       avatar.className = "avatar";
-      avatar.textContent = name.charAt(0);
+      avatar.textContent = name.charAt(0).toUpperCase();
       var main = document.createElement("div");
       main.className = "chat-row-main";
       var title = document.createElement("div");
@@ -2925,7 +2934,7 @@
       row.setAttribute("role", "listitem");
       var avatar = document.createElement("span");
       avatar.className = "avatar";
-      avatar.textContent = name.charAt(0);
+      avatar.textContent = name.charAt(0).toUpperCase();
       var main = document.createElement("button");
       main.type = "button";
       main.className = "chat-row-main dial-contact-main";

@@ -611,3 +611,29 @@ body:has(#dialer:not([hidden])) #new-call-fab{display:none}
   border-radius:var(--box-radius);background:var(--panel);color:var(--muted);
   box-shadow:var(--box-shadow);text-align:center}
 .call-actions{display:flex;gap:8px;flex:none}
+
+/* Calls compact pass (Sultan screenshot 2026-12-27): Favorites is
+   a compact horizontal strip (not a huge empty card), empty
+   history sections hide in All view, floating call button never
+   covers history row buttons, tighter headings. */
+[data-view="calls"]>h2{margin:8px 2px 2px}
+[data-view="calls"] .settings-group-label{margin:10px 4px 5px}
+.favorites-row{width:fit-content;max-width:100%;padding:8px 12px;margin:0 0 10px;gap:10px}
+.favorite-person{flex-direction:row;width:auto;gap:9px;padding:2px 8px 2px 2px;border-radius:999px}
+.favorite-person .avatar{width:44px;height:44px;font-size:18px}
+.group-call-box{margin-bottom:10px}
+.call-filter-chips{padding:4px 2px 0}
+.call-history-section{margin-top:2px}
+.call-history-section .settings-group-label{margin-top:10px}
+.call-history-empty{padding:10px 14px;font-size:14px;text-align:left}
+/* Reserve the floating-button column so row buttons stay clear. */
+.call-history-section .chat-list{padding-right:72px}
+.call-history-section .chat-row{gap:11px;padding:9px 12px;min-height:64px}
+.call-history-section .chat-row-preview{font-size:14px}
+.call-actions{gap:6px}
+.call-actions .icon-btn{width:42px;height:42px;min-height:42px;background:var(--soft-blue)}
+.call-actions .icon-btn.call-btn{background:var(--gold)}
+@media (max-width:380px){
+  .call-history-section .chat-list{padding-right:64px}
+  .call-actions .icon-btn{width:40px;height:40px;min-height:40px}
+}
