@@ -947,31 +947,31 @@ html[data-restore-view="chat"] body.app-page::after{display:none}
    minimal onboarding structure learned from professional messaging
    apps, original Simple 96 identity. No decorative bubbles, circles
    or crown art: logo, title, tagline, chips, toggle, card only. */
-html:has(body.welcome-page){background:#050e22}
-body.welcome-page{background:linear-gradient(180deg,#0a1a3c 0%,#06122a 55%,#050e22 100%);min-height:100svh;min-height:100dvh}
+html:has(body.welcome-page){background:#f7f3ea}
+body.welcome-page{background:linear-gradient(180deg,#fdf8ee 0%,#f7f3ea 55%,#f3ead8 100%);min-height:100svh;min-height:100dvh}
 .welcome-wrap{width:min(520px,calc(100vw - 32px));max-width:min(520px,100vw);min-height:100svh;min-height:100dvh;box-sizing:border-box;margin:0 auto;padding:44px 0 40px;background:transparent;border:0;border-radius:0;box-shadow:none}
 .welcome-hero{text-align:center;padding:0 8px}
 .brand-logo{aspect-ratio:1;object-fit:contain;opacity:1}
-.welcome-logo{width:76px;height:76px;aspect-ratio:1;object-fit:contain;opacity:1;border-radius:20px;box-shadow:0 16px 40px rgba(0,0,0,.45),0 0 0 2px #d4af37}
+.welcome-logo{width:76px;height:76px;aspect-ratio:1;object-fit:contain;opacity:1;border-radius:20px;box-shadow:0 14px 32px rgba(10,26,60,.22),0 0 0 2px #d4af37}
 .welcome-community{position:relative;height:84px;margin:18px auto 2px;max-width:460px}
 .wc-people{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center}
-.wc-people i,.wc-people b{width:44px;height:44px;margin-left:-10px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:14px;font-weight:700;color:#f7f3e8;background:#12295c;border:1px solid rgba(212,175,55,.65);box-shadow:0 8px 20px rgba(0,0,0,.35)}
+.wc-people i,.wc-people b{width:44px;height:44px;margin-left:-10px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:14px;font-weight:700;color:#f7f3e8;background:#0a1a3c;border:1px solid rgba(212,175,55,.65);box-shadow:0 8px 20px rgba(10,26,60,.18)}
 .wc-people i:first-child{margin-left:0}
 .wc-people b{width:54px;height:54px;z-index:1;background:linear-gradient(180deg,#f2d675,#d4af37);color:#0a1a3c;border-color:#f2d675;font-size:16px}
-.wc-bubble{position:absolute;padding:6px 12px;border-radius:999px;background:rgba(247,243,232,.07);border:1px solid rgba(212,175,55,.45);color:#f7f3e8;font-size:12.5px;font-weight:600;letter-spacing:.02em;white-space:nowrap}
+.wc-bubble{position:absolute;padding:6px 12px;border-radius:999px;background:#ffffff;border:1px solid rgba(212,175,55,.65);color:#0a1a3c;box-shadow:0 6px 16px rgba(10,26,60,.10);font-size:12.5px;font-weight:600;letter-spacing:.02em;white-space:nowrap}
 .wc-hello{left:0;top:2px}.wc-call{left:10px;bottom:0}.wc-salam{right:0;top:12px}
-.welcome-hero h1{margin:14px 0 8px;padding:0;font-size:clamp(28px,7vw,36px);font-weight:800;letter-spacing:-.02em;color:#f7f3e8}
+.welcome-hero h1{margin:14px 0 8px;padding:0;font-size:clamp(28px,7vw,36px);font-weight:800;letter-spacing:-.02em;color:#0a1a3c}
 .welcome-hero h1 span{color:#d4af37}
-.welcome-line{color:#f2d675;font-size:clamp(17px,4.8vw,20px);letter-spacing:.04em;text-shadow:none}
+.welcome-line{color:#8a5a00;font-size:clamp(17px,4.8vw,20px);letter-spacing:.04em;text-shadow:none}
 .welcome-line::before,.welcome-line::after{flex-basis:36px;background:linear-gradient(90deg,transparent,rgba(212,175,55,.7))}
 .welcome-line::after{background:linear-gradient(90deg,rgba(212,175,55,.7),transparent)}
 .welcome-chips{margin:22px 0 0;gap:8px}
-.welcome-chips li{background:rgba(247,243,232,.06);border:1px solid rgba(212,175,55,.35);color:#f7f3e8;font-size:14px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:8px 18px;min-height:40px}
-.welcome-toggle{background:rgba(247,243,232,.08);border:1px solid rgba(247,243,232,.14);margin-top:28px;padding:5px}
-.welcome-toggle button{color:rgba(247,243,232,.72);font-weight:600}
+.welcome-chips li{background:#ffffff;border:1px solid rgba(212,175,55,.65);color:#0a1a3c;box-shadow:0 6px 16px rgba(10,26,60,.08);font-size:14px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:8px 18px;min-height:40px}
+.welcome-toggle{background:#e8eef7;border:1px solid #d8dee9;margin-top:28px;padding:5px}
+.welcome-toggle button{color:#45536e;font-weight:600}
 .welcome-toggle button[aria-selected="true"]{background:linear-gradient(180deg,#f2d675,#d4af37);color:#0a1a3c;font-weight:800;box-shadow:0 6px 18px rgba(212,175,55,.35)}
 .welcome-cards{margin-top:16px}
-.welcome-card{background:#ffffff;border:0;border-radius:24px;padding:24px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.welcome-card{background:#ffffff;border:1px solid #e6dcc6;border-radius:24px;padding:24px;box-shadow:0 24px 50px rgba(10,26,60,.16)}
 .welcome-card h2{font-size:21px;letter-spacing:-.01em;color:#0a1a3c}
 .welcome-card label{font-size:14px;font-weight:700;color:#24365e}
 .welcome-card input{border:1px solid #d8dee9;border-radius:14px;background:#fbfcfe}
