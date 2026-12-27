@@ -2626,11 +2626,18 @@
     try { return localStorage.getItem(NOTIF_KEY) !== "0"; }
     catch (error) { return true; }
   }
-  function paintNotificationsToggle() {
+  function paintNotificationsToggle(message) {
     var toggle = document.getElementById("notifications-toggle");
     if (!toggle) return;
-    toggle.checked = pushSupported() &&
+    var on = pushSupported() &&
       Notification.permission === "granted" && notificationsWanted();
+    toggle.checked = on;
+    var summary = document.getElementById("notifications-summary");
+    if (!summary) return;
+    if (message) summary.textContent = message;
+    else if (!pushSupported()) summary.textContent = "Not supported in this browser";
+    else if (Notification.permission === "denied") summary.textContent = "Blocked. Allow notifications in browser settings";
+    else summary.textContent = on ? "On. Message and call alerts" : "Off. Tap to turn on";
   }
   function urlBase64ToUint8Array(value) {
     var text = String(value).replace(/-/g, "+").replace(/_/g, "/");
@@ -2711,6 +2718,16 @@
       var applicationServerKey = urlBase64ToUint8Array(config.vapidPublicKey);
       return navigator.serviceWorker.register("sw.js", {
         scope: "./", updateViaCache: "none",
+      }).then(function (registration) {
+        // Subscribe only once the worker is active; subscribing to a
+        // still-installing worker can fail silently on some phones.
+        if (registration.active) return registration;
+        return Promise.race([
+          navigator.serviceWorker.ready,
+          new Promise(function (resolve) {
+            setTimeout(function () { resolve(registration); }, 5000);
+          }),
+        ]);
       }).then(function (registration) {
         return registration.pushManager.getSubscription()
           .then(function (existing) {
@@ -2813,12 +2830,18 @@
     var on = notificationsToggle.checked;
     notificationsToggle.disabled = true;
     var work;
+    var message = "";
     if (on) {
+      paintNotificationsToggle("Turning on...");
       work = ensurePushSubscription(true).then(function () {
         pushRefreshDone = true;
-      }).catch(function () {
+      }).catch(function (error) {
         notificationsToggle.checked = false;
-        try { localStorage.setItem(NOTIF_KEY, "0"); } catch (error) {}
+        // Never fail silently: say exactly why it stayed off.
+        if (!pushSupported()) message = "Not supported in this browser";
+        else if (Notification.permission === "denied") message = "Blocked. Allow notifications in browser settings";
+        else if (error && /not allowed/.test(error.message || "")) message = "Not allowed. Tap again and allow notifications";
+        else message = "Could not turn on. Check connection and tap again";
       });
     } else {
       try { localStorage.setItem(NOTIF_KEY, "0"); } catch (error) {}
@@ -2827,9 +2850,18 @@
     }
     work.then(function () {
       notificationsToggle.disabled = false;
-      paintNotificationsToggle();
+      paintNotificationsToggle(message);
     });
   });
+  // Whole row is the button, not only the small switch.
+  var notificationsRow = document.querySelector(".notifications-row");
+  if (notificationsRow) {
+    notificationsRow.addEventListener("click", function (event) {
+      if (event.target.closest(".switch") || notificationsToggle.disabled) return;
+      notificationsToggle.checked = !notificationsToggle.checked;
+      notificationsToggle.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  }
 
   var contactParam = new URLSearchParams(location.search).get("contact");
   if (contactParam && validateUsername(contactParam).ok) {
