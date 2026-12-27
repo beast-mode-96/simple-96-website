@@ -1826,3 +1826,31 @@ test("asset version bumped consistently for push release", () => {
   assert.match(appHtml, /src="app\.js\?v=20261227bg"/);
   assert.match(appHtml, /href="theme\.css\?v=20261227bg"/);
 });
+
+test("OIDC discovery and JWKS for FCM Workload Identity", () => {
+  const discovery = JSON.parse(read(".well-known/openid-configuration"));
+  assert.equal(discovery.issuer, "https://simple.msr4096.com");
+  assert.equal(discovery.jwks_uri,
+    "https://simple.msr4096.com/.well-known/jwks.json");
+  assert.deepEqual(discovery.id_token_signing_alg_values_supported,
+    ["ES256"]);
+  const jwks = JSON.parse(read(".well-known/jwks.json"));
+  assert.ok(Array.isArray(jwks.keys));
+  // Production WIF public key is published. A private "d" must
+  // never ship in the website JWKS.
+  assert.equal(jwks.keys.length, 1);
+  assert.equal(jwks.keys[0].kid, "simple-96-wif-2026-12-27");
+  for (const key of jwks.keys) {
+    assert.equal(key.kty, "EC");
+    assert.equal(key.crv, "P-256");
+    assert.equal(key.alg, "ES256");
+    assert.equal(key.use, "sig");
+    assert.ok(key.kid && key.x && key.y);
+    assert.equal(key.d, undefined);
+  }
+  const headers = read("_headers");
+  assert.match(headers,
+    /\/\.well-known\/openid-configuration\n  Content-Type: application\/json/);
+  assert.match(headers,
+    /\/\.well-known\/jwks\.json\n  Content-Type: application\/json/);
+});

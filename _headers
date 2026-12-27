@@ -20,3 +20,9 @@
 /sw.js
   Cache-Control: no-cache, must-revalidate
   Service-Worker-Allowed: /
+/.well-known/openid-configuration
+  Content-Type: application/json
+  Cache-Control: public, max-age=3600
+/.well-known/jwks.json
+  Content-Type: application/json
+  Cache-Control: public, max-age=3600
