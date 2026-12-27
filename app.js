@@ -2871,7 +2871,7 @@
       });
       var video = document.createElement("button");
       video.type = "button";
-      video.className = "icon-btn call-btn";
+      video.className = "dial-video-btn";
       video.setAttribute("aria-label", "Video call @" + name);
       video.textContent = "Video";
       video.addEventListener("click", function () {
