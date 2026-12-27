@@ -849,3 +849,19 @@ body[data-current-view="chat"]::after{display:none}
   .chat-view .composer .location-btn{width:42px;height:42px;min-height:42px}
   .chat-view .composer .send-btn{width:46px;height:46px;min-height:46px}
 }
+
+/* Block button (Sultan 2026-12-27): round cross in the chat
+   header after audio/video. Green tick = not blocked, red cross = blocked. */
+.chat-header .block-btn{flex:none;width:48px;height:48px;min-height:48px;
+  padding:0;border-radius:50%;background:#1e9e57;color:#fff;
+  display:inline-flex;align-items:center;justify-content:center;
+  transition:background .15s ease,transform .15s ease}
+.chat-header .block-btn:hover{background:#178a4b}
+.chat-header .block-btn:active{transform:scale(.94)}
+.chat-header .block-btn.is-blocked{background:#d92d20;color:#fff}
+.chat-header .block-btn.is-blocked:hover{background:#b42318}
+@media (max-width:380px){
+  .chat-header{gap:7px}
+  .chat-header .icon-btn{width:44px;height:44px;min-height:44px}
+}
+.chat-header .block-btn svg[hidden]{display:none}

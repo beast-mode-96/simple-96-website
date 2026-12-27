@@ -135,8 +135,19 @@
     var button = document.getElementById("block-contact");
     if (!button) return;
     var contact = normalize(document.getElementById("contact").value);
-    button.textContent = contact && isBlocked(contact)
-      ? "Unblock @" + contact : "Block contact";
+    var blocked = Boolean(contact && isBlocked(contact));
+    var label = blocked ? "Unblock @" + contact
+      : contact ? "Block @" + contact : "Block contact";
+    button.classList.toggle("is-blocked", blocked);
+    var tick = button.querySelector(".block-icon-tick");
+    var cross = button.querySelector(".block-icon-cross");
+    if (tick) tick.hidden = blocked;
+    if (cross) cross.hidden = !blocked;
+    button.setAttribute("aria-pressed", blocked ? "true" : "false");
+    button.setAttribute("aria-label", label);
+    button.title = label;
+    var labelNode = document.getElementById("block-contact-label");
+    if (labelNode) labelNode.textContent = label;
   }
 
   // Presence: existing lookup online state, shown in chat header.
@@ -1822,6 +1833,10 @@
       return;
     }
     var blocked = !isBlocked(contact);
+    var question = blocked
+      ? "Block @" + contact + " on this device?"
+      : "Unblock @" + contact + "?";
+    if (!window.confirm(question)) return;
     setBlocked(contact, blocked);
     refreshPresence();
     setStatus("call-status", blocked
