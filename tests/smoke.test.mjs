@@ -33,7 +33,7 @@ test("signaling connect and WebRTC call wiring exist", () => {
 });
 
 test("one theme with a phone layout", () => {
-  assert.match(html, /href="theme\.css\?v=20261227au"/);
+  assert.match(html, /href="theme\.css\?v=20261227av"/);
   assert.doesNotMatch(html, /<style[\s>]|\sstyle\s*=/i);
   assert.match(theme, /@media \(max-width:480px\)/);
 });
@@ -414,12 +414,12 @@ test("live visual fixes: fixed bottom nav, header, composer, sign-in", () => {
 
 test("cache-busting: versioned assets, no-cache headers", () => {
   for (const page of ["index.html", "app.html", "dashboard.html", "privacy.html", "terms.html", "support.html"]) {
-    assert.match(read(page), /href="theme\.css\?v=20261227au"/, page);
+    assert.match(read(page), /href="theme\.css\?v=20261227av"/, page);
     assert.doesNotMatch(read(page), /href="theme\.css"/, page);
   }
-  assert.match(html, /src="home\.js\?v=20261227au"/);
-  assert.match(appHtml, /src="app\.js\?v=20261227au"/);
-  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261227au"/);
+  assert.match(html, /src="home\.js\?v=20261227av"/);
+  assert.match(appHtml, /src="app\.js\?v=20261227av"/);
+  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261227av"/);
   assert.match(read("_headers"), /Cache-Control: no-store, must-revalidate/);
 });
 
@@ -428,7 +428,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   assert.match(html, /<h2>Log in<\/h2>/);
   assert.match(html, /<h2>Sign up<\/h2>/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
-  assert.match(html, /src="home\.js\?v=20261227au"/);
+  assert.match(html, /src="home\.js\?v=20261227av"/);
   // No app UI on home.
   assert.doesNotMatch(html, /bottom-nav|data-nav=|data-view=/);
   assert.doesNotMatch(html,
@@ -437,7 +437,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   // Full app structure on app.html, same wiring.
   assert.match(appHtml, /class="bottom-nav"/);
   assert.match(appHtml, /rel="canonical" href="https:\/\/simple\.msr4096\.com\/app\.html"/);
-  assert.match(appHtml, /src="app\.js\?v=20261227au"/);
+  assert.match(appHtml, /src="app\.js\?v=20261227av"/);
   assert.doesNotMatch(appHtml, /google-site-verification/);
   // Signup success goes to the app; existing username can continue.
   assert.match(homeJs, /location\.replace\("app\.html"/);
@@ -524,11 +524,11 @@ test("beautiful community welcome home: login and signup only", () => {
   assert.match(html, /class="welcome-hero"/);
   assert.match(html, /Talk like royal family/);
   assert.match(html, /<span class="crown-nine">9<\/span>6/);
-  assert.match(html, /rel="icon" type="image\/svg\+xml" href="logo\.svg\?v=20261227au"/);
-  assert.match(html, /class="brand-logo" src="logo\.svg\?v=20261227au"/);
+  assert.match(html, /rel="icon" type="image\/svg\+xml" href="logo\.svg\?v=20261227av"/);
+  assert.match(html, /class="brand-logo" src="logo\.svg\?v=20261227av"/);
   assert.match(read("logo.svg"), /crowned nine speech bubble logo[\s\S]*data:image\/webp;base64,/);
   for (const page of ["index.html","app.html","dashboard.html","privacy.html","terms.html","support.html"]) {
-    assert.match(read(page), /class="brand-logo" src="logo\.svg\?v=20261227au"/, page);
+    assert.match(read(page), /class="brand-logo" src="logo\.svg\?v=20261227av"/, page);
     assert.match(read(page), /rel="manifest" href="manifest\.webmanifest/, page);
     assert.match(read(page), /name="theme-color" content="#0a1a3c"/, page);
   }
@@ -553,7 +553,7 @@ test("beautiful community welcome home: login and signup only", () => {
   assert.doesNotMatch(html, /href="(dashboard|support)\.html"/);
   assert.doesNotMatch(html, /<footer[\s>]/i);
   // Original CSS shapes only: no external images, no emoji icons.
-  assert.doesNotMatch(html, /<img(?![^>]*class="brand-logo" src="logo\.svg\?v=20261227au")[\s>]/);
+  assert.doesNotMatch(html, /<img(?![^>]*class="brand-logo" src="logo\.svg\?v=20261227av")[\s>]/);
   assert.doesNotMatch(html, /https?:\/\/[^"']+\.(png|jpg|jpeg|gif|svg|webp)/i);
   assert.doesNotMatch(theme, /--welcome-bg|#e3eefb/);
   assert.match(theme, /--bg:#f7f3ea/);
@@ -584,7 +584,7 @@ test("beautiful community welcome home: login and signup only", () => {
   assert.doesNotMatch(theme, /\.welcome-page \.navbar\{[^}]*transparent/);
   // Wiring kept: verification tag, home.js, contact forward, returning user.
   assert.match(html, /google-site-verification/);
-  assert.match(html, /src="home\.js\?v=20261227au"/);
+  assert.match(html, /src="home\.js\?v=20261227av"/);
   assert.match(homeJs, /contactParam/);
   assert.match(homeJs, /app\.html\?contact=/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
@@ -630,7 +630,7 @@ test("gate: app and dashboard closed until log in / sign up", () => {
   // Gate runs in <head> on both inside pages, before body renders.
   for (const page of ["app.html", "dashboard.html"]) {
     const pageHtml = read(page);
-    assert.match(pageHtml, /<script src="gate\.js\?v=20261227au"><\/script>/, page);
+    assert.match(pageHtml, /<script src="gate\.js\?v=20261227av"><\/script>/, page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("</head>"), page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("<body"), page);
     assert.match(pageHtml, /name="robots" content="noindex, nofollow"/, page);
@@ -1011,15 +1011,15 @@ test("bottom nav stays on chosen view and refresh keeps it", () => {
   assert.match(app, /var VIEW_KEY = "simple96_view"/);
   assert.match(app, /var VIEWS = \["chats", "chat", "calls", "contacts", "settings", "info"\]/);
   assert.match(app, /function validView\(view\)/);
-  assert.match(app, /localStorage\.setItem\(VIEW_KEY, view\)/);
-  assert.match(app, /var state = \{ simple96View: view, simple96CallFilter: callFilter \};[\s\S]*history\.pushState\(state/);
+  assert.match(app, /localStorage\.setItem\(VIEW_KEY, state\.view\)/);
+  assert.match(app, /simple96NavState: state/);
   // Delegated tap handling on the bar, badge/label taps included.
   assert.match(app, /bottomNav\.addEventListener\("click"/);
   assert.match(app, /event\.target\.closest\("\[data-nav\]"\)/);
   assert.match(app, /event\.preventDefault\(\);\s*showView\(button\.getAttribute\("data-nav"\)\)/);
   assert.match(app, /addEventListener\("hashchange"/);
   // Refresh restores hash/saved view; load never forces Chats.
-  assert.match(app, /showView\(contactParam \? "chat" : restoreView\(\), "root"\)/);
+  assert.match(app, /var restoredState = restoreState\(\);[\s\S]*showView\(restoredState\.view, "root"\)/);
   assert.doesNotMatch(app, /updateChatHeader\(\);\s*showView\("chats"\)/);
   // Active state follows the chosen view only.
   assert.match(app, /button\.setAttribute\("aria-current", "page"\)/);
@@ -1135,7 +1135,6 @@ test("mobile app shell: calls, contacts, settings are app views", () => {
   const settings = appHtml.match(/data-view="settings"[\s\S]*?<\/section>/)[0];
   assert.doesNotMatch(settings, /backup and chat storage|class="card/);
   assert.match(app, /function renderContacts/);
-  assert.match(app, /function renderCallFavorites/);
   assert.match(app, /call-actions/);
   assert.match(theme, /\.app-page\{min-height:100dvh/);
   assert.match(theme, /\.bottom-nav\{position:fixed/);
@@ -1157,7 +1156,7 @@ test("back button stays in app, only sign out leaves", () => {
   assert.match(homeJs, /location\.replace\("app\.html"/);
   assert.match(homeJs, /navEntry\.type === "back_forward"/);
   // Views are history entries; back walks views, root stays.
-  assert.match(app, /var state = \{ simple96View: view, simple96CallFilter: callFilter \};[\s\S]*history\.pushState\(state/);
+  assert.match(app, /simple96NavState: state/);
   assert.match(app, /addEventListener\("popstate"/);
   assert.match(app, /simple96Root/);
   assert.match(app, /simple96Guard/);
@@ -1294,7 +1293,7 @@ test("in-app relay helper: direct first, TURN fallback, honest limit", async () 
   assert.match(app, /iceRestart: true/);
   assert.match(app, /restart-request/);
   assert.match(app, /setConfiguration\(\{ iceServers: iceServers \}\)/);
-  assert.match(appHtml, /src="relay\.js\?v=20261227au"/);
+  assert.match(appHtml, /src="relay\.js\?v=20261227av"/);
   // Honest limit is written in the helper, never faked.
   assert.match(read("relay.js"), /cannot be a TURN server/);
 });
@@ -1590,12 +1589,12 @@ test("calls category persists across refresh via hash and storage", () => {
   assert.match(app, /var callFilter = restoreCallFilter\(\)/);
   assert.match(app, /#calls\(\?:\[[/]-\]\(all\|audio\|video\|group\)\)\?/);
   assert.match(app, /localStorage\.getItem\(CALL_FILTER_KEY\)/);
-  assert.match(app, /function persistCallFilter\(\)[\s\S]*localStorage\.setItem\(CALL_FILTER_KEY, callFilter\)[\s\S]*"#calls\/" \+ callFilter/);
+  assert.match(app, /function persistCallFilter\(\)[\s\S]*persistNavState\(\)[\s\S]*"#calls\/" \+ callFilter/);
   assert.match(app, /function setCallCategory\(kind\) \{\s*callFilter = validCallFilter\(kind\);\s*persistCallFilter\(\);/);
   assert.match(app, /setCallCategory\(chip\.getAttribute\("data-call-filter"\)\)/);
-  assert.match(app, /view === "calls" \? "\/" \+ callFilter/);
+  assert.match(app, /return "#calls\/" \+ state\.callFilter/);
   assert.match(app, /simple96CallFilter: callFilter/);
-  assert.match(app, /applyCallCategory\(\);\s*showView\(contactParam/);
+  assert.match(app, /applyCallCategory\(\);\s*showView\(restoredState\.view/);
 });
 
 test("dialer full size bottom above navigation, empty history full width", () => {
@@ -1738,4 +1737,22 @@ test("refresh reloads latest once and pull-to-refresh stays on", () => {
   assert.match(gate, /simple96_reloaded_for/);
   assert.match(gate, /addEventListener\("pageshow", checkForNewVersion\)/);
   assert.match(gate, /visibilitychange/);
+});
+
+
+test("refresh restores exact view conversation info and category", () => {
+  const gate = read("gate.js");
+  assert.match(app, /var NAV_STATE_KEY = "simple96_nav_state"/);
+  assert.match(app, /contact: validateUsername\(contact\)\.ok \? contact : ""/);
+  assert.match(app, /infoPage: validInfoPage\(currentInfoPage\)/);
+  assert.match(app, /callFilter: validCallFilter\(callFilter\)/);
+  assert.match(app, /return "#chat\/" \+ encodeURIComponent\(state\.contact\)/);
+  assert.match(app, /return "#info\/" \+ state\.infoPage/);
+  assert.match(app, /if \(!route\) return; \/\/ Cleaned\/invalid hash: keep exact saved view\./);
+  assert.doesNotMatch(app, /if \(view === "info"\) return "settings"/);
+  assert.doesNotMatch(app, /without one, Chats list/);
+  assert.match(gate, /data-restore-view/);
+  assert.match(gate, /simple96_nav_state/);
+  assert.match(theme, /html\[data-restore-view="calls"\] \.view-section\[data-view="calls"\]/);
+  assert.match(theme, /display:block!important/);
 });

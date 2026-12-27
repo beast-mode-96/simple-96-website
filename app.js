@@ -2582,8 +2582,11 @@
   // hash #calls/audio wins, then the saved device choice.
   var callFilter = restoreCallFilter();
   var VIEW_KEY = "simple96_view";
+  var NAV_STATE_KEY = "simple96_nav_state";
   var VIEWS = ["chats", "chat", "calls", "contacts", "settings", "info"];
+  var INFO_PAGES = ["support", "privacy", "terms"];
   var currentView = "chats";
+  var currentInfoPage = "support";
   function loadJson(key, fallback) {
     try { return JSON.parse(localStorage.getItem(key) || "null") || fallback; }
     catch (error) { return fallback; }
@@ -2672,34 +2675,6 @@
     openChat(name);
     startCall(kind);
   }
-  function renderCallFavorites() {
-    var box = document.getElementById("call-favorites");
-    if (!box) return;
-    var favorites = loadJson(FAVORITES_KEY, []);
-    box.replaceChildren(); box.hidden = false; var fl=document.getElementById("favorites-label"); if(fl) fl.hidden=!favorites.length;
-    if (!favorites.length) {
-      var empty = document.createElement("span");
-      empty.className = "favorite-empty";
-      empty.textContent = ""; box.hidden = true;
-      box.appendChild(empty);
-      return;
-    }
-    favorites.forEach(function (name) {
-      var item = document.createElement("button");
-      item.type = "button";
-      item.className = "favorite-person";
-      item.setAttribute("role", "listitem");
-      item.setAttribute("aria-label", "Audio call @" + name);
-      var avatar = document.createElement("span");
-      avatar.className = "avatar";
-      avatar.textContent = name.charAt(0).toUpperCase();
-      var label = document.createElement("span");
-      label.textContent = "@" + name;
-      item.append(avatar, label);
-      item.addEventListener("click", function () { callPerson(name, "audio"); });
-      box.appendChild(item);
-    });
-  }
   function friendlyEmpty(title, line, actionLabel, action) {
     var box = document.createElement("div");
     box.className = "empty-friendly";
@@ -2719,7 +2694,6 @@
     return box;
   }
   function renderCalls() {
-    renderCallFavorites();
     var sections = {
       audio: document.getElementById("audio-call-list"),
       video: document.getElementById("video-call-list"),
@@ -3020,10 +2994,142 @@
     refreshPresence();
   }
   function validView(view) {
-    return VIEWS.indexOf(view) !== -1 ? view : "chats";
+    return VIEWS.indexOf(view) !== -1 ? view : null;
+  }
+  function validInfoPage(page) {
+    return INFO_PAGES.indexOf(page) !== -1 ? page : "support";
+  }
+  function savedNavState() {
+    var state = {};
+    try { state = JSON.parse(localStorage.getItem(NAV_STATE_KEY) || "{}") || {}; }
+    catch (error) { state = {}; }
+    if (!validView(state.view)) {
+      try { state.view = localStorage.getItem(VIEW_KEY) || ""; }
+      catch (error) { state.view = ""; }
+    }
+    return state;
+  }
+  function parseRoute(hash) {
+    var parts = String(hash || "").replace(/^#/, "").split("/");
+    var view = validView(parts[0]);
+    if (!view) return null;
+    return { view: view, detail: decodeURIComponent(parts[1] || "") };
+  }
+  function navState() {
+    var contact = normalize(document.getElementById("contact").value);
+    var saved = savedNavState();
+    if (!validateUsername(contact).ok &&
+        validateUsername(saved.contact || "").ok) {
+      contact = normalize(saved.contact);
+    }
+    return {
+      view: currentView,
+      contact: validateUsername(contact).ok ? contact : "",
+      infoPage: validInfoPage(currentInfoPage),
+      callFilter: validCallFilter(callFilter),
+      chatFilter: ["all", "unread", "favorites"].indexOf(chatFilter) !== -1
+        ? chatFilter : "all",
+    };
+  }
+  function routeForState(state) {
+    if (state.view === "chat" && state.contact) {
+      return "#chat/" + encodeURIComponent(state.contact);
+    }
+    if (state.view === "calls") return "#calls/" + state.callFilter;
+    if (state.view === "info") return "#info/" + state.infoPage;
+    return "#" + state.view;
+  }
+  function persistNavState() {
+    var state = navState();
+    try {
+      localStorage.setItem(NAV_STATE_KEY, JSON.stringify(state));
+      localStorage.setItem(VIEW_KEY, state.view);
+      localStorage.setItem(CALL_FILTER_KEY, state.callFilter);
+    } catch (error) {}
+    document.documentElement.setAttribute("data-restore-view", state.view);
+    return state;
+  }
+  function paintInfo(page) {
+    currentInfoPage = validInfoPage(page);
+    var titles = { support: "Support", privacy: "Privacy Policy",
+      terms: "Terms & Conditions" };
+    document.getElementById("info-title").textContent =
+      titles[currentInfoPage];
+    var source = document.getElementById("info-" + currentInfoPage);
+    var body = document.getElementById("info-body");
+    body.replaceChildren();
+    if (source) {
+      Array.prototype.forEach.call(source.childNodes, function (node) {
+        body.appendChild(node.cloneNode(true));
+      });
+    }
+  }
+  function applyNavState(state) {
+    if (!state) return null;
+    var view = validView(state.view);
+    if (!view) return null;
+    callFilter = validCallFilter(state.callFilter || callFilter);
+    if (["all", "unread", "favorites"].indexOf(state.chatFilter) !== -1) {
+      chatFilter = state.chatFilter;
+      document.querySelectorAll("[data-filter]").forEach(function (chip) {
+        chip.setAttribute("aria-pressed",
+          chip.getAttribute("data-filter") === chatFilter ? "true" : "false");
+      });
+    }
+    var contact = normalize(state.contact || "");
+    if (validateUsername(contact).ok) {
+      document.getElementById("contact").value = contact;
+    }
+    if (view === "info") paintInfo(state.infoPage);
+    return view;
+  }
+  function restoreState() {
+    var saved = savedNavState();
+    var state = {
+      view: validView(saved.view) || "chats",
+      contact: normalize(saved.contact || ""),
+      infoPage: validInfoPage(saved.infoPage),
+      callFilter: validCallFilter(saved.callFilter || callFilter),
+      chatFilter: saved.chatFilter || "all",
+    };
+    var route = parseRoute(location.hash);
+    if (route) {
+      state.view = route.view;
+      if (route.view === "chat" &&
+          validateUsername(route.detail).ok) {
+        state.contact = normalize(route.detail);
+      }
+      if (route.view === "calls" && route.detail) {
+        state.callFilter = validCallFilter(route.detail);
+      }
+      if (route.view === "info" && route.detail) {
+        state.infoPage = validInfoPage(route.detail);
+      }
+    }
+    if (contactParam && validateUsername(contactParam).ok) {
+      state.view = "chat";
+      state.contact = normalize(contactParam);
+    }
+    // Exact restore: a saved conversation/info page never falls
+    // back to Chats/Settings just because the hash was cleaned.
+    if (state.view === "chat" &&
+        !validateUsername(state.contact).ok) {
+      var inputContact = normalize(document.getElementById("contact").value);
+      if (validateUsername(inputContact).ok) state.contact = inputContact;
+    }
+    return state;
   }
   function showView(view, historyMode) {
-    view = validView(view);
+    view = validView(view) || currentView || "chats";
+    if (view === "chat") {
+      var contact = normalize(document.getElementById("contact").value);
+      var savedContact = normalize(savedNavState().contact || "");
+      if (!validateUsername(contact).ok &&
+          validateUsername(savedContact).ok) {
+        document.getElementById("contact").value = savedContact;
+      }
+    }
+    if (view === "info") paintInfo(currentInfoPage);
     var changed = view !== currentView;
     currentView = view;
     document.body.setAttribute("data-current-view", view);
@@ -3048,43 +3154,31 @@
         button.removeAttribute("aria-current");
       }
     });
-    try { localStorage.setItem(VIEW_KEY, view); } catch (error) {}
-    // Back stays inside the app (Sultan 2026-12-26): each view is
-    // a history entry, so back walks views, never to welcome.
-    // Welcome was replaced at login, so it is not in history.
-    // Only explicit sign out leaves the app.
+    var state = persistNavState();
+    // Back stays inside the app: each exact view/route is a
+    // history entry, so refresh and back restore the same place.
     try {
-      var url = location.pathname + location.search + "#" + view +
-        (view === "calls" ? "/" + callFilter : "");
-      var state = { simple96View: view, simple96CallFilter: callFilter };
+      var url = location.pathname + location.search + routeForState(state);
+      var historyState = { simple96View: view,
+        simple96CallFilter: callFilter,
+        simple96NavState: state };
       if (historyMode === "push" || (!historyMode && changed)) {
-        history.pushState(state, "", url);
+        history.pushState(historyState, "", url);
       } else if (historyMode !== "none") {
-        state.simple96Root = historyMode === "root";
-        history.replaceState(state, "", url);
+        historyState.simple96Root = historyMode === "root";
+        history.replaceState(historyState, "", url);
       }
     } catch (error) {}
     if (view === "chats") renderChatList();
+    if (view === "chat") { updateChatHeader(); renderMessages(); }
     if (view === "calls") { applyCallCategory(); renderCalls(); }
     if (view === "contacts") renderContacts();
     window.scrollTo({ top: 0, behavior: "auto" });
   }
   function restoreView() {
-    var view;
-    if (location.hash) {
-      view = validView(String(location.hash || "")
-        .replace(/^#/, "").split(/[/-]/)[0]);
-    } else {
-      try { view = validView(localStorage.getItem(VIEW_KEY)); }
-      catch (error) { view = "chats"; }
-    }
-    // A conversation needs a chosen contact; without one, Chats list.
-    if (view === "info") return "settings";
-    if (view === "chat" &&
-        !validateUsername(document.getElementById("contact").value).ok) {
-      return "chats";
-    }
-    return view;
+    var state = restoreState();
+    applyNavState(state);
+    return state.view;
   }
   // One delegated listener on the bar itself: a tap anywhere on a
   // bottom button (label or badge) switches and stays on that view.
@@ -3116,38 +3210,30 @@
     });
   }, { passive: true });
   window.addEventListener("popstate", function (event) {
-    var view = event.state && event.state.simple96View;
-    if (event.state && event.state.simple96CallFilter) {
-      callFilter = validCallFilter(event.state.simple96CallFilter);
-      try { localStorage.setItem(CALL_FILTER_KEY, callFilter); }
-      catch (error) {}
+    var state = event.state && event.state.simple96NavState;
+    if (!state && event.state && event.state.simple96View) {
+      state = savedNavState();
+      state.view = event.state.simple96View;
+      state.callFilter = event.state.simple96CallFilter || state.callFilter;
     }
+    if (!state || !validView(state.view)) state = restoreState();
+    var view = applyNavState(state) || restoreView();
     if (event.state && event.state.simple96Root) {
-      // Back at the first app view: stay in the app.
       try {
-        history.pushState({ simple96View: view || "chats",
+        history.pushState({ simple96View: view,
           simple96CallFilter: callFilter,
+          simple96NavState: navState(),
           simple96Guard: true }, "", location.href);
       } catch (error) {}
-      showView(view || "chats", "none");
-    } else if (view && VIEWS.indexOf(view) !== -1) {
-      showView(view, "none");
-    } else {
-      // Back past the first app view: stay in the app on Chats.
-      showView("chats", "push");
     }
+    showView(view, "none");
   });
   window.addEventListener("hashchange", function () {
-    var fromHash = callFilterFromHash();
-    if (fromHash && fromHash !== callFilter) {
-      callFilter = fromHash;
-      try { localStorage.setItem(CALL_FILTER_KEY, callFilter); }
-      catch (error) {}
-      if (currentView === "calls") { applyCallCategory(); renderCalls(); }
-    }
-    if (location.hash && restoreView() !== currentView) {
-      showView(restoreView(), "none");
-    }
+    var route = parseRoute(location.hash);
+    if (!route) return; // Cleaned/invalid hash: keep exact saved view.
+    var state = restoreState();
+    var view = applyNavState(state);
+    if (view) showView(view, "none");
   });
   document.getElementById("global-search").addEventListener("input", function () { renderChatList(); renderContacts(); });
   document.querySelectorAll("[data-filter]").forEach(function (chip) {
@@ -3157,6 +3243,7 @@
         other.setAttribute("aria-pressed",
           other === chip ? "true" : "false");
       });
+      persistNavState();
       renderChatList();
     });
   });
@@ -3171,12 +3258,12 @@
     });
   }
   function persistCallFilter() {
-    try { localStorage.setItem(CALL_FILTER_KEY, callFilter); }
-    catch (error) {}
+    var state = persistNavState();
     if (currentView !== "calls") return;
     try {
       history.replaceState({ simple96View: "calls",
-        simple96CallFilter: callFilter }, "",
+        simple96CallFilter: callFilter,
+        simple96NavState: state }, "",
         location.pathname + location.search + "#calls/" + callFilter);
     } catch (error) {}
   }
@@ -3202,18 +3289,7 @@
   document.getElementById("contact").addEventListener("input", updateChatHeader);
   document.querySelectorAll("[data-info]").forEach(function (button) {
     button.addEventListener("click", function () {
-      var page = button.getAttribute("data-info");
-      var titles = { support: "Support", privacy: "Privacy Policy",
-        terms: "Terms & Conditions" };
-      document.getElementById("info-title").textContent = titles[page] || "Support";
-      var source = document.getElementById("info-" + page);
-      var body = document.getElementById("info-body");
-      body.replaceChildren();
-      if (source) {
-        Array.prototype.forEach.call(source.childNodes, function (node) {
-          body.appendChild(node.cloneNode(true));
-        });
-      }
+      paintInfo(button.getAttribute("data-info"));
       showView("info");
     });
   });
@@ -3472,15 +3548,18 @@
   document.getElementById("server").value = savedServer;
   paintProfile();
   loadOwnName();
+  // Refresh restores the exact view, conversation, info page and
+  // category before first render; no Chats fallback.
+  var restoredState = restoreState();
+  applyNavState(restoredState);
   renderMessages();
   updateChatHeader();
-  // Refresh keeps the chosen bottom view and Calls category;
-  // a contact link opens that chat.
   applyCallCategory();
-  showView(contactParam ? "chat" : restoreView(), "root");
+  showView(restoredState.view, "root");
   try {
     history.pushState({ simple96View: currentView,
       simple96CallFilter: callFilter,
+      simple96NavState: navState(),
       simple96Guard: true }, "", location.href);
   } catch (error) {}
   // No background 96 check per load: login, signup and profile

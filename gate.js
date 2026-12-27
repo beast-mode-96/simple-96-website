@@ -26,6 +26,21 @@
     catch (error) {}
     signedUp = true;
   }
+  // Pre-paint exact app view so refresh never flashes Chats.
+  try {
+    if (/\/app(?:\.html)?$/.test(location.pathname)) {
+      var navState = {};
+      try { navState = JSON.parse(localStorage.getItem("simple96_nav_state") || "{}") || {}; } catch (e) {}
+      var routeView = String(location.hash || "").replace(/^#/, "").split("/")[0];
+      var views = ["chats", "chat", "calls", "contacts", "settings", "info"];
+      var restoreView = views.indexOf(routeView) !== -1 ? routeView
+        : views.indexOf(navState.view) !== -1 ? navState.view
+        : localStorage.getItem("simple96_view");
+      if (views.indexOf(restoreView) !== -1) {
+        document.documentElement.setAttribute("data-restore-view", restoreView);
+      }
+    }
+  } catch (error) {}
   if (!signedUp) {
     var contact = new URLSearchParams(location.search).get("contact");
     location.replace("index.html" + (contact
