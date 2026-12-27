@@ -468,3 +468,7 @@ button.settings-link{width:100%;background:transparent;border:0;text-align:left;
 .switch input:focus-visible + .switch-track{outline:2px solid var(--navy);outline-offset:2px}
 .privacy-status{padding:0 2px 8px}
 .privacy-status:empty{padding:0}
+
+.profile-row input{flex:1;min-width:0;text-align:right;font-weight:700;background:transparent;border:1px solid transparent;padding:8px}
+.profile-row input:not([readonly]){background:var(--panel);border-color:var(--line)}
+#edit-username-status:empty{display:none}

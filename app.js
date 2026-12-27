@@ -61,11 +61,14 @@
     }
     var phone = saved(PHONE_KEY).replace(/[^\d+]/g, "");
     var gmail = saved(GMAIL_KEY);
-    row("profile-name-row", display);
-    row("profile-username-row", username ? "@" + username : "—");
-    row("profile-phone-row", phone.length > 4
+    var nameInput = document.getElementById("edit-name");
+    if (nameInput && nameInput.readOnly) nameInput.value = display;
+    var userInput = document.getElementById("edit-username");
+    if (userInput && userInput.readOnly) userInput.value = username ? "@" + username : "";
+    var phoneInput = document.getElementById("edit-phone");
+    if (phoneInput && phoneInput.readOnly) phoneInput.value = phone.length > 4
       ? phone.slice(0, phone.length - 7) + " ••• " + phone.slice(-4)
-      : (phone || "Not saved on this device"));
+      : (phone || "Not saved on this device");
     row("profile-gmail-row", gmail.indexOf("@") > 0
       ? gmail.charAt(0) + "•••@" + gmail.split("@")[1]
       : "Not saved on this device");
@@ -73,10 +76,6 @@
       ? "This phone · Registered" : "This phone");
     // Older accounts were made before phone/Gmail were saved on
     // the device: offer to add them here (verified below).
-    var phoneAdd = document.getElementById("profile-phone-add");
-    if (phoneAdd) phoneAdd.hidden = phone.length > 4;
-    var gmailAdd = document.getElementById("profile-gmail-add");
-    if (gmailAdd) gmailAdd.hidden = gmail.indexOf("@") > 0;
   }
   function loadOwnName() {
     var username = "";
@@ -1858,55 +1857,6 @@
     openChat(foundUsername);
     startCall("video");
   });
-  // Add phone/Gmail to profile on this device: the value is
-  // hashed here, the account's own device signs, and the server
-  // only answers match or not. Saved on device only after a match.
-  function addProfileContact(kind) {
-    var username = myUsername();
-    var input = document.getElementById(
-      kind === "phone" ? "profile-phone-input" : "profile-gmail-input");
-    var raw = input.value.trim();
-    if (kind === "phone" && !isValidPhone(raw)) {
-      setStatus("profile-status",
-        "Enter your phone with country code, like +971 50 1234567.", "warning");
-      return;
-    }
-    if (kind === "email" && !/^[^\s@]+@gmail\.com$/i.test(raw)) {
-      setStatus("profile-status", "Enter your Gmail, like you@gmail.com.", "warning");
-      return;
-    }
-    setStatus("profile-status", "Checking…");
-    discoverHash(kind, raw).then(function (hash) {
-      var payload = JSON.stringify(
-        ["simple96", "profile-check", username, kind, hash]);
-      return signPayload(payload).then(function (signature) {
-        serverUrl = findBase();
-        return postJson("/profile/check", { username: username,
-          kind: kind, hash: hash, signature: signature });
-      });
-    }).then(function (result) {
-      if (!result.json.ok || !result.json.match) {
-        setStatus("profile-status", kind === "phone"
-          ? "That phone does not match this account. Check and try again."
-          : "That Gmail does not match this account. Check and try again.",
-          "warning");
-        return;
-      }
-      try {
-        localStorage.setItem(kind === "phone" ? PHONE_KEY : GMAIL_KEY, raw);
-      } catch (error) {}
-      input.value = "";
-      paintProfile();
-      setStatus("profile-status",
-        kind === "phone" ? "Phone added." : "Gmail added.", "success");
-    }).catch(function () {
-      setStatus("profile-status", "Could not check. Try again.", "warning");
-    });
-  }
-  document.getElementById("profile-phone-save")
-    .addEventListener("click", function () { addProfileContact("phone"); });
-  document.getElementById("profile-gmail-save")
-    .addEventListener("click", function () { addProfileContact("email"); });
   // 96 layer is mandatory before profile save (Sultan
   // 2026-12-26): ignition must be "on", fail-closed, nothing
   // changes if 96 cannot confirm this device.
@@ -2067,7 +2017,7 @@
   }
   document.getElementById("edit-connect-gmail")
     .addEventListener("click", function () {
-      setStatus("profile-status", "Opening Google…");
+      setStatus("edit-username-status", "Opening Google…");
       loadGoogleScript().then(function () {
         var client = google.accounts.oauth2.initTokenClient({
           client_id:
@@ -2075,7 +2025,7 @@
           scope: "email https://www.googleapis.com/auth/drive.appdata",
           callback: function (response) {
             if (!response || !response.access_token) {
-              setStatus("profile-status",
+              setStatus("edit-username-status",
                 "Gmail was not connected. Try again.", "warning");
               return;
             }
@@ -2092,21 +2042,21 @@
                 editConnectedGmail = email;
                 document.getElementById("edit-gmail-name").textContent =
                   "✓ " + email;
-                setStatus("profile-status", "Gmail connected.", "success");
+                setStatus("edit-username-status", "Gmail connected.", "success");
               }).catch(function () {
-                setStatus("profile-status",
+                setStatus("edit-username-status",
                   "Gmail connected, but the address could not be read. Try again.",
                   "warning");
               });
           },
           error_callback: function () {
-            setStatus("profile-status",
+            setStatus("edit-username-status",
               "Gmail was not connected. Try again.", "warning");
           },
         });
         client.requestAccessToken();
       }).catch(function () {
-        setStatus("profile-status",
+        setStatus("edit-username-status",
           "Google could not load. Check internet.", "warning");
       });
     });
@@ -2119,13 +2069,23 @@
       document.getElementById("edit-phone").value = phone;
       editConnectedGmail = "";
       document.getElementById("edit-gmail-name").textContent = "";
-      document.getElementById("profile-edit-form").hidden = false;
+      ["edit-name", "edit-username", "edit-phone"].forEach(function (id) {
+        document.getElementById(id).readOnly = false;
+      });
+      document.getElementById("edit-connect-gmail").hidden = false;
+      document.getElementById("profile-edit-actions").hidden = false;
       document.getElementById("profile-edit").hidden = true;
     });
   document.getElementById("profile-edit-cancel")
     .addEventListener("click", function () {
-      document.getElementById("profile-edit-form").hidden = true;
+      ["edit-name", "edit-username", "edit-phone"].forEach(function (id) {
+        document.getElementById(id).readOnly = true;
+      });
+      document.getElementById("edit-connect-gmail").hidden = true;
+      document.getElementById("profile-edit-actions").hidden = true;
       document.getElementById("profile-edit").hidden = false;
+      setStatus("edit-username-status", "");
+      paintProfile();
     });
   var editNameTimer = null;
   document.getElementById("edit-username")
@@ -2165,15 +2125,15 @@
         .value.replace(/^@/, ""));
       var phone = document.getElementById("edit-phone").value.trim();
       if (!name) {
-        setStatus("profile-status", "Name is required.", "warning");
+        setStatus("edit-username-status", "Name is required.", "warning");
         return;
       }
       if (!validateUsername(newUsername).ok) {
-        setStatus("profile-status", "Username is not valid.", "warning");
+        setStatus("edit-username-status", "Username is not valid.", "warning");
         return;
       }
       if (phone && !isValidPhone(phone)) {
-        setStatus("profile-status",
+        setStatus("edit-username-status",
           "Enter your phone with country code, like +971 50 1234567.",
           "warning");
         return;
@@ -2189,18 +2149,18 @@
       var gmailChanged = editConnectedGmail &&
         editConnectedGmail !== savedGmail;
       if (!phone && !savedPhone) {
-        setStatus("profile-status", "Phone number is required.", "warning");
+        setStatus("edit-username-status", "Phone number is required.", "warning");
         return;
       }
       if (!editConnectedGmail && !savedGmail) {
-        setStatus("profile-status",
+        setStatus("edit-username-status",
           "Connect Gmail first, then save.", "warning");
         return;
       }
       // Fingerprint confirms the change before anything is saved.
-      setStatus("profile-status", "Confirm with fingerprint…");
+      setStatus("edit-username-status", "Confirm with fingerprint…");
       window.Simple96Fingerprint.ask().then(function () {
-        setStatus("profile-status", "Confirming with 96…");
+        setStatus("edit-username-status", "Confirming with 96…");
         return require96();
       }).then(function () {
         return Promise.all([
@@ -2220,7 +2180,7 @@
         });
       }).then(function (result) {
         if (!result.json.ok) {
-          setStatus("profile-status",
+          setStatus("edit-username-status",
             result.json.reason || "Could not save. Try again.", "warning");
           return;
         }
@@ -2232,11 +2192,15 @@
             localStorage.setItem(GMAIL_KEY, editConnectedGmail);
           }
         } catch (error) {}
-        document.getElementById("profile-edit-form").hidden = true;
+        ["edit-name", "edit-username", "edit-phone"].forEach(function (id) {
+          document.getElementById(id).readOnly = true;
+        });
+        document.getElementById("edit-connect-gmail").hidden = true;
+        document.getElementById("profile-edit-actions").hidden = true;
         document.getElementById("profile-edit").hidden = false;
         paintProfile();
         var done = function (extra) {
-          setStatus("profile-status",
+          setStatus("edit-username-status",
             "Profile saved." + (extra ? " " + extra : ""), "success");
         };
         if (gmailChanged) {
@@ -2257,7 +2221,7 @@
           }, gmailChanged ? 3000 : 600);
         }
       }).catch(function (error) {
-        setStatus("profile-status",
+        setStatus("edit-username-status",
           error && error.name === "NotAllowedError"
             ? "Fingerprint cancelled. Nothing was changed."
             : error && error.name === "Require96Error"

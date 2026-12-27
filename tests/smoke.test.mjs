@@ -33,7 +33,7 @@ test("signaling connect and WebRTC call wiring exist", () => {
 });
 
 test("one theme with a phone layout", () => {
-  assert.match(html, /href="theme\.css\?v=20261227i"/);
+  assert.match(html, /href="theme\.css\?v=20261227j"/);
   assert.doesNotMatch(html, /<style[\s>]|\sstyle\s*=/i);
   assert.match(theme, /@media \(max-width:480px\)/);
 });
@@ -405,12 +405,12 @@ test("live visual fixes: fixed bottom nav, header, composer, sign-in", () => {
 
 test("cache-busting: versioned assets, no-cache headers", () => {
   for (const page of ["index.html", "app.html", "dashboard.html", "privacy.html", "terms.html", "support.html"]) {
-    assert.match(read(page), /href="theme\.css\?v=20261227i"/, page);
+    assert.match(read(page), /href="theme\.css\?v=20261227j"/, page);
     assert.doesNotMatch(read(page), /href="theme\.css"/, page);
   }
-  assert.match(html, /src="home\.js\?v=20261227i"/);
-  assert.match(appHtml, /src="app\.js\?v=20261227i"/);
-  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261227i"/);
+  assert.match(html, /src="home\.js\?v=20261227j"/);
+  assert.match(appHtml, /src="app\.js\?v=20261227j"/);
+  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261227j"/);
   assert.match(read("_headers"), /Cache-Control: no-cache, must-revalidate/);
 });
 
@@ -419,7 +419,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   assert.match(html, /<h2>Log in<\/h2>/);
   assert.match(html, /<h2>Sign up<\/h2>/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
-  assert.match(html, /src="home\.js\?v=20261227i"/);
+  assert.match(html, /src="home\.js\?v=20261227j"/);
   // No app UI on home.
   assert.doesNotMatch(html, /bottom-nav|data-nav=|data-view=/);
   assert.doesNotMatch(html,
@@ -428,7 +428,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   // Full app structure on app.html, same wiring.
   assert.match(appHtml, /class="bottom-nav"/);
   assert.match(appHtml, /rel="canonical" href="https:\/\/simple\.msr4096\.com\/app\.html"/);
-  assert.match(appHtml, /src="app\.js\?v=20261227i"/);
+  assert.match(appHtml, /src="app\.js\?v=20261227j"/);
   assert.doesNotMatch(appHtml, /google-site-verification/);
   // Signup success goes to the app; existing username can continue.
   assert.match(homeJs, /location\.replace\("app\.html"/);
@@ -544,7 +544,7 @@ test("beautiful community welcome home: login and signup only", () => {
   assert.doesNotMatch(theme, /\.welcome-page \.navbar\{[^}]*transparent/);
   // Wiring kept: verification tag, home.js, contact forward, returning user.
   assert.match(html, /google-site-verification/);
-  assert.match(html, /src="home\.js\?v=20261227i"/);
+  assert.match(html, /src="home\.js\?v=20261227j"/);
   assert.match(homeJs, /contactParam/);
   assert.match(homeJs, /app\.html\?contact=/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
@@ -590,7 +590,7 @@ test("gate: app and dashboard closed until log in / sign up", () => {
   // Gate runs in <head> on both inside pages, before body renders.
   for (const page of ["app.html", "dashboard.html"]) {
     const pageHtml = read(page);
-    assert.match(pageHtml, /<script src="gate\.js\?v=20261227i"><\/script>/, page);
+    assert.match(pageHtml, /<script src="gate\.js\?v=20261227j"><\/script>/, page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("</head>"), page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("<body"), page);
     assert.match(pageHtml, /name="robots" content="noindex, nofollow"/, page);
@@ -1045,10 +1045,10 @@ test("interface research layout: search clear, compose fab, unread rows, convers
   assert.match(theme, /\.chat-row\.unread \.chat-row-meta\{color:var\(--ok\)/);
   assert.match(appHtml, /class="chat-header"[\s\S]*id="back-to-chats"[\s\S]*id="chat-avatar"[\s\S]*id="audio-call"[\s\S]*id="video-call"/);
   assert.match(theme, /\.composer\{position:sticky;bottom:/);
-  assert.doesNotMatch(appHtml, /settings-avatar|settings-profile-name|settings-profile-username|profile-box/);
+  assert.doesNotMatch(appHtml, /settings-avatar|settings-profile-name|settings-profile-username/);
   // Profile rows: Name, Username, Phone, Gmail, Registered device.
-  for (const id of ["profile-name-row", "profile-username-row",
-    "profile-phone-row", "profile-gmail-row", "profile-device-row"]) {
+  for (const id of ["edit-name", "edit-username",
+    "edit-phone", "profile-gmail-row", "profile-device-row"]) {
     assert.match(appHtml, new RegExp(`id="${id}"`), id);
   }
   assert.match(appHtml, /Registered device/);
@@ -1135,24 +1135,14 @@ test("profile shows real account name, never app name", () => {
   assert.match(homeJs, /localStorage\.setItem\(DISPLAY_KEY/);
 });
 
-test("profile add phone/Gmail when missing on device, verified before save", () => {
-  // Sultan 2026-12-26: phone not showing on older account.
-  for (const id of ["profile-phone-add", "profile-phone-input",
-    "profile-phone-save", "profile-gmail-add", "profile-gmail-input",
-    "profile-gmail-save", "profile-status"]) {
-    assert.match(appHtml, new RegExp(`id="${id}"`), id);
-  }
-  assert.match(appHtml, />Add phone</);
-  assert.match(appHtml, />Add Gmail</);
-  assert.match(app, /phoneAdd\.hidden = phone\.length > 4/);
-  assert.match(app, /"\/profile\/check"/);
-  assert.match(app, /profile-check/);
-  assert.match(app, /does not match this account/);
-  assert.match(app, /setItem\(kind === "phone" \? PHONE_KEY : GMAIL_KEY/);
+test("profile: no status box, edit inside same profile box", () => {
+  assert.doesNotMatch(appHtml, /profile-status|profile-edit-form|profile-phone-add|profile-gmail-add/);
+  assert.match(appHtml, /id="profile-box"[\s\S]*id="edit-name"[^>]*readonly[\s\S]*id="profile-save"/);
+  assert.match(app, /readOnly = false/);
 });
 
 test("edit profile: name, username, phone, Gmail with verification", () => {
-  for (const id of ["profile-edit", "profile-edit-form", "edit-name",
+  for (const id of ["profile-edit", "profile-box", "edit-name",
     "edit-username", "edit-username-status", "edit-phone",
     "edit-connect-gmail", "edit-gmail-name", "profile-save",
     "profile-edit-cancel"]) {
@@ -1263,7 +1253,7 @@ test("in-app relay helper: direct first, TURN fallback, honest limit", async () 
   assert.match(app, /iceRestart: true/);
   assert.match(app, /restart-request/);
   assert.match(app, /setConfiguration\(\{ iceServers: iceServers \}\)/);
-  assert.match(appHtml, /src="relay\.js\?v=20261227i"/);
+  assert.match(appHtml, /src="relay\.js\?v=20261227j"/);
   // Honest limit is written in the helper, never faked.
   assert.match(read("relay.js"), /cannot be a TURN server/);
 });
