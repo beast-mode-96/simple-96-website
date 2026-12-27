@@ -6,23 +6,23 @@
   "start_url": "/app.html",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#f7f3ea",
+  "background_color": "#06122a",
   "theme_color": "#0a1a3c",
   "icons": [
     {
-      "src": "icon-192.svg?v=20261227u",
+      "src": "icon-192.svg?v=20261227bb",
       "sizes": "192x192",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "icon-512.svg?v=20261227u",
+      "src": "icon-512.svg?v=20261227bb",
       "sizes": "512x512",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "icon-512.svg?v=20261227u",
+      "src": "icon-512.svg?v=20261227bb",
       "sizes": "512x512",
       "type": "image/svg+xml",
       "purpose": "maskable"
