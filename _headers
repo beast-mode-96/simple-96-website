@@ -4,3 +4,10 @@
   X-Frame-Options: DENY
   Permissions-Policy: camera=(self), microphone=(self), geolocation=(self)
   Cache-Control: no-cache, must-revalidate
+
+/*.js
+  Cache-Control: public, max-age=31536000, immutable
+/*.css
+  Cache-Control: public, max-age=31536000, immutable
+/logo.svg
+  Cache-Control: public, max-age=86400

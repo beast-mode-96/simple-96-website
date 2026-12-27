@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<script src="gate.js?v=20261227m"></script>
+<script src="gate.js?v=20261227n"></script>
 <title>Simple 96 App — Chats, Calls, Contacts</title>
 <meta name="description" content="Simple 96: text messages, audio calls and video calls only. No status, no story, no channel. Messages stay on your device, never on a server.">
 <link rel="canonical" href="https://simple.msr4096.com/app.html">
@@ -16,8 +16,9 @@
 <meta property="og:description" content="Simple 96: text messages, audio calls and video calls only. No status, no story, no channel. Messages stay on your device, never on a server.">
 <meta property="og:url" content="https://simple.msr4096.com/app.html">
 <meta name="twitter:card" content="summary">
+<link rel="preconnect" href="https://accounts.google.com">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
-<link rel="stylesheet" href="theme.css?v=20261227m">
+<link rel="stylesheet" href="theme.css?v=20261227n">
 </head>
 <body class="app-page">
 <header class="navbar">
@@ -69,8 +70,8 @@
     <div class="info-head"><button id="info-back" class="secondary" type="button">‹ Settings</button><h2 id="info-title">Support</h2></div>
     <div class="info-body" id="info-body"></div>
     <div hidden>
-      <div id="info-support"><p>Quick answers.</p><h3>How do people reach me?</h3><p class="muted">By username. Share your username link.</p><h3>Why does it say User unavailable?</h3><p class="muted">They are offline. Try again when they are back.</p><h3>Why did my call not connect?</h3><p class="muted">Try another connection. Allow microphone/camera.</p><h3>How do group calls work?</h3><p class="muted">Up to seven usernames, comma separated. No group chat — calls only.</p><h3>I lost my phone. Can I get my username back?</h3><p class="muted">Yes. Use Recover account with your phone, Connect registered Gmail, then fingerprint.</p></div>
-      <div id="info-privacy"><p>Your messages stay on your device.</p><p class="muted">Never stored on a server. Delivered? Server copy deleted.</p><p class="muted">Backup forms in your own Gmail Drive, locked. We never delete it. Only you can.</p><p class="muted">No status, no story, no channel.</p><p class="muted">Recovery: phone match, Connect Gmail, then fingerprint. Typing Gmail is not enough. You are your own custodian.</p><p class="muted">Location: only when you tap Send location, one time. Not live, never stored.</p><p class="muted">Phone/Gmail required for recovery; only a scrambled code is kept.</p></div>
+      <div id="info-support"><h3>How do people reach me?</h3><p class="muted">By username. Share your username.</p><h3>Why does it say User unavailable?</h3><p class="muted">They are offline. Try again when they are back.</p><h3>Why did my call not connect?</h3><p class="muted">Try another connection. Allow microphone/camera.</p><h3>How do group calls work?</h3><p class="muted">Up to seven usernames, comma separated. No group chat — calls only.</p><h3>I lost my phone. Can I get my username back?</h3><p class="muted">Yes. Use Recover account with your phone, Connect registered Gmail, then fingerprint.</p></div>
+      <div id="info-privacy"><p>Your messages stay on your device.</p><p class="muted">Delivered? Our copy is deleted.</p><p class="muted">Backup forms in your own Gmail Drive, locked. We never delete it. Only you can.</p><p class="muted">No status, no story, no channel.</p><p class="muted">Recovery: phone match, Connect Gmail, then fingerprint. </p><p class="muted">Location: only when you tap Send location, one time. Not live, never stored.</p></div>
       <div id="info-terms"><p>Plain words.</p><h3>Terms</h3><p class="muted">Text, audio call, video call, group call, current location only. No status, no story, no channel.</p><p class="muted">Messages stay on devices, never on a server. Offline? User unavailable.</p><h3>Conditions</h3><p class="muted">Your username is your address. Recovery uses your phone and Gmail, both must match, then fingerprint.</p><p class="muted">Use lawfully. Do not harm, threaten or deceive.</p></div>
     </div>
   </section>
@@ -168,8 +169,8 @@
   <button type="button" data-nav="contacts"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span><span class="nav-label">Contacts</span></button>
   <button type="button" data-nav="settings"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span class="nav-label">Settings</span></button>
 </nav>
-<script src="fingerprint.js?v=20261227m"></script>
-<script src="relay.js?v=20261227m"></script>
-<script src="app.js?v=20261227m"></script>
+<script src="fingerprint.js?v=20261227n"></script>
+<script src="relay.js?v=20261227n"></script>
+<script src="app.js?v=20261227n"></script>
 </body>
 </html>

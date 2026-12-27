@@ -39,14 +39,6 @@
     var username = "";
     try { username = localStorage.getItem(NAME_KEY) || ""; } catch (error) {}
     var display = displayName();
-    var nameEl = document.getElementById("settings-profile-name");
-    if (nameEl) nameEl.textContent = display;
-    var userEl = document.getElementById("settings-profile-username");
-    if (userEl) userEl.textContent = username ? "@" + username : "Your username";
-    var avatar = document.getElementById("settings-avatar");
-    if (avatar) avatar.textContent = display.charAt(0).toUpperCase();
-    var cn = document.getElementById("contacts-profile-name");
-    if (cn) cn.textContent = display;
     var field = document.getElementById("signup-name");
     if (field && !field.value.trim() && display !== username && display !== "Your name") field.value = display;
     // Profile rows (Sultan 2026-12-26): Name, Username, Phone,

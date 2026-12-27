@@ -200,7 +200,7 @@
       revokeArmed = true;
       document.getElementById("dash-revoke").textContent = "Tap again to remove this device";
       setStatus("dash-safety",
-        "This releases @" + username + " from this device. Recover with your email or phone on the home page.");
+        "This releases @" + username + " from this device. Recover with username, phone, Connect Gmail and fingerprint.");
       return;
     }
     var deviceId = localStorage.getItem(DEVICE_KEY) || "";
@@ -212,7 +212,7 @@
       revokeArmed = false;
       document.getElementById("dash-revoke").textContent = "Remove this device";
       setStatus("dash-safety",
-        "This device is removed. @" + username + " is released; recover with your email or phone on the home page.");
+        "This device is removed. @" + username + " is released; recover with username, phone, Connect Gmail and fingerprint.");
       refreshConnection();
     }).catch(function () {
       revokeArmed = false;
