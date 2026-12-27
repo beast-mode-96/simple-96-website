@@ -2323,7 +2323,7 @@
     var box = document.getElementById("call-favorites");
     if (!box) return;
     var favorites = loadJson(FAVORITES_KEY, []);
-    box.replaceChildren(); box.hidden = false;
+    box.replaceChildren(); box.hidden = false; var fl=document.getElementById("favorites-label"); if(fl) fl.hidden=!favorites.length;
     if (!favorites.length) {
       var empty = document.createElement("span");
       empty.className = "favorite-empty";

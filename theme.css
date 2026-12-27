@@ -471,4 +471,4 @@ button.settings-link{width:100%;background:transparent;border:0;text-align:left;
 
 .profile-row input{flex:1;min-width:0;text-align:right;font-weight:700;background:transparent;border:1px solid transparent;padding:8px}
 .profile-row input:not([readonly]){background:var(--panel);border-color:var(--line)}
-#edit-username-status:empty{display:none}
+.status:empty{display:none!important}
