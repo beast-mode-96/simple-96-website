@@ -33,7 +33,7 @@ test("signaling connect and WebRTC call wiring exist", () => {
 });
 
 test("one theme with a phone layout", () => {
-  assert.match(html, /href="theme\.css\?v=20261227b"/);
+  assert.match(html, /href="theme\.css\?v=20261227c"/);
   assert.doesNotMatch(html, /<style[\s>]|\sstyle\s*=/i);
   assert.match(theme, /@media \(max-width:480px\)/);
 });
@@ -61,7 +61,7 @@ test("end-to-end text encryption and ICE servers from the relay", () => {
   assert.match(app, /decryptText\(publicKey, envelope\.body, envelope\.from\)/);
   assert.match(app, /\/ice/);
   assert.match(app, /iceServers: iceServers/);
-  assert.match(app, /maxBitrate =\s*\n?\s*track\.kind === "video" \? 600000 : 32000/);
+  assert.match(app, /initialBitrates\(navigator\.connection\)/);
   assert.match(app, /width: \{ ideal: 640, max: 854 \}/);
 });
 
@@ -403,12 +403,12 @@ test("live visual fixes: fixed bottom nav, header, composer, sign-in", () => {
 
 test("cache-busting: versioned assets, no-cache headers", () => {
   for (const page of ["index.html", "app.html", "dashboard.html", "privacy.html", "terms.html", "support.html"]) {
-    assert.match(read(page), /href="theme\.css\?v=20261227b"/, page);
+    assert.match(read(page), /href="theme\.css\?v=20261227c"/, page);
     assert.doesNotMatch(read(page), /href="theme\.css"/, page);
   }
-  assert.match(html, /src="home\.js\?v=20261227b"/);
-  assert.match(appHtml, /src="app\.js\?v=20261227b"/);
-  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261227b"/);
+  assert.match(html, /src="home\.js\?v=20261227c"/);
+  assert.match(appHtml, /src="app\.js\?v=20261227c"/);
+  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261227c"/);
   assert.match(read("_headers"), /Cache-Control: no-cache, must-revalidate/);
 });
 
@@ -417,7 +417,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   assert.match(html, /<h2>Log in<\/h2>/);
   assert.match(html, /<h2>Sign up<\/h2>/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
-  assert.match(html, /src="home\.js\?v=20261227b"/);
+  assert.match(html, /src="home\.js\?v=20261227c"/);
   // No app UI on home.
   assert.doesNotMatch(html, /bottom-nav|data-nav=|data-view=/);
   assert.doesNotMatch(html,
@@ -426,7 +426,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   // Full app structure on app.html, same wiring.
   assert.match(appHtml, /class="bottom-nav"/);
   assert.match(appHtml, /rel="canonical" href="https:\/\/simple\.msr4096\.com\/app\.html"/);
-  assert.match(appHtml, /src="app\.js\?v=20261227b"/);
+  assert.match(appHtml, /src="app\.js\?v=20261227c"/);
   assert.doesNotMatch(appHtml, /google-site-verification/);
   // Signup success goes to the app; existing username can continue.
   assert.match(homeJs, /location\.replace\("app\.html"/);
@@ -542,7 +542,7 @@ test("beautiful community welcome home: login and signup only", () => {
   assert.doesNotMatch(theme, /\.welcome-page \.navbar\{[^}]*transparent/);
   // Wiring kept: verification tag, home.js, contact forward, returning user.
   assert.match(html, /google-site-verification/);
-  assert.match(html, /src="home\.js\?v=20261227b"/);
+  assert.match(html, /src="home\.js\?v=20261227c"/);
   assert.match(homeJs, /contactParam/);
   assert.match(homeJs, /app\.html\?contact=/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
@@ -588,7 +588,7 @@ test("gate: app and dashboard closed until log in / sign up", () => {
   // Gate runs in <head> on both inside pages, before body renders.
   for (const page of ["app.html", "dashboard.html"]) {
     const pageHtml = read(page);
-    assert.match(pageHtml, /<script src="gate\.js\?v=20261227b"><\/script>/, page);
+    assert.match(pageHtml, /<script src="gate\.js\?v=20261227c"><\/script>/, page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("</head>"), page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("<body"), page);
     assert.match(pageHtml, /name="robots" content="noindex, nofollow"/, page);
@@ -1224,7 +1224,11 @@ test("contacts: only header search, no duplicate search bar", () => {
 
 test("request budget: one connection, no polling, minimal requests", () => {
   const allJs = [app, homeJs, read("dashboard.js")].join("\n");
-  assert.doesNotMatch(allJs, /setInterval/);
+  // No network polling interval. The one interval in app.js is the
+  // local call-stats reader (getStats, no requests leave device).
+  assert.doesNotMatch(allJs, /setInterval\(function \(\) \{[^}]*fetch/);
+  assert.equal((app.match(/setInterval/g) || []).length, 1);
+  assert.match(app, /getStats\(\)/);
   // Messages/call signals ride the existing live connection.
   assert.match(app, /type: "send", envelope: envelope/);
   assert.match(app, /send-result/);
@@ -1236,4 +1240,59 @@ test("request budget: one connection, no polling, minimal requests", () => {
   assert.match(app, /simple96_ice/);
   assert.match(app, /simple96_public_keys/);
   assert.match(homeJs, /availabilityCache/);
+});
+
+test("in-app relay helper: direct first, TURN fallback, honest limit", async () => {
+  const { createRequire } = await import("node:module");
+  const Relay = createRequire(import.meta.url)("../relay.js");
+  const servers = [
+    { urls: "stun:stun.l.google.com:19302" },
+    { urls: ["turn:turn.example.com:3478", "turns:turn.example.com:5349"],
+      username: "u", credential: "c" },
+  ];
+  assert.equal(Relay.hasTurn(servers), true);
+  const direct = Relay.directServers(servers);
+  assert.equal(Relay.hasTurn(direct), false);
+  assert.equal(direct.length, 1);
+  // No TURN configured: direct list is still usable.
+  assert.equal(Relay.directServers([servers[0]]).length, 1);
+  // Wiring in app.js: direct start, restart with full list.
+  assert.match(app, /Relay\.directServers\(iceServers\)/);
+  assert.match(app, /iceRestart: true/);
+  assert.match(app, /restart-request/);
+  assert.match(app, /setConfiguration\(\{ iceServers: iceServers \}\)/);
+  assert.match(appHtml, /src="relay\.js\?v=20261227c"/);
+  // Honest limit is written in the helper, never faked.
+  assert.match(read("relay.js"), /cannot be a TURN server/);
+});
+
+test("relay helper: adaptive bitrate and usage cap warning", async () => {
+  const { createRequire } = await import("node:module");
+  const Relay = createRequire(import.meta.url)("../relay.js");
+  assert.deepEqual(Relay.initialBitrates(null), { video: 600000, audio: 32000 });
+  assert.equal(Relay.initialBitrates({ effectiveType: "2g" }).video, 120000);
+  assert.equal(Relay.initialBitrates({ saveData: true }).audio, 24000);
+  // Loss steps down, clean path steps up, cap never exceeded.
+  assert.equal(Relay.adaptBitrate("video", 600000,
+    { packetLossRatio: 0.2, rttSeconds: 0.1 }), 400000);
+  assert.equal(Relay.adaptBitrate("video", 250000,
+    { packetLossRatio: 0, rttSeconds: 0.1,
+      availableOutgoingBitrate: 2000000 }), 400000);
+  assert.equal(Relay.adaptBitrate("video", 600000,
+    { packetLossRatio: 0, rttSeconds: 0.1,
+      availableOutgoingBitrate: 5000000 }), 600000);
+  // Usage accumulates in-month, resets next month, warns at 80%.
+  const jan = new Date("2026-01-15T00:00:00Z");
+  let record = Relay.addUsage(null, 800 * 1000 * 1000, jan);
+  record = Relay.addUsage(record, 1000, jan);
+  assert.equal(Relay.usageLevel(record).warn, true);
+  assert.equal(Relay.usageLevel(record).over, false);
+  const feb = Relay.addUsage(record, 5, new Date("2026-02-01T00:00:00Z"));
+  assert.equal(feb.bytes, 5);
+  assert.equal(Relay.formatBytes(1500000), "1.5 MB");
+  assert.equal(Relay.shouldRestart(3, "failed"), false);
+  assert.equal(Relay.shouldRestart(0, "failed"), true);
+  assert.match(app, /simple96_relay_usage/);
+  assert.match(app, /fair share/);
+  assert.match(appHtml, /id="relay-usage"/);
 });

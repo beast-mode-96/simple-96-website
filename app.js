@@ -20,6 +20,7 @@
   var serverUrl = "";
   var socket = null;
   var peers = {}; // username -> RTCPeerConnection, one per call member
+  var peerMeta = {}; // username -> relay helper state per peer
   var localStream = null;
 
   function normalize(raw) { return String(raw || "").trim().toLowerCase(); }
@@ -760,10 +761,186 @@
     return tile.querySelector("video");
   }
 
+
+  // ---- In-app relay helper (relay.js) ----
+  // Direct peer-to-peer first, TURN relay only when direct fails,
+  // ICE restart on drop, adaptive bitrate, relay usage counter.
+  // Honest limit: this code cannot be a TURN server for other
+  // networks; the server relay stays the fallback.
+  var Relay = window.Simple96Relay;
+  var RELAY_USAGE_KEY = "simple96_relay_usage";
+
+  function relayUsageRecord() {
+    try {
+      return JSON.parse(localStorage.getItem(RELAY_USAGE_KEY) || "null");
+    } catch (error) { return null; }
+  }
+  function saveRelayUsage(record) {
+    try { localStorage.setItem(RELAY_USAGE_KEY, JSON.stringify(record)); }
+    catch (error) {}
+    showRelayUsage(record);
+  }
+  function showRelayUsage(record) {
+    var el = document.getElementById("relay-usage");
+    if (!el || !Relay) return;
+    var level = Relay.usageLevel(record || relayUsageRecord());
+    el.textContent = level.bytes > 0
+      ? "Relay data this month: " + Relay.formatBytes(level.bytes) +
+        " of " + Relay.formatBytes(level.capBytes) + " fair share."
+      : "";
+    el.hidden = !(level.bytes > 0);
+  }
+  showRelayUsage();
+  function addRelayBytes(bytes) {
+    if (!Relay || !(bytes > 0)) return;
+    var record = Relay.addUsage(relayUsageRecord(), bytes);
+    var level = Relay.usageLevel(record);
+    var mark = level.over ? "over" : (level.warn ? "warn" : "");
+    if (mark && record.warned !== mark) {
+      record.warned = mark;
+      setStatus("call-status", level.over
+        ? "Relay fair share reached this month (" +
+          Relay.formatBytes(level.bytes) + "). Calls still work; " +
+          "direct calls use no relay data."
+        : "Relay data is at " + Math.round(level.ratio * 100) +
+          "% of your monthly fair share.", "warning");
+    }
+    saveRelayUsage(record);
+  }
+
+  function applyBitrate(pc, kind) {
+    if (!Relay || !pc.getSenders) return;
+    var meta = null;
+    Object.keys(peerMeta).forEach(function (name) {
+      if (peers[name] === pc) meta = peerMeta[name];
+    });
+    pc.getSenders().forEach(function (sender) {
+      if (!sender.track || !sender.getParameters || !sender.setParameters) return;
+      try {
+        var params = sender.getParameters();
+        if (!params.encodings || !params.encodings.length) params.encodings = [{}];
+        var start = Relay.initialBitrates(navigator.connection);
+        var current = params.encodings[0].maxBitrate ||
+          (sender.track.kind === "video" ? start.video : start.audio);
+        params.encodings[0].maxBitrate = meta && meta.stats
+          ? Relay.adaptBitrate(sender.track.kind, current, meta.stats)
+          : current;
+        sender.setParameters(params).catch(function () {});
+      } catch (error) {}
+    });
+  }
+
+  function watchPeerStats(contact) {
+    var meta = peerMeta[contact];
+    var pc = peers[contact];
+    if (!meta || !pc || meta.statsTimer) return;
+    meta.statsTimer = setInterval(function () {
+      if (!peers[contact] || peers[contact] !== pc) return;
+      pc.getStats().then(function (report) {
+        var pair = null, local = null, inbound = null;
+        report.forEach(function (stat) {
+          if (stat.type === "candidate-pair" &&
+              (stat.nominated || stat.state === "succeeded") &&
+              stat.bytesSent !== undefined) pair = stat;
+          if (stat.type === "inbound-rtp" && stat.kind === "video") inbound = stat;
+        });
+        if (pair) {
+          report.forEach(function (stat) {
+            if (stat.id === pair.localCandidateId) local = stat;
+          });
+          var total = (pair.bytesSent || 0) + (pair.bytesReceived || 0);
+          var relayed = local && local.candidateType === "relay";
+          if (relayed && meta.lastRelayBytes !== undefined &&
+              total > meta.lastRelayBytes) {
+            addRelayBytes(total - meta.lastRelayBytes);
+          }
+          meta.lastRelayBytes = relayed ? total : meta.lastRelayBytes;
+          meta.relayed = !!relayed;
+          var lost = inbound && inbound.packetsLost ? inbound.packetsLost : 0;
+          var received = inbound && inbound.packetsReceived
+            ? inbound.packetsReceived : 0;
+          meta.stats = {
+            availableOutgoingBitrate: pair.availableOutgoingBitrate || 0,
+            rttSeconds: pair.currentRoundTripTime || 0,
+            packetLossRatio: (lost + received) > 0
+              ? lost / (lost + received) : 0,
+          };
+          applyBitrate(pc, meta.kind);
+        }
+      }).catch(function () {});
+    }, 4000);
+  }
+
+  function clearPeerMeta(contact) {
+    var meta = peerMeta[contact];
+    if (meta) {
+      if (meta.statsTimer) clearInterval(meta.statsTimer);
+      if (meta.directTimer) clearTimeout(meta.directTimer);
+      if (meta.graceTimer) clearTimeout(meta.graceTimer);
+      if (meta.restartTimer) clearTimeout(meta.restartTimer);
+    }
+    delete peerMeta[contact];
+  }
+  function clearAllPeerMeta() {
+    Object.keys(peerMeta).forEach(clearPeerMeta);
+  }
+
+  // ICE restart: offerer re-offers with the full server list (TURN
+  // included). Answerer asks the offerer to restart instead, so a
+  // pair never offers twice.
+  function restartPeer(contact, reason) {
+    var pc = peers[contact];
+    var meta = peerMeta[contact];
+    if (!pc || !meta || !Relay) return;
+    if (!Relay.shouldRestart(meta.restarts, reason)) {
+      setStatus("call-status", "Connection with @" + contact +
+        " could not connect on this network. Try again.", "warning");
+      return;
+    }
+    if (!meta.isOfferer) {
+      sendEnvelope({
+        id: newId(), type: meta.kind + "-call", from: myUsername(),
+        to: contact,
+        signal: { kind: "restart-request", callKind: meta.kind },
+      });
+      return;
+    }
+    meta.restarts += 1;
+    meta.phase = "relay";
+    setStatus("call-status", "Reconnecting with @" + contact + "…");
+    meta.restartTimer = setTimeout(function () {
+      if (!peers[contact]) return;
+      try { pc.setConfiguration({ iceServers: iceServers }); } catch (e) {}
+      pc.createOffer({ iceRestart: true }).then(function (offer) {
+        return pc.setLocalDescription(offer).then(function () {
+          var signal = { kind: "offer", callKind: meta.kind,
+            sdp: offer.sdp, restart: true };
+          if (meta.group) signal.members = meta.group;
+          return sendEnvelope({
+            id: newId(), type: meta.kind + "-call", from: myUsername(),
+            to: contact, signal: signal,
+          });
+        });
+      }).catch(function () {});
+    }, Relay.restartDelayMs(meta.restarts - 1));
+  }
+
   function ensurePeer(contact, kind) {
     if (peers[contact]) return peers[contact];
-    var pc = new RTCPeerConnection({ iceServers: iceServers });
+    // Direct first: STUN only. TURN joins only on ICE restart
+    // after the direct path fails, so relay data is spent rarely.
+    var startServers = Relay ? Relay.directServers(iceServers) : iceServers;
+    var pc = new RTCPeerConnection({ iceServers: startServers });
     peers[contact] = pc;
+    peerMeta[contact] = { kind: kind, group: null, isOfferer: false,
+      phase: "direct", restarts: 0, stats: null, relayed: false };
+    if (Relay && Relay.hasTurn(iceServers)) {
+      peerMeta[contact].directTimer = setTimeout(function () {
+        var state = pc.iceConnectionState;
+        if (state !== "connected" && state !== "completed" &&
+            state !== "closed") restartPeer(contact, "timeout");
+      }, Relay.DIRECT_TIMEOUT_MS);
+    }
     pc.onicecandidate = function (event) {
       if (event.candidate && serverUrl) {
         sendEnvelope({
@@ -777,9 +954,23 @@
       setStatus("call-status", "Connected with @" + contact + ".");
     };
     pc.onconnectionstatechange = function () {
-      if (pc.connectionState === "failed" || pc.connectionState === "disconnected") {
-        setStatus("call-status", "Connection with @" + contact +
-          " could not connect directly on this network.");
+      var meta = peerMeta[contact];
+      if (pc.connectionState === "connected") {
+        if (meta) {
+          meta.restarts = 0;
+          if (meta.directTimer) clearTimeout(meta.directTimer);
+          if (meta.graceTimer) clearTimeout(meta.graceTimer);
+        }
+        watchPeerStats(contact);
+      } else if (pc.connectionState === "failed") {
+        restartPeer(contact, "failed");
+      } else if (pc.connectionState === "disconnected" && meta && Relay) {
+        if (meta.graceTimer) clearTimeout(meta.graceTimer);
+        meta.graceTimer = setTimeout(function () {
+          if (pc.connectionState === "disconnected") {
+            restartPeer(contact, "disconnected");
+          }
+        }, Relay.DISCONNECTED_GRACE_MS);
       }
     };
     return pc;
@@ -793,14 +984,18 @@
       var sender = already ? null : pc.addTrack(track, stream);
       if (sender && sender.getParameters && sender.setParameters) {
         // Relay budget: cap send bitrate so free TURN lasts longer.
-        // Video 600 kbps, audio 32 kbps; direct calls stay clear.
+        // Video up to 600 kbps, audio up to 32 kbps, lower on weak
+        // networks (relay helper), then adapted live from stats.
         try {
           var params = sender.getParameters();
           if (!params.encodings || !params.encodings.length) {
             params.encodings = [{}];
           }
+          var start = Relay
+            ? Relay.initialBitrates(navigator.connection)
+            : { video: 600000, audio: 32000 };
           params.encodings[0].maxBitrate =
-            track.kind === "video" ? 600000 : 32000;
+            track.kind === "video" ? start.video : start.audio;
           sender.setParameters(params).catch(function () {});
         } catch (error) { /* older browser: constraints still cap */ }
       }
@@ -853,6 +1048,10 @@
   function offerTo(contact, kind, group) {
     return startMedia(kind).then(function (stream) {
       var pc = ensurePeer(contact, kind);
+      if (peerMeta[contact]) {
+        peerMeta[contact].isOfferer = true;
+        peerMeta[contact].group = group || null;
+      }
       attachLocalTracks(pc, stream);
       return pc.createOffer().then(function (offer) {
         return pc.setLocalDescription(offer).then(function () {
@@ -944,23 +1143,39 @@
   function handleCallSignal(envelope) {
     var signal = envelope.signal || {};
     var kind = signal.callKind || (envelope.type === "video-call" ? "video" : "audio");
+    if (signal.kind === "restart-request" && peers[envelope.from]) {
+      restartPeer(envelope.from, "failed");
+      return;
+    }
     if (signal.kind === "offer") {
       var existing = peers[envelope.from];
-      if (existing && existing.signalingState !== "stable") return;
+      if (existing && existing.signalingState !== "stable" &&
+          !signal.restart) return;
+      var isRestart = !!signal.restart && !!existing;
       var group = Array.isArray(signal.members)
         ? signal.members.map(normalize).filter(function (name) {
             return validateUsername(name).ok;
           })
         : null;
       setCallActive(true);
-      recordCall(envelope.from, kind, "incoming");
-      setStatus("call-status", group
+      if (!isRestart) recordCall(envelope.from, kind, "incoming");
+      setStatus("call-status", isRestart
+        ? "Reconnecting with @" + envelope.from + "…"
+        : group
         ? "Group " + kind + " call from @" + envelope.from + " (" +
           group.length + " people). Joining…"
-        : "Incoming " + kind + " call from @" + envelope.from + ". Answering…");
+          : "Incoming " + kind + " call from @" + envelope.from + ". Answering…");
       startMedia(kind)
         .then(function (stream) {
           var pc = ensurePeer(envelope.from, kind);
+          if (isRestart) {
+            // Offerer fell back to relay: answer with TURN allowed.
+            try { pc.setConfiguration({ iceServers: iceServers }); }
+            catch (e) {}
+            if (peerMeta[envelope.from]) {
+              peerMeta[envelope.from].phase = "relay";
+            }
+          }
           attachLocalTracks(pc, stream);
           return pc.setRemoteDescription({ type: "offer", sdp: signal.sdp })
             .then(function () { flushIce(envelope.from); })
@@ -975,7 +1190,7 @@
             });
         })
         .then(function () {
-          if (!group) return;
+          if (!group || isRestart) return;
           // Connect directly to every other member. Only the
           // smaller username offers, so a pair never offers twice.
           group.filter(function (member) {
@@ -1029,6 +1244,7 @@
       try { peers[name].close(); } catch (error) {}
     });
     peers = {};
+    clearAllPeerMeta();
     pendingIce = {};
     publicKeyCache = {};
     seenEnvelopeIds = {};
@@ -1263,6 +1479,7 @@
   document.getElementById("end-call").addEventListener("click", function () {
     Object.keys(peers).forEach(function (name) { peers[name].close(); });
     peers = {};
+    clearAllPeerMeta();
     pendingIce = {};
     document.getElementById("call-grid").replaceChildren();
     if (localStream) {
