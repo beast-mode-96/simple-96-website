@@ -18,6 +18,7 @@
   }
   function setStatus(id, text, kind) {
     var el = document.getElementById(id);
+    if (!el) return;
     el.textContent = text;
     el.classList.toggle("status-warning", kind === "warning");
     el.classList.toggle("status-success", kind === "success");
@@ -240,8 +241,6 @@
     if (json.hasEmail) linked.push("email");
     if (json.hasPhone) linked.push("phone");
     document.getElementById("dash-privacy-toggle").checked = Boolean(json.enabled);
-    setStatus("dash-discover-state", json.enabled && !linked.length
-      ? "Add your phone or Gmail in Profile first." : "");
     // Header call sign connects to calls (Sultan 2026-12-26).
   document.getElementById("header-call").addEventListener("click", function () {
     location.href = "app.html#calls";
@@ -251,8 +250,6 @@
   function refreshDiscoverState() {
     var username = myUsername();
     if (!username || !savedKeypair()) {
-      setStatus("dash-discover-state",
-        "Choose and connect your username on the home page first.");
       return;
     }
     signWithSavedKey(JSON.stringify(["simple96", "discover-status", username]))
@@ -265,30 +262,25 @@
         showDiscoverState(result.json);
       })
       .catch(function () {
-        setStatus("dash-discover-state",
-          "Could not check. Connect on the home page, then reopen Settings.");
       });
   }
   function setDiscover(enabled) {
     var username = myUsername();
     if (!username || !savedKeypair()) {
-      setStatus("dash-discover-state",
-        "Choose and connect your username on the home page first.");
+      document.getElementById("dash-privacy-toggle").checked = !enabled;
       return;
     }
     var email = ""; var phone = "";
     try { email = localStorage.getItem("simple96_connected_gmail") || ""; } catch (e) {}
     try { phone = localStorage.getItem("simple96_phone") || ""; } catch (e) {}
     if (enabled && email && !/^[^\s@]+@gmail\.com$/.test(normalizeEmail(email))) {
-      setStatus("dash-discover-state", "Gmail is required, like you@gmail.com.");
+      document.getElementById("dash-privacy-toggle").checked = !enabled;
       return;
     }
     if (enabled && phone && !/^\+[1-9]\d{7,14}$/.test(normalizePhone(phone))) {
-      setStatus("dash-discover-state",
-        "Phone needs a country code, like +92 300 1234567. Fix it or leave it empty.");
+      document.getElementById("dash-privacy-toggle").checked = !enabled;
       return;
     }
-    setStatus("dash-discover-state", enabled ? "Turning on…" : "Turning off…");
     Promise.all([
       enabled && email ? discoverHash("email", email) : Promise.resolve(null),
       enabled && phone ? discoverHash("phone", phone) : Promise.resolve(null),
@@ -305,8 +297,6 @@
       if (!result.json.ok) throw new Error("refused");
       showDiscoverState(result.json);
     }).catch(function () {
-      setStatus("dash-discover-state",
-        "Could not change it. Check your connection and try again.");
       refreshDiscoverState();
     });
   }

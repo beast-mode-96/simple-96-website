@@ -649,6 +649,7 @@
 
   function setStatus(id, text, kind) {
     var el = document.getElementById(id);
+    if (!el) return;
     el.textContent = text;
     el.classList.toggle("status-warning", kind === "warning");
     el.classList.toggle("status-success", kind === "success");
@@ -2229,18 +2230,15 @@
               : "Could not save. Try again.", "warning");
       });
     });
-  // Privacy: just ON/OFF. Permission message is on the row;
+  // Privacy: just ON/OFF, no message box (Sultan 2026-12-27);
   // phone/Gmail come from this device, only scrambled codes leave.
   var privacyToggle = document.getElementById("privacy-toggle");
   try { privacyToggle.checked = localStorage.getItem("simple96_privacy_on") !== "0"; } catch (e) { privacyToggle.checked = true; }
   privacyToggle.addEventListener("change", function () {
     var on = privacyToggle.checked;
     var username = myUsername();
-    function fail(message) {
-      privacyToggle.checked = !on;
-      setStatus("privacy-status", message, "warning");
-    }
-    if (!validateUsername(username).ok) { fail("Sign in first, then try again."); return; }
+    function fail() { privacyToggle.checked = !on; }
+    if (!validateUsername(username).ok) { fail(); return; }
     privacyToggle.disabled = true;
     var work;
     if (on) {
@@ -2249,7 +2247,7 @@
       try { phone = localStorage.getItem(PHONE_KEY) || ""; } catch (e) {}
       if (!email && !phone) {
         privacyToggle.disabled = false;
-        fail("Add your phone or Gmail in Profile first.");
+        fail();
         return;
       }
       work = Promise.all([
@@ -2277,9 +2275,8 @@
     work.then(function (result) {
       if (!result.json.ok) throw new Error("refused");
       try { localStorage.setItem("simple96_privacy_on", on ? "1" : "0"); } catch (e) {}
-      setStatus("privacy-status", "");
     }).catch(function () {
-      fail("Could not change it. Try again.");
+      fail();
     }).then(function () { privacyToggle.disabled = false; });
   });
 
