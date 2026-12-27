@@ -790,7 +790,20 @@
       var already = pc.getSenders().some(function (sender) {
         return sender.track === track;
       });
-      if (!already) pc.addTrack(track, stream);
+      var sender = already ? null : pc.addTrack(track, stream);
+      if (sender && sender.getParameters && sender.setParameters) {
+        // Relay budget: cap send bitrate so free TURN lasts longer.
+        // Video 600 kbps, audio 32 kbps; direct calls stay clear.
+        try {
+          var params = sender.getParameters();
+          if (!params.encodings || !params.encodings.length) {
+            params.encodings = [{}];
+          }
+          params.encodings[0].maxBitrate =
+            track.kind === "video" ? 600000 : 32000;
+          sender.setParameters(params).catch(function () {});
+        } catch (error) { /* older browser: constraints still cap */ }
+      }
     });
   }
 
@@ -800,7 +813,14 @@
       return Promise.resolve(localStream);
     }
     return navigator.mediaDevices
-      .getUserMedia({ audio: true, video: kind === "video" })
+      .getUserMedia({
+        audio: true,
+        video: kind === "video" ? {
+          width: { ideal: 640, max: 854 },
+          height: { ideal: 480, max: 480 },
+          frameRate: { ideal: 24, max: 30 },
+        } : false,
+      })
       .catch(function (error) {
         if (error.name === "NotAllowedError") {
           throw new Error("Microphone/camera permission is off. Allow it in your browser settings, then call again.");
