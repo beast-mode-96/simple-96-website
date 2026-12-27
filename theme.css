@@ -768,3 +768,49 @@ body[data-current-view="chat"]::after{display:none}
 @media (max-width:480px){
   .chat-view{padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
 }
+
+/* One card system across Chats / Calls / Contacts / Settings
+   (Sultan 2026-12-27): same card width, radius, padding, gap,
+   avatar/icon size and round-button size everywhere. All calls
+   is one chronological list with no duplicate headings; the row
+   shows direction + full time, type by icon only, one matching
+   call button. */
+:root{--box-radius:22px;--card-radius:22px;--card-padding:12px 14px;
+  --card-gap:12px;--card-min-height:72px;--avatar-size:48px;
+  --card-button-size:44px}
+[data-view="chats"],[data-view="calls"],[data-view="contacts"],
+[data-view="settings"]{padding-left:14px;padding-right:14px}
+.chat-list{gap:10px;padding-right:0}
+.call-history-section .chat-list{padding-right:0}
+[data-view="chats"] .chat-row,[data-view="calls"] .chat-row,
+[data-view="contacts"] .chat-row,[data-view="contacts"] .person-row,
+#dial-contact-list .chat-row,.settings-box,.call-history-empty,
+.empty-friendly{width:100%;box-sizing:border-box;
+  border-radius:var(--card-radius);padding:var(--card-padding);
+  min-height:var(--card-min-height);gap:var(--card-gap)}
+.settings-row{gap:var(--card-gap);min-height:var(--avatar-size);
+  padding:6px 0}
+.avatar,.settings-icon,.favorite-person .avatar,
+#dial-contact-list .avatar{width:var(--avatar-size);
+  height:var(--avatar-size);font-size:18px;flex:none;
+  background:var(--soft-blue);border:2px solid var(--gold)}
+.call-actions .icon-btn,.favorite-star{width:var(--card-button-size);
+  height:var(--card-button-size);min-height:var(--card-button-size);
+  flex:none}
+.call-actions{gap:0}
+.call-row-preview{display:flex;align-items:center;gap:6px;
+  white-space:normal;overflow:visible;text-overflow:clip}
+.call-type-icon{display:inline-flex;flex:none;color:var(--gold-dark)}
+.call-type-icon svg{width:15px;height:15px}
+.call-history-empty{display:flex;align-items:center;margin:0}
+@media (max-width:480px){
+  [data-view="chats"],[data-view="calls"],[data-view="contacts"],
+  [data-view="settings"]{padding-left:12px;padding-right:12px}
+  [data-view="chats"] .chat-row,[data-view="calls"] .chat-row,
+  [data-view="contacts"] .chat-row{border-radius:var(--card-radius)}
+}
+@media (max-width:380px){
+  .call-history-section .chat-list{padding-right:0}
+  .call-actions .icon-btn{width:var(--card-button-size);
+    height:var(--card-button-size);min-height:var(--card-button-size)}
+}
