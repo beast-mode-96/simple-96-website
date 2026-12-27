@@ -915,3 +915,6 @@ html[data-restore-view="calls"] .bottom-nav [data-nav="calls"],
 html[data-restore-view="contacts"] .bottom-nav [data-nav="contacts"],
 html[data-restore-view="settings"] .bottom-nav [data-nav="settings"],
 html[data-restore-view="info"] .bottom-nav [data-nav="settings"]{background:var(--gold)}
+/* A-to-Z accessibility: every tap target at least 44px. */
+.filter-chip{min-height:44px}
+.search-clear{width:44px;height:44px;min-height:44px}
