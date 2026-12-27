@@ -2631,7 +2631,9 @@
     if (!toggle) return;
     var on = pushSupported() &&
       Notification.permission === "granted" && notificationsWanted();
-    toggle.checked = on;
+    // While turning on, keep the switch as tapped; repainting it
+    // off here made the button look broken on phones.
+    if (!message) toggle.checked = on;
     var summary = document.getElementById("notifications-summary");
     if (!summary) return;
     if (message) summary.textContent = message;
@@ -2849,6 +2851,8 @@
         if (!pushSupported()) message = "Not supported in this browser";
         else if (Notification.permission === "denied") message = "Blocked. Allow notifications in browser settings";
         else if (error && /not allowed/.test(error.message || "")) message = "Not allowed. Tap again and allow notifications";
+        else if (error && /refused/.test(error.message || "")) message = "Server refused notifications. Sign in again, then tap";
+        else if (error && /unavailable/.test(error.message || "")) message = "Notifications unavailable. Sign in first";
         else message = "Could not turn on. Check connection and tap again";
       });
     } else {
@@ -3491,10 +3495,12 @@
         history.replaceState(historyState, "", url);
       }
     } catch (error) {}
-    if (view === "chats") renderChatList();
-    if (view === "chat") { updateChatHeader(); renderMessages(); }
-    if (view === "calls") { applyCallCategory(); renderCalls(); }
-    if (view === "contacts") renderContacts();
+    try {
+      if (view === "chats") renderChatList();
+      if (view === "chat") { updateChatHeader(); renderMessages(); }
+      if (view === "calls") { applyCallCategory(); renderCalls(); }
+      if (view === "contacts") renderContacts();
+    } catch (error) {}
     window.scrollTo({ top: 0, behavior: "auto" });
   }
   function restoreView() {
@@ -3549,6 +3555,14 @@
       } catch (error) {}
     }
     showView(view, "none");
+  });
+  window.addEventListener("pagehide", function () {
+    try { persistNavState(); } catch (error) {}
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) {
+      try { persistNavState(); } catch (error) {}
+    }
   });
   window.addEventListener("hashchange", function () {
     var route = parseRoute(location.hash);
@@ -3873,10 +3887,10 @@
   // Refresh restores the exact view, conversation, info page and
   // category before first render; no Chats fallback.
   var restoredState = restoreState();
-  applyNavState(restoredState);
-  renderMessages();
-  updateChatHeader();
-  applyCallCategory();
+  try { applyNavState(restoredState); } catch (error) {}
+  try { renderMessages(); } catch (error) {}
+  try { updateChatHeader(); } catch (error) {}
+  try { applyCallCategory(); } catch (error) {}
   showView(restoredState.view, "root");
   try {
     history.pushState({ simple96View: currentView,

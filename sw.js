@@ -79,8 +79,8 @@ self.addEventListener("push", function (event) {
           tag: note.tag,
           renotify: note.renotify,
           requireInteraction: note.requireInteraction,
-          icon: "icon-192.svg",
-          badge: "icon-192.svg",
+          // No icon: Chrome Android silently drops notifications
+          // with an SVG icon; the default icon always shows.
           data: {
             type: data.type,
             from: data.from,
