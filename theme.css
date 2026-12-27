@@ -772,9 +772,9 @@ body[data-current-view="chat"]::after{display:none}
 /* One card system across Chats / Calls / Contacts / Settings
    (Sultan 2026-12-27): same card width, radius, padding, gap,
    avatar/icon size and round-button size everywhere. All calls
-   is one chronological list with no duplicate headings; the row
-   shows direction + full time, type by icon only, one matching
-   call button. */
+   history keeps its sections and buttons; the row shows the
+   audio/video sign, direction + full time, with the existing
+   call buttons kept. */
 :root{--box-radius:22px;--card-radius:22px;--card-padding:12px 14px;
   --card-gap:12px;--card-min-height:72px;--avatar-size:48px;
   --card-button-size:44px}
@@ -797,7 +797,7 @@ body[data-current-view="chat"]::after{display:none}
 .call-actions .icon-btn,.favorite-star{width:var(--card-button-size);
   height:var(--card-button-size);min-height:var(--card-button-size);
   flex:none}
-.call-actions{gap:0}
+.call-actions{gap:6px}
 .call-row-preview{display:flex;align-items:center;gap:6px;
   white-space:normal;overflow:visible;text-overflow:clip}
 .call-type-icon{display:inline-flex;flex:none;color:var(--gold-dark)}

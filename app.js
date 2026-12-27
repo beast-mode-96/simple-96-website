@@ -2422,39 +2422,46 @@
   function renderCalls() {
     renderCallFavorites();
     var sections = {
-      all: document.getElementById("all-call-list"),
       audio: document.getElementById("audio-call-list"),
       video: document.getElementById("video-call-list"),
       group: document.getElementById("group-call-list"),
     };
-    if (!sections.all || !sections.audio || !sections.video || !sections.group) return;
-    // All is ONE chronological list (newest first), no section
-    // headings. Audio / Video / Group stay separate categories
-    // (Sultan 2026-12-27). Own name stays visible: it is part of
-    // the platform; tapping it warns, never calls self.
-    var calls = loadJson(CALLS_KEY, []).map(normalizeCall)
-      .sort(function (a, b) { return b.at - a.at; });
-    var grouped = {
-      all: calls,
-      audio: calls.filter(function (call) { return !call.group && call.type === "audio"; }),
-      video: calls.filter(function (call) { return !call.group && call.type === "video"; }),
-      group: calls.filter(function (call) { return call.group; }),
-    };
+    if (!sections.audio || !sections.video || !sections.group) return;
+    var grouped = { audio: [], video: [], group: [] };
+    loadJson(CALLS_KEY, []).map(normalizeCall)
+      .sort(function (a, b) { return b.at - a.at; })
+      .forEach(function (call) {
+        // Own name stays visible: it is part of the platform
+        // (Sultan 2026-12-27). Tapping it warns, never calls self.
+        grouped[call.group ? "group" : call.type].push(call);
+      });
+    var totalCalls = grouped.audio.length + grouped.video.length + grouped.group.length;
     document.querySelectorAll("[data-call-section]").forEach(function (section) {
-      section.hidden = callFilter !== section.getAttribute("data-call-section");
+      var name = section.getAttribute("data-call-section");
+      // All view: empty sections stay hidden (no big empty cards).
+      // One small "No calls yet" shows only when history is fully empty.
+      section.hidden = callFilter === "all"
+        ? (totalCalls ? !grouped[name].length : name !== "audio")
+        : callFilter !== name;
     });
+    var emptyText = {
+      audio: callFilter === "audio" ? "No calls yet"
+        : totalCalls ? "No audio calls yet" : "No calls yet",
+      video: callFilter === "video" ? "No calls yet" : "No video calls yet",
+      group: "No group calls yet",
+    };
     Object.keys(sections).forEach(function (sectionName) {
       var box = sections[sectionName];
-      var list = grouped[sectionName];
+      var calls = grouped[sectionName];
       box.replaceChildren();
-      if (!list.length) {
+      if (!calls.length) {
         var empty = document.createElement("p");
         empty.className = "call-history-empty";
-        empty.textContent = "No calls yet";
+        empty.textContent = emptyText[sectionName];
         box.appendChild(empty);
         return;
       }
-      list.forEach(function (call) {
+      calls.forEach(function (call) {
         var row = document.createElement("div");
         row.className = "chat-row";
         row.setAttribute("role", "listitem");
@@ -2483,8 +2490,8 @@
           ? at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
           : at.toLocaleDateString([], { month: "short", day: "numeric" }) +
             " · " + at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-        // Type is shown by icon only; the row text is direction
-        // plus the full time, never truncated.
+        // History shows the audio/video sign, then direction and
+        // the full time (never truncated, Sultan 2026-12-27).
         var typeIcon = document.createElement("span");
         typeIcon.className = "call-type-icon";
         typeIcon.setAttribute("aria-hidden", "true");
@@ -2494,30 +2501,31 @@
         preview.setAttribute("aria-label",
           direction + (call.group ? " group " : " ") + call.type + " call, " + when);
         main.append(name, preview);
-        // One matching call button: audio row calls audio,
-        // video row calls video, group row recalls the group.
         var actions = document.createElement("div");
         actions.className = "call-actions";
-        var kind = call.type;
-        var button = document.createElement("button");
-        button.type = "button";
-        button.className = "icon-btn call-btn";
-        button.appendChild(callIcon(kind));
-        button.setAttribute("aria-label",
-          (call.group ? "Group " : "") + kind + " call " + name.textContent);
-        button.addEventListener("click", function () {
-          if (call.group) {
-            var members = recallPeople.length >= 2 ? recallPeople :
-              String(call.who).split(",").map(normalize).filter(function (member) {
-                return validateUsername(member).ok && member !== myUsername();
-              });
-            document.getElementById("group-members").value = members.join(", ");
-            startGroupCall(kind);
-          } else {
-            callPerson(call.who, kind);
-          }
+        (callFilter === "audio" ? ["audio"]
+          : callFilter === "video" ? ["video"]
+          : ["audio", "video"]).forEach(function (kind) {
+          var button = document.createElement("button");
+          button.type = "button";
+          button.className = "icon-btn" + (kind === call.type ? " call-btn" : "");
+          button.appendChild(callIcon(kind));
+          button.setAttribute("aria-label",
+            (call.group ? "Group " : "") + kind + " call " + name.textContent);
+          button.addEventListener("click", function () {
+            if (call.group) {
+              var members = recallPeople.length >= 2 ? recallPeople :
+                String(call.who).split(",").map(normalize).filter(function (member) {
+                  return validateUsername(member).ok && member !== myUsername();
+                });
+              document.getElementById("group-members").value = members.join(", ");
+              startGroupCall(kind);
+            } else {
+              callPerson(call.who, kind);
+            }
+          });
+          actions.appendChild(button);
         });
-        actions.appendChild(button);
         row.append(avatar, main, actions);
         box.appendChild(row);
       });
