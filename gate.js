@@ -56,10 +56,10 @@
       .searchParams.get("v") || "";
   } catch (error) {}
   var checkingVersion = false;
-  var lastVersionCheck = 0;
+  var lastVersionCheck = Date.now(); // first paint: zero extra requests
   function checkForNewVersion() {
     if (!currentVersion || checkingVersion ||
-        Date.now() - lastVersionCheck < 30000) return;
+        Date.now() - lastVersionCheck < 300000) return;
     checkingVersion = true;
     lastVersionCheck = Date.now();
     fetch(location.pathname, { cache: "no-store",

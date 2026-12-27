@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="robots" content="noindex, nofollow">
-<script src="gate.js?v=20261227bg"></script>
+<script src="gate.js?v=20261227lw"></script>
 <title>Simple 96 App — Chats, Calls, Contacts</title>
 <meta name="description" content="Simple 96: text messages, audio calls and video calls only. No status, no story, no channel. Messages stay on your phone, never on a server.">
 <link rel="canonical" href="https://simple.msr4096.com/app.html">
@@ -17,18 +17,18 @@
 <meta property="og:url" content="https://simple.msr4096.com/app.html">
 <meta name="twitter:card" content="summary">
 <link rel="preconnect" href="https://accounts.google.com">
-<link rel="icon" type="image/svg+xml" href="logo.svg?v=20261227bg">
-<link rel="apple-touch-icon" href="icon-192.svg?v=20261227bg">
-<link rel="manifest" href="manifest.webmanifest?v=20261227bg">
+<link rel="icon" type="image/svg+xml" href="logo.svg?v=20261227lw">
+<link rel="apple-touch-icon" href="icon-192.svg?v=20261227lw">
+<link rel="manifest" href="manifest.webmanifest?v=20261227lw">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0a1a3c">
-<link rel="stylesheet" href="theme.css?v=20261227bg">
+<link rel="stylesheet" href="theme.css?v=20261227lw">
 </head>
 <body class="app-page">
 <header class="navbar">
-  <div class="brand"><img class="brand-logo" src="logo.svg?v=20261227bg" alt="" width="44" height="44"> Simple <span>96</span></div>
+  <div class="brand"><img class="brand-logo" src="logo.svg?v=20261227lw" alt="" width="44" height="44"> Simple <span>96</span></div>
   <button id="header-call" class="call-sign" type="button" aria-label="Calls"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg></button>
   <div class="header-search">
     <span class="search-sign" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span>
@@ -60,8 +60,8 @@
           <input id="username" type="hidden">
           <button id="share-name" type="button" hidden aria-label="Share username"></button>
         </div></details>
-      <div class="settings-row privacy-row"><span class="settings-icon" aria-hidden="true">◉</span><span class="settings-main"><strong>Privacy</strong></span><label class="switch"><input id="privacy-toggle" type="checkbox" role="switch" aria-label="Privacy"><span class="switch-track" aria-hidden="true"></span></label></div>
-      <div class="settings-row notifications-row"><span class="settings-icon" aria-hidden="true">♪</span><span class="settings-main"><strong>Notifications</strong></span><label class="switch"><input id="notifications-toggle" type="checkbox" role="switch" aria-label="Notifications"><span class="switch-track" aria-hidden="true"></span></label></div>
+      <div class="settings-row privacy-row"><span class="settings-icon" aria-hidden="true">◉</span><span class="settings-main"><strong>Privacy</strong><span>Friends can find you by phone or Gmail</span></span><label class="switch"><input id="privacy-toggle" type="checkbox" role="switch" aria-label="Privacy"><span class="switch-track" aria-hidden="true"></span></label></div>
+      <div class="settings-row notifications-row"><span class="settings-icon" aria-hidden="true">♪</span><span class="settings-main"><strong>Notifications</strong><span>Message and call alerts</span></span><label class="switch"><input id="notifications-toggle" type="checkbox" role="switch" aria-label="Notifications"><span class="switch-track" aria-hidden="true"></span></label></div>
     </div>
     <h3 class="settings-group-label">Help</h3>
     <div class="settings-box">
@@ -169,10 +169,10 @@
         <div class="chat-list" id="dial-contact-list" role="list" aria-label="Contacts to call"></div>
         <input type="text" id="dial-input" autocomplete="off" inputmode="text" placeholder="Username or phone" aria-label="Username or phone number to call">
         <div class="dial-pad" role="group" aria-label="Dial pad">
-          <button type="button" data-dial="1">1</button><button type="button" data-dial="2">2</button><button type="button" data-dial="3">3</button>
-          <button type="button" data-dial="4">4</button><button type="button" data-dial="5">5</button><button type="button" data-dial="6">6</button>
-          <button type="button" data-dial="7">7</button><button type="button" data-dial="8">8</button><button type="button" data-dial="9">9</button>
-          <button type="button" data-dial="+">+</button><button type="button" data-dial="0">0</button><button type="button" id="dial-back" aria-label="Delete last digit">&#9003;</button>
+          <button type="button" data-dial="1">1</button><button type="button" data-dial="2" aria-label="2">2<small>ABC</small></button><button type="button" data-dial="3" aria-label="3">3<small>DEF</small></button>
+          <button type="button" data-dial="4" aria-label="4">4<small>GHI</small></button><button type="button" data-dial="5" aria-label="5">5<small>JKL</small></button><button type="button" data-dial="6" aria-label="6">6<small>MNO</small></button>
+          <button type="button" data-dial="7" aria-label="7">7<small>PQRS</small></button><button type="button" data-dial="8" aria-label="8">8<small>TUV</small></button><button type="button" data-dial="9" aria-label="9">9<small>WXYZ</small></button>
+          <button type="button" data-dial="+">+</button><button type="button" data-dial="0" aria-label="0">0<small>+</small></button><button type="button" id="dial-back" aria-label="Delete last digit">&#9003;</button>
         </div>
         <div class="row"><button id="dial-audio" type="button">Audio call</button><button id="dial-video" class="secondary" type="button">Video call</button></div>
         <div class="status list-status" id="dial-status" role="status" aria-live="polite"></div>
@@ -209,8 +209,8 @@
     </div>
   </div>
 </div>
-<script src="fingerprint.js?v=20261227bg"></script>
-<script src="relay.js?v=20261227bg"></script>
-<script src="app.js?v=20261227bg"></script>
+<script src="fingerprint.js?v=20261227lw"></script>
+<script src="relay.js?v=20261227lw"></script>
+<script src="app.js?v=20261227lw"></script>
 </body>
 </html>

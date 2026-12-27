@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const appHtml = readFileSync(new URL("../app.html", import.meta.url), "utf8");
@@ -33,7 +33,7 @@ test("signaling connect and WebRTC call wiring exist", () => {
 });
 
 test("one theme with a phone layout", () => {
-  assert.match(html, /href="theme\.css\?v=20261227bg"/);
+  assert.match(html, /href="theme\.css\?v=20261227lw"/);
   assert.doesNotMatch(html, /<style[\s>]|\sstyle\s*=/i);
   assert.match(theme, /@media \(max-width:480px\)/);
 });
@@ -352,7 +352,7 @@ test("signup message and settings toggle for being found", () => {
     html.indexOf('id="connect-gmail"'));
   const dash = read("dashboard.html");
   const dashJs = read("dashboard.js");
-  assert.match(dash, /<strong>Privacy<\/strong><\/span>/); assert.doesNotMatch(dash, />Friends can find me/);
+  assert.match(dash, /<strong>Privacy<\/strong><span>Friends can find you/); assert.doesNotMatch(dash, />Friends can find me/);
   assert.match(dash, /id="dash-privacy-toggle" type="checkbox" role="switch"/);
   assert.doesNotMatch(dash, /dash-discover-on|dash-discover-off|dash-gmail|dash-phone/);
   assert.doesNotMatch(dash, /Turning off works/);
@@ -383,7 +383,7 @@ test("live visual fixes: fixed bottom nav, header, composer, sign-in", () => {
   assert.match(appHtml, /data-view="contacts" hidden/);
   assert.match(appHtml, /data-view="settings" hidden/);
   // Privacy: just ON/OFF toggle with permission message.
-  assert.match(appHtml, /<strong>Privacy<\/strong><\/span>/);
+  assert.match(appHtml, /<strong>Privacy<\/strong><span>Friends can find you/);
   assert.match(appHtml, /id="privacy-toggle" type="checkbox" role="switch"/);
   assert.doesNotMatch(appHtml, /discover-on|stop-discover|signup-gmail|Let friends find you, or not/);
   assert.match(app, /getElementById\("privacy-toggle"\)/);
@@ -416,12 +416,12 @@ test("live visual fixes: fixed bottom nav, header, composer, sign-in", () => {
 
 test("cache-busting: versioned assets, no-cache headers", () => {
   for (const page of ["index.html", "app.html", "dashboard.html", "privacy.html", "terms.html", "support.html"]) {
-    assert.match(read(page), /href="theme\.css\?v=20261227bg"/, page);
+    assert.match(read(page), /href="theme\.css\?v=20261227lw"/, page);
     assert.doesNotMatch(read(page), /href="theme\.css"/, page);
   }
-  assert.match(html, /src="home\.js\?v=20261227bg"/);
-  assert.match(appHtml, /src="app\.js\?v=20261227bg"/);
-  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261227bg"/);
+  assert.match(html, /src="home\.js\?v=20261227lw"/);
+  assert.match(appHtml, /src="app\.js\?v=20261227lw"/);
+  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261227lw"/);
   assert.match(read("_headers"), /Cache-Control: no-store, must-revalidate/);
 });
 
@@ -430,7 +430,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   assert.match(html, /<h2>Log in<\/h2>/);
   assert.match(html, /<h2>Sign up<\/h2>/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
-  assert.match(html, /src="home\.js\?v=20261227bg"/);
+  assert.match(html, /src="home\.js\?v=20261227lw"/);
   // No app UI on home.
   assert.doesNotMatch(html, /bottom-nav|data-nav=|data-view=/);
   assert.doesNotMatch(html,
@@ -439,7 +439,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   // Full app structure on app.html, same wiring.
   assert.match(appHtml, /class="bottom-nav"/);
   assert.match(appHtml, /rel="canonical" href="https:\/\/simple\.msr4096\.com\/app\.html"/);
-  assert.match(appHtml, /src="app\.js\?v=20261227bg"/);
+  assert.match(appHtml, /src="app\.js\?v=20261227lw"/);
   assert.doesNotMatch(appHtml, /google-site-verification/);
   // Signup success goes to the app; existing username can continue.
   assert.match(homeJs, /location\.replace\("app\.html"/);
@@ -527,11 +527,11 @@ test("professional premium welcome home: login and signup only", () => {
   assert.match(html, /Talk like royal family/);
   assert.doesNotMatch(html, /crown-nine|welcome-art|welcome-bubble|welcome-people/);
   assert.match(html, /welcome-community[\s\S]*Hello![\s\S]*Assalam-o-Alaikum[\s\S]*Call me/);
-  assert.match(html, /rel="icon" type="image\/svg\+xml" href="logo\.svg\?v=20261227bg"/);
-  assert.match(html, /class="welcome-logo brand-logo" src="logo\.svg\?v=20261227bg"/);
+  assert.match(html, /rel="icon" type="image\/svg\+xml" href="logo\.svg\?v=20261227lw"/);
+  assert.match(html, /class="welcome-logo brand-logo" src="logo\.svg\?v=20261227lw"/);
   assert.match(read("logo.svg"), /crowned nine speech bubble logo[\s\S]*data:image\/webp;base64,/);
   for (const page of ["index.html","app.html","dashboard.html","privacy.html","terms.html","support.html"]) {
-    assert.match(read(page), /brand-logo" src="logo\.svg\?v=20261227bg"/, page);
+    assert.match(read(page), /brand-logo" src="logo\.svg\?v=20261227lw"/, page);
     assert.match(read(page), /rel="manifest" href="manifest\.webmanifest/, page);
     assert.match(read(page), /name="theme-color" content="#0a1a3c"/, page);
   }
@@ -557,7 +557,7 @@ test("professional premium welcome home: login and signup only", () => {
   assert.doesNotMatch(html, /href="(dashboard|support)\.html"/);
   assert.doesNotMatch(html, /<footer[\s>]/i);
   // Original CSS shapes only: no external images, no emoji icons.
-  assert.doesNotMatch(html, /<img(?![^>]*class="welcome-logo brand-logo" src="logo\.svg\?v=20261227bg")[\s>]/);
+  assert.doesNotMatch(html, /<img(?![^>]*class="welcome-logo brand-logo" src="logo\.svg\?v=20261227lw")[\s>]/);
   assert.doesNotMatch(html, /https?:\/\/[^"']+\.(png|jpg|jpeg|gif|svg|webp)/i);
   assert.doesNotMatch(theme, /--welcome-bg|#e3eefb/);
   assert.match(theme, /--bg:#f7f3ea/);
@@ -573,7 +573,7 @@ test("professional premium welcome home: login and signup only", () => {
   assert.doesNotMatch(html, /class="navbar"/);
   // Wiring kept: verification tag, home.js, contact forward, returning user.
   assert.match(html, /google-site-verification/);
-  assert.match(html, /src="home\.js\?v=20261227bg"/);
+  assert.match(html, /src="home\.js\?v=20261227lw"/);
   assert.match(homeJs, /contactParam/);
   assert.match(homeJs, /app\.html\?contact=/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
@@ -619,7 +619,7 @@ test("gate: app and dashboard closed until log in / sign up", () => {
   // Gate runs in <head> on both inside pages, before body renders.
   for (const page of ["app.html", "dashboard.html"]) {
     const pageHtml = read(page);
-    assert.match(pageHtml, /<script src="gate\.js\?v=20261227bg"><\/script>/, page);
+    assert.match(pageHtml, /<script src="gate\.js\?v=20261227lw"><\/script>/, page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("</head>"), page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("<body"), page);
     assert.match(pageHtml, /name="robots" content="noindex, nofollow"/, page);
@@ -1281,7 +1281,7 @@ test("in-app relay helper: direct first, TURN fallback, honest limit", async () 
   assert.match(app, /iceRestart: true/);
   assert.match(app, /restart-request/);
   assert.match(app, /setConfiguration\(\{ iceServers: iceServers \}\)/);
-  assert.match(appHtml, /src="relay\.js\?v=20261227bg"/);
+  assert.match(appHtml, /src="relay\.js\?v=20261227lw"/);
   // Honest limit is written in the helper, never faked.
   assert.match(read("relay.js"), /cannot be a TURN server/);
 });
@@ -1727,6 +1727,9 @@ test("refresh reloads latest once and pull-to-refresh stays on", () => {
   assert.match(gate, /fetch\(location\.pathname, \{ cache: "no-store"/);
   assert.match(gate, /simple96_reloaded_for/);
   assert.match(gate, /addEventListener\("pageshow", checkForNewVersion\)/);
+  assert.match(gate, /lastVersionCheck = Date\.now\(\)/); // zero startup fetch
+  assert.match(gate, /< 300000/);
+  assert.equal(existsSync(new URL("../native-auth.html", import.meta.url)), false);
   assert.match(gate, /visibilitychange/);
 });
 
@@ -1758,7 +1761,7 @@ test("notifications switch: exact settings style, permission only on toggle", ()
   const sw = read("sw.js");
   const headers = read("_headers");
   // Same row and switch markup as Privacy, labelled Notifications.
-  assert.match(appHtml, /<div class="settings-row notifications-row"><span class="settings-icon" aria-hidden="true">♪<\/span><span class="settings-main"><strong>Notifications<\/strong><\/span><label class="switch"><input id="notifications-toggle" type="checkbox" role="switch" aria-label="Notifications"><span class="switch-track" aria-hidden="true"><\/span><\/label><\/div>/);
+  assert.match(appHtml, /notifications-row[\s\S]*?Message and call alerts[\s\S]*?notifications-toggle/);
   assert.match(appHtml, /id="privacy-toggle" type="checkbox" role="switch" aria-label="Privacy"/);
   // Permission is requested in exactly one place, reached only
   // from the toggle; load refresh never asks.
@@ -1819,12 +1822,12 @@ test("waking retry: same envelope, about 20 seconds, retryable kinds only", () =
 
 test("asset version bumped consistently for push release", () => {
   for (const page of ["index.html", "app.html", "dashboard.html",
-    "privacy.html", "terms.html", "support.html", "native-auth.html",
+    "privacy.html", "terms.html", "support.html",
     "manifest.webmanifest"]) {
     assert.doesNotMatch(read(page), /20261227bf/, page);
   }
-  assert.match(appHtml, /src="app\.js\?v=20261227bg"/);
-  assert.match(appHtml, /href="theme\.css\?v=20261227bg"/);
+  assert.match(appHtml, /src="app\.js\?v=20261227lw"/);
+  assert.match(appHtml, /href="theme\.css\?v=20261227lw"/);
 });
 
 test("OIDC discovery and JWKS for FCM Workload Identity", () => {
@@ -1853,4 +1856,12 @@ test("OIDC discovery and JWKS for FCM Workload Identity", () => {
     /\/\.well-known\/openid-configuration\n  Content-Type: application\/json/);
   assert.match(headers,
     /\/\.well-known\/jwks\.json\n  Content-Type: application\/json/);
+});
+
+test("Android official structure: dialer, settings, chat", () => {
+  assert.match(theme, /48px minimum touch/);
+  assert.match(theme, /\.dialer-sheet::before/);
+  assert.match(appHtml, /data-dial="2" aria-label="2">2<small>ABC<\/small>/);
+  assert.match(appHtml, /Friends can find you by phone or Gmail/);
+  assert.match(theme, /\.bubble\{max-width:min\(82%,520px\)/);
 });

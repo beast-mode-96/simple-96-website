@@ -992,3 +992,27 @@ body.welcome-page{background:linear-gradient(180deg,#fdf8ee 0%,#f7f3ea 55%,#f3ea
   .welcome-toggle{margin-top:24px}
   .welcome-card{padding:20px;border-radius:22px}
 }
+
+/* Android official structure (2026-12-27): 48px minimum touch
+   targets, bottom-sheet dialer with drag handle and letter keys,
+   grouped Settings summaries, chat composer/message measure. */
+.filter-chip,.search-clear,.favorite-star,.dialer-close,
+.chat-header .icon-btn,.call-actions .icon-btn,
+.chat-view .composer .location-btn{width:48px;height:48px;min-height:48px}
+.filter-chip{width:auto}
+.settings-row{min-height:64px}
+.dialer-sheet{border-radius:28px 28px 24px 24px}
+.dialer-sheet::before{content:"";display:block;width:44px;height:5px;
+  margin:0 auto 10px;border-radius:999px;background:var(--line-2)}
+.dial-pad button{display:flex;flex-direction:column;align-items:center;
+  justify-content:center;line-height:1.05}
+.dial-pad button small{font-size:9px;letter-spacing:.18em;color:var(--muted);font-weight:700}
+.bubble{max-width:min(82%,520px);line-height:1.45;overflow-wrap:anywhere}
+.chat-view .composer input{min-height:48px}
+@media (max-width:380px){
+  .chat-header{gap:5px}
+  .chat-header .icon-btn,.chat-view .composer .location-btn,
+  .chat-view .composer .send-btn{width:48px;height:48px;min-height:48px}
+  .bubble{max-width:86%}
+}
+.slim-actions button,.row-action,.dial-video-btn{min-height:48px}

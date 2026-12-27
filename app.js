@@ -177,6 +177,12 @@
   var blockSyncDone = false;
   function syncBlocks() {
     if (blockSyncDone) return;
+    // Lightweight: local blocks apply instantly and the server
+    // enforces blocks anyway; full sync at most once a day.
+    try {
+      var lastSync = Number(localStorage.getItem("simple96_block_sync_at") || 0);
+      if (Date.now() - lastSync < 86400000) { blockSyncDone = true; return; }
+    } catch (error) {}
     blockSyncDone = true;
     var username = myUsername();
     if (!validateUsername(username).ok) return;
@@ -190,6 +196,7 @@
       }).then(function (response) { return response.json(); });
     }).then(function (json) {
       if (!json || !json.ok || !Array.isArray(json.hashes)) return;
+      try { localStorage.setItem("simple96_block_sync_at", String(Date.now())); } catch (error) {}
       saveBlockedHashes(json.hashes);
       // Match hashes against names this phone already knows; the
       // server never sends a plain block list.
@@ -2677,6 +2684,7 @@
         if (!result.json || !result.json.ok) {
           throw new Error("notifications refused");
         }
+        try { localStorage.setItem("simple96_push_registered_at", String(Date.now())); } catch (error) {}
         return subscription;
       });
   }
@@ -2752,6 +2760,12 @@
         return refreshPushSubscription();
       });
     }
+    try {
+      var regAt = Number(localStorage.getItem("simple96_push_registered_at") || 0);
+      if (Date.now() - regAt < 604800000) {
+        pushRefreshDone = true; return Promise.resolve(null);
+      }
+    } catch (error) {}
     pushRefreshPromise = ensurePushSubscription(false)
       .then(function (subscription) {
         pushRefreshDone = true;
@@ -2766,6 +2780,7 @@
     return pushRefreshPromise;
   }
   function unregisterPushNotifications(unsubscribeBrowser) {
+    try { localStorage.removeItem("simple96_push_registered_at"); } catch (error) {}
     var username = myUsername();
     if (!pushSupported() || !validateUsername(username).ok) {
       return Promise.resolve();
