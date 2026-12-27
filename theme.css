@@ -918,3 +918,9 @@ html[data-restore-view="info"] .bottom-nav [data-nav="settings"]{background:var(
 /* A-to-Z accessibility: every tap target at least 44px. */
 .filter-chip{min-height:44px}
 .search-clear{width:44px;height:44px;min-height:44px}
+/* Filter buttons fill the full row equally (Sultan 2026-12-27):
+   Chats All/Unread/Favorites and Calls All/Audio/Video/Group
+   share the whole width, same All pill style, no empty space. */
+.filter-chips{width:100%;overflow:visible}
+.filter-chip{flex:1 1 0;min-width:0;padding-left:6px;padding-right:6px;
+  text-align:center;white-space:nowrap}
