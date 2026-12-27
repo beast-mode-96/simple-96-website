@@ -146,12 +146,6 @@
     };
   }
 
-  function formatBytes(bytes) {
-    if (!bytes || bytes < 1000) return Math.round(bytes || 0) + " B";
-    if (bytes < 1000 * 1000) return (bytes / 1000).toFixed(0) + " KB";
-    if (bytes < 1000 * 1000 * 1000) return (bytes / 1000000).toFixed(1) + " MB";
-    return (bytes / 1000000000).toFixed(2) + " GB";
-  }
 
   function shouldRestart(restarts, state) {
     if (restarts >= MAX_RESTARTS) return false;
@@ -225,7 +219,6 @@
     monthKey: monthKey,
     addUsage: addUsage,
     usageLevel: usageLevel,
-    formatBytes: formatBytes,
     shouldRestart: shouldRestart,
     restartDelayMs: restartDelayMs,
     recoveryAction: recoveryAction,

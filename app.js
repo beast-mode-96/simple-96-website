@@ -480,6 +480,8 @@
       setStatus("call-status", "This device could not save the message. Free some space and try again.");
     }
     renderMessages();
+    if (item.incoming && item.from) noteIncoming(item.from);
+    scheduleDriveBackup();
   }
 
 
