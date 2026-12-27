@@ -33,7 +33,7 @@ test("signaling connect and WebRTC call wiring exist", () => {
 });
 
 test("one theme with a phone layout", () => {
-  assert.match(html, /href="theme\.css\?v=20261227bf"/);
+  assert.match(html, /href="theme\.css\?v=20261227bg"/);
   assert.doesNotMatch(html, /<style[\s>]|\sstyle\s*=/i);
   assert.match(theme, /@media \(max-width:480px\)/);
 });
@@ -416,12 +416,12 @@ test("live visual fixes: fixed bottom nav, header, composer, sign-in", () => {
 
 test("cache-busting: versioned assets, no-cache headers", () => {
   for (const page of ["index.html", "app.html", "dashboard.html", "privacy.html", "terms.html", "support.html"]) {
-    assert.match(read(page), /href="theme\.css\?v=20261227bf"/, page);
+    assert.match(read(page), /href="theme\.css\?v=20261227bg"/, page);
     assert.doesNotMatch(read(page), /href="theme\.css"/, page);
   }
-  assert.match(html, /src="home\.js\?v=20261227bf"/);
-  assert.match(appHtml, /src="app\.js\?v=20261227bf"/);
-  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261227bf"/);
+  assert.match(html, /src="home\.js\?v=20261227bg"/);
+  assert.match(appHtml, /src="app\.js\?v=20261227bg"/);
+  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261227bg"/);
   assert.match(read("_headers"), /Cache-Control: no-store, must-revalidate/);
 });
 
@@ -430,7 +430,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   assert.match(html, /<h2>Log in<\/h2>/);
   assert.match(html, /<h2>Sign up<\/h2>/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
-  assert.match(html, /src="home\.js\?v=20261227bf"/);
+  assert.match(html, /src="home\.js\?v=20261227bg"/);
   // No app UI on home.
   assert.doesNotMatch(html, /bottom-nav|data-nav=|data-view=/);
   assert.doesNotMatch(html,
@@ -439,7 +439,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   // Full app structure on app.html, same wiring.
   assert.match(appHtml, /class="bottom-nav"/);
   assert.match(appHtml, /rel="canonical" href="https:\/\/simple\.msr4096\.com\/app\.html"/);
-  assert.match(appHtml, /src="app\.js\?v=20261227bf"/);
+  assert.match(appHtml, /src="app\.js\?v=20261227bg"/);
   assert.doesNotMatch(appHtml, /google-site-verification/);
   // Signup success goes to the app; existing username can continue.
   assert.match(homeJs, /location\.replace\("app\.html"/);
@@ -527,11 +527,11 @@ test("professional premium welcome home: login and signup only", () => {
   assert.match(html, /Talk like royal family/);
   assert.doesNotMatch(html, /crown-nine|welcome-art|welcome-bubble|welcome-people/);
   assert.match(html, /welcome-community[\s\S]*Hello![\s\S]*Assalam-o-Alaikum[\s\S]*Call me/);
-  assert.match(html, /rel="icon" type="image\/svg\+xml" href="logo\.svg\?v=20261227bf"/);
-  assert.match(html, /class="welcome-logo brand-logo" src="logo\.svg\?v=20261227bf"/);
+  assert.match(html, /rel="icon" type="image\/svg\+xml" href="logo\.svg\?v=20261227bg"/);
+  assert.match(html, /class="welcome-logo brand-logo" src="logo\.svg\?v=20261227bg"/);
   assert.match(read("logo.svg"), /crowned nine speech bubble logo[\s\S]*data:image\/webp;base64,/);
   for (const page of ["index.html","app.html","dashboard.html","privacy.html","terms.html","support.html"]) {
-    assert.match(read(page), /brand-logo" src="logo\.svg\?v=20261227bf"/, page);
+    assert.match(read(page), /brand-logo" src="logo\.svg\?v=20261227bg"/, page);
     assert.match(read(page), /rel="manifest" href="manifest\.webmanifest/, page);
     assert.match(read(page), /name="theme-color" content="#0a1a3c"/, page);
   }
@@ -557,7 +557,7 @@ test("professional premium welcome home: login and signup only", () => {
   assert.doesNotMatch(html, /href="(dashboard|support)\.html"/);
   assert.doesNotMatch(html, /<footer[\s>]/i);
   // Original CSS shapes only: no external images, no emoji icons.
-  assert.doesNotMatch(html, /<img(?![^>]*class="welcome-logo brand-logo" src="logo\.svg\?v=20261227bf")[\s>]/);
+  assert.doesNotMatch(html, /<img(?![^>]*class="welcome-logo brand-logo" src="logo\.svg\?v=20261227bg")[\s>]/);
   assert.doesNotMatch(html, /https?:\/\/[^"']+\.(png|jpg|jpeg|gif|svg|webp)/i);
   assert.doesNotMatch(theme, /--welcome-bg|#e3eefb/);
   assert.match(theme, /--bg:#f7f3ea/);
@@ -573,7 +573,7 @@ test("professional premium welcome home: login and signup only", () => {
   assert.doesNotMatch(html, /class="navbar"/);
   // Wiring kept: verification tag, home.js, contact forward, returning user.
   assert.match(html, /google-site-verification/);
-  assert.match(html, /src="home\.js\?v=20261227bf"/);
+  assert.match(html, /src="home\.js\?v=20261227bg"/);
   assert.match(homeJs, /contactParam/);
   assert.match(homeJs, /app\.html\?contact=/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
@@ -619,7 +619,7 @@ test("gate: app and dashboard closed until log in / sign up", () => {
   // Gate runs in <head> on both inside pages, before body renders.
   for (const page of ["app.html", "dashboard.html"]) {
     const pageHtml = read(page);
-    assert.match(pageHtml, /<script src="gate\.js\?v=20261227bf"><\/script>/, page);
+    assert.match(pageHtml, /<script src="gate\.js\?v=20261227bg"><\/script>/, page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("</head>"), page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("<body"), page);
     assert.match(pageHtml, /name="robots" content="noindex, nofollow"/, page);
@@ -1281,7 +1281,7 @@ test("in-app relay helper: direct first, TURN fallback, honest limit", async () 
   assert.match(app, /iceRestart: true/);
   assert.match(app, /restart-request/);
   assert.match(app, /setConfiguration\(\{ iceServers: iceServers \}\)/);
-  assert.match(appHtml, /src="relay\.js\?v=20261227bf"/);
+  assert.match(appHtml, /src="relay\.js\?v=20261227bg"/);
   // Honest limit is written in the helper, never faked.
   assert.match(read("relay.js"), /cannot be a TURN server/);
 });
@@ -1752,4 +1752,77 @@ test("conversation restore keeps fixed flex frame and chips align with cards", (
   assert.match(theme, /html\[data-restore-view="chat"\] \.view-section\[data-view="chat"\]\{display:flex!important\}/);
   assert.match(theme, /\.filter-chips,\.call-filter-chips\{padding-left:0;padding-right:0\}/);
   assert.match(theme, /\.filter-chip\{display:inline-flex;align-items:center;justify-content:center\}/);
+});
+
+test("notifications switch: exact settings style, permission only on toggle", () => {
+  const sw = read("sw.js");
+  const headers = read("_headers");
+  // Same row and switch markup as Privacy, labelled Notifications.
+  assert.match(appHtml, /<div class="settings-row notifications-row"><span class="settings-icon" aria-hidden="true">♪<\/span><span class="settings-main"><strong>Notifications<\/strong><\/span><label class="switch"><input id="notifications-toggle" type="checkbox" role="switch" aria-label="Notifications"><span class="switch-track" aria-hidden="true"><\/span><\/label><\/div>/);
+  assert.match(appHtml, /id="privacy-toggle" type="checkbox" role="switch" aria-label="Privacy"/);
+  // Permission is requested in exactly one place, reached only
+  // from the toggle; load refresh never asks.
+  assert.equal((app.match(/Notification\.requestPermission/g) || []).length, 1);
+  assert.match(app, /ensurePushSubscription\(true\)/);
+  assert.match(app, /ensurePushSubscription\(false\)/);
+  assert.match(app, /function refreshPushSubscription\(\)/);
+  assert.match(app, /Notification\.permission !== "granted"/);
+  assert.match(app, /refreshPushSubscription\(\);\n  if \(savedName\)/);
+  // Subscribe, signed register/unregister, sign-out unregister.
+  assert.match(app, /navigator\.serviceWorker\.register\("sw\.js"/);
+  assert.match(app, /pushManager\.subscribe\(\{\s*userVisibleOnly: true/);
+  assert.match(app, /applicationServerKey: applicationServerKey/);
+  assert.match(app, /"\/push\/config"/);
+  assert.match(app, /"\/push\/register"/);
+  assert.match(app, /"\/push\/unregister"/);
+  assert.match(app, /"push-register"/);
+  assert.match(app, /"push-unregister"/);
+  assert.match(app, /unregisterPushNotifications\(true\)/);
+  assert.match(app, /subscription\.unsubscribe\(\)/);
+  // Service worker is never cached immutably; CSP allows it.
+  assert.match(headers, /\/sw\.js\n  Cache-Control: no-cache/);
+  assert.ok(headers.indexOf("/sw.js") > headers.indexOf("/*.js"));
+  assert.match(headers, /worker-src 'self'/);
+  assert.match(appHtml, /worker-src 'self'/);
+  assert.ok(sw.length > 0);
+});
+
+test("service worker: generic notifications, foreground suppress, click routing", () => {
+  const sw = read("sw.js");
+  assert.match(sw, /addEventListener\("push"/);
+  assert.match(sw, /showNotification/);
+  assert.match(sw, /sent you a message/);
+  assert.match(sw, /Incoming " \+ data\.callKind \+ " call from /);
+  assert.match(sw, /Missed " \+ data\.callKind \+ " call from /);
+  // Foreground clients suppress the notification.
+  assert.match(sw, /client\.focused \|\| client\.visibilityState === "visible"/);
+  // Click routing: conversation for messages, calls view for calls.
+  assert.match(sw, /addEventListener\("notificationclick"/);
+  assert.match(sw, /app\.html#chat\//);
+  assert.match(sw, /app\.html#calls\/all/);
+  assert.match(sw, /openWindow\(url\)/);
+  // Payload fields read are only type/from/callKind: no content.
+  assert.doesNotMatch(sw, /data\.(body|lat|lng|text|location|sdp|candidate)/);
+});
+
+test("waking retry: same envelope, about 20 seconds, retryable kinds only", () => {
+  assert.match(app, /function isWakingRetryable\(envelope\)/);
+  assert.match(app, /envelope\.type === "text" \|\| envelope\.type === "location"/);
+  assert.match(app, /signal\.kind === "offer" && !signal\.restart && !signal\.rebuild/);
+  assert.match(app, /var deadline = Date\.now\(\) \+ 20000/);
+  assert.match(app, /result\.status === 409 && result\.json &&\s*result\.json\.waking === true/);
+  assert.match(app, /sendEnvelopeOnce\(envelope\)/);
+  assert.match(app, /waking: result\.waking === true/);
+  // Outgoing unanswered end is marked missed; decline is not.
+  assert.match(app, /if \(!waiting && !answered\) endSignal\.missed = true/);
+});
+
+test("asset version bumped consistently for push release", () => {
+  for (const page of ["index.html", "app.html", "dashboard.html",
+    "privacy.html", "terms.html", "support.html", "native-auth.html",
+    "manifest.webmanifest"]) {
+    assert.doesNotMatch(read(page), /20261227bf/, page);
+  }
+  assert.match(appHtml, /src="app\.js\?v=20261227bg"/);
+  assert.match(appHtml, /href="theme\.css\?v=20261227bg"/);
 });

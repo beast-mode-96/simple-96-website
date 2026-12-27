@@ -797,25 +797,58 @@
   // go on the existing live connection, not one HTTP request each
   // (Cloudflare free request budget). HTTP is fallback only.
   var sendWaiters = {};
+  function sendEnvelopeOnce(envelope) {
+    if (socket && socket.readyState === 1) {
+      return new Promise(function (resolve) {
+        var timer = setTimeout(function () {
+          delete sendWaiters[envelope.id];
+          resolve(postJson("/send", envelope));
+        }, 8000);
+        sendWaiters[envelope.id] = function (result) {
+          clearTimeout(timer);
+          resolve({ status: result.status,
+            json: { ok: result.ok, reason: result.reason,
+              stored: false, waking: result.waking === true,
+              pushSent: result.pushSent === true } });
+        };
+        socket.send(JSON.stringify({ type: "send", envelope: envelope }));
+      });
+    }
+    return postJson("/send", envelope);
+  }
+
+  // Waking retry: when the receiver is away the server sends a
+  // push (type/from/callKind only, never content) and answers 409
+  // waking. Text, location and a fresh call offer retry the exact
+  // same envelope for about 20 seconds so it delivers as soon as
+  // the receiver's phone wakes and connects. Nothing is stored.
+  function isWakingRetryable(envelope) {
+    if (envelope.type === "text" || envelope.type === "location") return true;
+    var signal = envelope.signal || {};
+    return (envelope.type === "audio-call" ||
+      envelope.type === "video-call") &&
+      signal.kind === "offer" && !signal.restart && !signal.rebuild;
+  }
   function sendEnvelope(envelope) {
     return signPayload(sendPayload(envelope)).then(function (signature) {
       envelope.signature = signature;
-      if (socket && socket.readyState === 1) {
-        return new Promise(function (resolve) {
-          var timer = setTimeout(function () {
-            delete sendWaiters[envelope.id];
-            resolve(postJson("/send", envelope));
-          }, 8000);
-          sendWaiters[envelope.id] = function (result) {
-            clearTimeout(timer);
-            resolve({ status: result.status,
-              json: { ok: result.ok, reason: result.reason,
-                stored: false } });
-          };
-          socket.send(JSON.stringify({ type: "send", envelope: envelope }));
+      var deadline = Date.now() + 20000;
+      var delays = [1000, 2000, 3000, 4000, 5000];
+      function attempt(index) {
+        return sendEnvelopeOnce(envelope).then(function (result) {
+          var waking = result.status === 409 && result.json &&
+            result.json.waking === true && isWakingRetryable(envelope);
+          if (!waking) return result;
+          var remaining = deadline - Date.now();
+          if (remaining <= 0) return result;
+          var delay = Math.min(
+            delays[Math.min(index, delays.length - 1)], remaining);
+          return new Promise(function (resolve) {
+            setTimeout(resolve, delay);
+          }).then(function () { return attempt(index + 1); });
         });
       }
-      return postJson("/send", envelope);
+      return attempt(0);
     });
   }
 
@@ -1588,6 +1621,17 @@
   // person can connect again. Idempotent: signing out while signed
   // out is an ok no-op.
   function signOut() {
+    // Stop wake-up notifications for this device first (signed
+    // unregister, then unsubscribe here), but never let a slow
+    // network hold sign-out hostage.
+    var unregister = unregisterPushNotifications(true)
+      .catch(function () {});
+    var timeout = new Promise(function (resolve) {
+      setTimeout(resolve, 2000);
+    });
+    Promise.race([unregister, timeout]).then(finishSignOut);
+  }
+  function finishSignOut() {
     var username = myUsername();
     if (socket) {
       socket.onmessage = null;
@@ -1733,6 +1777,7 @@
         if (envelope.from && isBlocked(envelope.from)) return;
         if (envelope.type === "connected") {
           syncBlocks();
+          refreshPushSubscription();
           try { localStorage.setItem(SESSION_KEY, "1"); } catch (error) {}
           document.getElementById("connect").textContent = "Connected";
           { const el = document.getElementById("server-status");
@@ -1842,10 +1887,20 @@
         updateCallDirection(waiting.id, "declined");
         clearTimeout(waiting.timer);
       }
+      var pc = peers[name];
+      var answered = pc && (pc.connectionState === "connected" ||
+        pc.iceConnectionState === "connected" ||
+        pc.iceConnectionState === "completed");
+      var endSignal = { kind: "end",
+        callKind: meta ? meta.kind : "audio" };
+      // Outgoing call ended before any answer = missed for them,
+      // so their phone can show a missed-call notification.
+      // Declining an incoming call is not missed.
+      if (!waiting && !answered) endSignal.missed = true;
       sendEnvelope({
         id: newId(), type: (meta ? meta.kind : "audio") + "-call",
         from: myUsername(), to: name,
-        signal: { kind: "end", callKind: meta ? meta.kind : "audio" },
+        signal: endSignal,
       }).catch(function () {});
       peers[name].close();
     });
@@ -2547,6 +2602,218 @@
     }).catch(function () {
       fail();
     }).then(function () { privacyToggle.disabled = false; });
+  });
+
+  // Notifications ON/OFF, same switch style as Privacy. Permission
+  // is asked only when the person turns this switch on, never on
+  // load. A push carries only type/from/callKind, never message or
+  // location content; it just wakes this phone.
+  var NOTIF_KEY = "simple96_notifications_on";
+  var pushRefreshPromise = null;
+  var pushRefreshDone = false;
+  function pushSupported() {
+    return "serviceWorker" in navigator && "PushManager" in window &&
+      "Notification" in window;
+  }
+  function notificationsWanted() {
+    try { return localStorage.getItem(NOTIF_KEY) !== "0"; }
+    catch (error) { return true; }
+  }
+  function paintNotificationsToggle() {
+    var toggle = document.getElementById("notifications-toggle");
+    if (!toggle) return;
+    toggle.checked = pushSupported() &&
+      Notification.permission === "granted" && notificationsWanted();
+  }
+  function urlBase64ToUint8Array(value) {
+    var text = String(value).replace(/-/g, "+").replace(/_/g, "/");
+    var padded = text + "=".repeat((4 - (text.length % 4)) % 4);
+    var binary = atob(padded);
+    var bytes = new Uint8Array(binary.length);
+    for (var i = 0; i < binary.length; i += 1) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return bytes;
+  }
+  // Canonical signed payload; must match pushPayload in the core.
+  function pushPayload(action, username, subscription) {
+    var endpoint = subscription && subscription.endpoint
+      ? subscription.endpoint : null;
+    var keys = subscription && subscription.keys ? subscription.keys : {};
+    return JSON.stringify([
+      "simple96",
+      action === "unregister" ? "push-unregister" : "push-register",
+      normalize(username),
+      endpoint ? "web" : null,
+      endpoint,
+      endpoint && keys.p256dh ? keys.p256dh : null,
+      endpoint && keys.auth ? keys.auth : null,
+    ]);
+  }
+  function pushBase() {
+    return (serverUrl || findBase()).replace(/\/+$/, "");
+  }
+  function postPush(path, payload) {
+    return fetch(pushBase() + path, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload),
+    }).then(function (response) {
+      return response.json().then(function (json) {
+        return { status: response.status, json: json };
+      });
+    });
+  }
+  function registerPushSubscription(subscription) {
+    var username = myUsername();
+    var json = subscription.toJSON ? subscription.toJSON() : subscription;
+    return signPayload(pushPayload("register", username, json))
+      .then(function (signature) {
+        return postPush("/push/register", {
+          username: username, subscription: json, signature: signature,
+        });
+      })
+      .then(function (result) {
+        if (!result.json || !result.json.ok) {
+          throw new Error("notifications refused");
+        }
+        return subscription;
+      });
+  }
+  function ensurePushSubscription(requestPermission) {
+    var username = myUsername();
+    if (!pushSupported() || !validateUsername(username).ok) {
+      return Promise.reject(new Error("notifications unavailable"));
+    }
+    var permission = Notification.permission === "granted"
+      ? Promise.resolve("granted")
+      : requestPermission
+        ? Notification.requestPermission()
+        : Promise.resolve(Notification.permission);
+    return permission.then(function (result) {
+      if (result !== "granted") {
+        throw new Error("notifications not allowed");
+      }
+      return fetch(pushBase() + "/push/config")
+        .then(function (response) { return response.json(); });
+    }).then(function (config) {
+      if (!config || !config.webPush || !config.vapidPublicKey) {
+        throw new Error("notifications unavailable");
+      }
+      var applicationServerKey = urlBase64ToUint8Array(config.vapidPublicKey);
+      return navigator.serviceWorker.register("sw.js", {
+        scope: "./", updateViaCache: "none",
+      }).then(function (registration) {
+        return registration.pushManager.getSubscription()
+          .then(function (existing) {
+            if (existing) {
+              var current = existing.options &&
+                existing.options.applicationServerKey
+                ? new Uint8Array(existing.options.applicationServerKey)
+                : null;
+              var sameKey = current &&
+                current.length === applicationServerKey.length &&
+                current.every(function (byte, i) {
+                  return byte === applicationServerKey[i];
+                });
+              if (sameKey) return existing;
+              return existing.unsubscribe().then(function () { return null; });
+            }
+            return null;
+          })
+          .then(function (existing) {
+            return existing || registration.pushManager.subscribe({
+              userVisibleOnly: true,
+              applicationServerKey: applicationServerKey,
+            });
+          });
+      });
+    }).then(registerPushSubscription)
+      .then(function (subscription) {
+        try { localStorage.setItem(NOTIF_KEY, "1"); } catch (error) {}
+        paintNotificationsToggle();
+        return subscription;
+      });
+  }
+  // On load: if permission is already granted and the switch was
+  // not turned off, refresh the subscription with the server.
+  // No permission is ever requested here.
+  function refreshPushSubscription() {
+    paintNotificationsToggle();
+    if (!pushSupported() || Notification.permission !== "granted" ||
+        !notificationsWanted() ||
+        !validateUsername(myUsername()).ok || pushRefreshDone) {
+      return Promise.resolve(null);
+    }
+    if (pushRefreshPromise) {
+      // A load-time refresh may race first registration; retry
+      // once it settles (the connected handler calls this again).
+      return pushRefreshPromise.then(function () {
+        return refreshPushSubscription();
+      });
+    }
+    pushRefreshPromise = ensurePushSubscription(false)
+      .then(function (subscription) {
+        pushRefreshDone = true;
+        return subscription;
+      })
+      .catch(function () { return null; })
+      .then(function (subscription) {
+        pushRefreshPromise = null;
+        paintNotificationsToggle();
+        return subscription;
+      });
+    return pushRefreshPromise;
+  }
+  function unregisterPushNotifications(unsubscribeBrowser) {
+    var username = myUsername();
+    if (!pushSupported() || !validateUsername(username).ok) {
+      return Promise.resolve();
+    }
+    return navigator.serviceWorker.getRegistration("./")
+      .then(function (registration) {
+        if (!registration) return null;
+        return registration.pushManager.getSubscription();
+      })
+      .then(function (subscription) {
+        if (!subscription) return null;
+        var json = subscription.toJSON ? subscription.toJSON() : subscription;
+        return signPayload(pushPayload("unregister", username, json))
+          .then(function (signature) {
+            return postPush("/push/unregister", {
+              username: username, subscription: json, signature: signature,
+            });
+          })
+          .catch(function () {})
+          .then(function () {
+            if (unsubscribeBrowser) return subscription.unsubscribe();
+            return null;
+          });
+      })
+      .catch(function () {});
+  }
+  var notificationsToggle = document.getElementById("notifications-toggle");
+  paintNotificationsToggle();
+  notificationsToggle.addEventListener("change", function () {
+    var on = notificationsToggle.checked;
+    notificationsToggle.disabled = true;
+    var work;
+    if (on) {
+      work = ensurePushSubscription(true).then(function () {
+        pushRefreshDone = true;
+      }).catch(function () {
+        notificationsToggle.checked = false;
+        try { localStorage.setItem(NOTIF_KEY, "0"); } catch (error) {}
+      });
+    } else {
+      try { localStorage.setItem(NOTIF_KEY, "0"); } catch (error) {}
+      pushRefreshDone = false;
+      work = unregisterPushNotifications(true);
+    }
+    work.then(function () {
+      notificationsToggle.disabled = false;
+      paintNotificationsToggle();
+    });
   });
 
   var contactParam = new URLSearchParams(location.search).get("contact");
@@ -3564,5 +3831,8 @@
   } catch (error) {}
   // No background 96 check per load: login, signup and profile
   // save already run the mandatory 96 layer (request budget).
+  // Notifications: refresh the wake-up subscription on load only
+  // when permission is already granted; never ask here.
+  refreshPushSubscription();
   if (savedName) document.getElementById("connect").click();
 })();
