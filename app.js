@@ -2421,6 +2421,7 @@
     if (!sections.audio || !sections.video || !sections.group) return;
     var grouped = { audio: [], video: [], group: [] };
     loadJson(CALLS_KEY, []).map(normalizeCall).forEach(function (call) {
+      if (!call.group && call.who === myUsername()) return;
       grouped[call.group ? "group" : call.type].push(call);
     });
     var totalCalls = grouped.audio.length + grouped.video.length + grouped.group.length;
@@ -2863,6 +2864,10 @@
   function applyCallCategory() {
     paintCallFilter();
     document.body.setAttribute("data-call-filter", callFilter);
+    document.getElementById("dial-audio").textContent =
+      callFilter === "audio" ? "Call" : "Audio call";
+    document.getElementById("dial-video").textContent =
+      callFilter === "video" ? "Call" : "Video call";
     var dialer = document.getElementById("dialer");
     if (!dialer) return;
     dialer.setAttribute("data-category", callFilter);
@@ -2959,6 +2964,10 @@
       return;
     }
     var name = normalize(raw.replace(/^@/, ""));
+    if (name === myUsername()) {
+      setStatus("dial-status", "That is your own username.", "warning");
+      return;
+    }
     if (!validateUsername(name).ok) {
       setStatus("dial-status", "Enter a valid username or phone number.", "warning");
       return;
@@ -2988,12 +2997,14 @@
     loadJson(CALLS_KEY, []).forEach(function (call) {
       if (call.who && validateUsername(call.who).ok) seen[call.who] = true;
     });
-    var names = Object.keys(seen).sort();
+    var names = Object.keys(seen).filter(function (name) {
+      return name !== myUsername();
+    }).sort();
     box.replaceChildren();
     if (!names.length) {
       var empty = document.createElement("p");
       empty.className = "muted chat-empty";
-      empty.textContent = "No contacts yet. Enter a username or phone above.";
+      empty.textContent = "No contacts yet.";
       box.appendChild(empty);
       return;
     }
@@ -3015,8 +3026,8 @@
       title.textContent = "@" + name;
       var preview = document.createElement("span");
       preview.className = "chat-row-preview";
-      preview.textContent = mainKind === "video"
-        ? "Tap to video call" : "Tap to audio call";
+      preview.textContent = callFilter === "all"
+        ? (mainKind === "video" ? "Video" : "Audio") : "";
       main.append(title, preview);
       main.addEventListener("click", function () {
         document.getElementById("dialer").hidden = true;
@@ -3042,15 +3053,15 @@
     document.getElementById("dialer").hidden = true;
     var options = document.getElementById("call-options");
     if (options) options.hidden = true;
+    document.getElementById("new-call-fab")
+      .setAttribute("aria-expanded", "false");
   }
   function openDialer() {
     var dialer = document.getElementById("dialer");
     dialer.hidden = false;
     applyCallCategory();
     renderDialContacts();
-    if (callFilter !== "group") {
-      document.getElementById("dial-input").focus({ preventScroll: true });
-    }
+    // No autofocus: the keyboard must not cover the bottom dialer.
   }
   function setCallCategory(kind) {
     callFilter = validCallFilter(kind);
@@ -3090,13 +3101,11 @@
     key.addEventListener("click", function () {
       var input = document.getElementById("dial-input");
       input.value += key.getAttribute("data-dial");
-      input.focus();
     });
   });
   document.getElementById("dial-back").addEventListener("click", function () {
     var input = document.getElementById("dial-input");
     input.value = input.value.slice(0, -1);
-    input.focus();
   });
   document.getElementById("dial-audio").addEventListener("click", function () { dialCall("audio"); });
   document.getElementById("dial-video").addEventListener("click", function () { dialCall("video"); });

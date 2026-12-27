@@ -740,3 +740,8 @@ body:has(#dialer:not([hidden])) #new-call-fab{display:none}
    its Audio/Video/Group section headings. */
 body[data-call-filter="audio"] [data-call-section="audio"]>.settings-group-label,
 body[data-call-filter="video"] [data-call-section="video"]>.settings-group-label{display:none}
+
+body[data-call-filter="audio"] .call-history-label,
+body[data-call-filter="video"] .call-history-label,
+body[data-call-filter="group"] .call-history-label{display:none}
+.dial-contact-main .chat-row-preview:empty{display:none}
