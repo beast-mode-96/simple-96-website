@@ -990,7 +990,7 @@ test("bottom nav stays on chosen view and refresh keeps it", () => {
   assert.match(app, /var VIEWS = \["chats", "chat", "calls", "contacts", "settings", "info"\]/);
   assert.match(app, /function validView\(view\)/);
   assert.match(app, /localStorage\.setItem\(VIEW_KEY, view\)/);
-  assert.match(app, /history\.pushState\(\{ simple96View: view \}/);
+  assert.match(app, /var state = \{ simple96View: view, simple96CallFilter: callFilter \};[\s\S]*history\.pushState\(state/);
   // Delegated tap handling on the bar, badge/label taps included.
   assert.match(app, /bottomNav\.addEventListener\("click"/);
   assert.match(app, /event\.target\.closest\("\[data-nav\]"\)/);
@@ -1135,7 +1135,7 @@ test("back button stays in app, only sign out leaves", () => {
   assert.match(homeJs, /location\.replace\("app\.html"/);
   assert.match(homeJs, /navEntry\.type === "back_forward"/);
   // Views are history entries; back walks views, root stays.
-  assert.match(app, /history\.pushState\(\{ simple96View: view \}/);
+  assert.match(app, /var state = \{ simple96View: view, simple96CallFilter: callFilter \};[\s\S]*history\.pushState\(state/);
   assert.match(app, /addEventListener\("popstate"/);
   assert.match(app, /simple96Root/);
   assert.match(app, /simple96Guard/);
@@ -1561,4 +1561,17 @@ test("all calls fab opens audio video group options, categories direct", () => {
   assert.match(app, /setCallCategory\(button\.getAttribute\("data-call-option"\)\);[\s\S]*openDialer\(\)/);
   assert.match(app, /options\.hidden = true;[\s\S]*if \(dialer\.hidden\) openDialer\(\)/);
   assert.match(theme, /\.call-options\{position:fixed/);
+});
+
+test("calls category persists across refresh via hash and storage", () => {
+  assert.match(app, /var CALL_FILTER_KEY = "simple96_call_filter"/);
+  assert.match(app, /var callFilter = restoreCallFilter\(\)/);
+  assert.match(app, /#calls\(\?:\[[/]-\]\(all\|audio\|video\|group\)\)\?/);
+  assert.match(app, /localStorage\.getItem\(CALL_FILTER_KEY\)/);
+  assert.match(app, /function persistCallFilter\(\)[\s\S]*localStorage\.setItem\(CALL_FILTER_KEY, callFilter\)[\s\S]*"#calls\/" \+ callFilter/);
+  assert.match(app, /function setCallCategory\(kind\) \{\s*callFilter = validCallFilter\(kind\);\s*persistCallFilter\(\);/);
+  assert.match(app, /setCallCategory\(chip\.getAttribute\("data-call-filter"\)\)/);
+  assert.match(app, /view === "calls" \? "\/" \+ callFilter/);
+  assert.match(app, /simple96CallFilter: callFilter/);
+  assert.match(app, /applyCallCategory\(\);\s*showView\(contactParam/);
 });

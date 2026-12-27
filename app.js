@@ -2285,7 +2285,26 @@
   var UNREAD_KEY = "simple96_unread";
   var FAVORITES_KEY = "simple96_favorites";
   var chatFilter = "all";
-  var callFilter = "all";
+  var CALL_FILTER_KEY = "simple96_call_filter";
+  var CALL_FILTERS = ["all", "audio", "video", "group"];
+  function validCallFilter(filter) {
+    return CALL_FILTERS.indexOf(filter) !== -1 ? filter : "all";
+  }
+  function callFilterFromHash() {
+    var match = String(location.hash || "")
+      .match(/^#calls(?:[/-](all|audio|video|group))?$/);
+    // Plain #calls carries no category: fall back to the saved one.
+    return match && match[1] ? validCallFilter(match[1]) : null;
+  }
+  function restoreCallFilter() {
+    var fromHash = callFilterFromHash();
+    if (fromHash) return fromHash;
+    try { return validCallFilter(localStorage.getItem(CALL_FILTER_KEY)); }
+    catch (error) { return "all"; }
+  }
+  // Refresh keeps the exact Calls category (Sultan 2026-12-27):
+  // hash #calls/audio wins, then the saved device choice.
+  var callFilter = restoreCallFilter();
   var VIEW_KEY = "simple96_view";
   var VIEWS = ["chats", "chat", "calls", "contacts", "settings", "info"];
   var currentView = "chats";
@@ -2712,23 +2731,26 @@
     // Welcome was replaced at login, so it is not in history.
     // Only explicit sign out leaves the app.
     try {
-      var url = location.pathname + location.search + "#" + view;
+      var url = location.pathname + location.search + "#" + view +
+        (view === "calls" ? "/" + callFilter : "");
+      var state = { simple96View: view, simple96CallFilter: callFilter };
       if (historyMode === "push" || (!historyMode && changed)) {
-        history.pushState({ simple96View: view }, "", url);
+        history.pushState(state, "", url);
       } else if (historyMode !== "none") {
-        history.replaceState({ simple96View: view,
-          simple96Root: historyMode === "root" }, "", url);
+        state.simple96Root = historyMode === "root";
+        history.replaceState(state, "", url);
       }
     } catch (error) {}
     if (view === "chats") renderChatList();
-    if (view === "calls") renderCalls();
+    if (view === "calls") { applyCallCategory(); renderCalls(); }
     if (view === "contacts") renderContacts();
     window.scrollTo({ top: 0, behavior: "auto" });
   }
   function restoreView() {
     var view;
     if (location.hash) {
-      view = validView(String(location.hash || "").replace(/^#/, ""));
+      view = validView(String(location.hash || "")
+        .replace(/^#/, "").split(/[/-]/)[0]);
     } else {
       try { view = validView(localStorage.getItem(VIEW_KEY)); }
       catch (error) { view = "chats"; }
@@ -2772,10 +2794,16 @@
   }, { passive: true });
   window.addEventListener("popstate", function (event) {
     var view = event.state && event.state.simple96View;
+    if (event.state && event.state.simple96CallFilter) {
+      callFilter = validCallFilter(event.state.simple96CallFilter);
+      try { localStorage.setItem(CALL_FILTER_KEY, callFilter); }
+      catch (error) {}
+    }
     if (event.state && event.state.simple96Root) {
       // Back at the first app view: stay in the app.
       try {
         history.pushState({ simple96View: view || "chats",
+          simple96CallFilter: callFilter,
           simple96Guard: true }, "", location.href);
       } catch (error) {}
       showView(view || "chats", "none");
@@ -2787,6 +2815,13 @@
     }
   });
   window.addEventListener("hashchange", function () {
+    var fromHash = callFilterFromHash();
+    if (fromHash && fromHash !== callFilter) {
+      callFilter = fromHash;
+      try { localStorage.setItem(CALL_FILTER_KEY, callFilter); }
+      catch (error) {}
+      if (currentView === "calls") { applyCallCategory(); renderCalls(); }
+    }
     if (location.hash && restoreView() !== currentView) {
       showView(restoreView(), "none");
     }
@@ -2805,7 +2840,25 @@
   // Category behavior (Sultan 2026-12-27): Audio shows only the
   // audio dialer/button/history, Video only video, Group only
   // group, All shows everything.
+  function paintCallFilter() {
+    document.querySelectorAll("[data-call-filter]").forEach(function (chip) {
+      chip.setAttribute("aria-pressed",
+        chip.getAttribute("data-call-filter") === callFilter
+          ? "true" : "false");
+    });
+  }
+  function persistCallFilter() {
+    try { localStorage.setItem(CALL_FILTER_KEY, callFilter); }
+    catch (error) {}
+    if (currentView !== "calls") return;
+    try {
+      history.replaceState({ simple96View: "calls",
+        simple96CallFilter: callFilter }, "",
+        location.pathname + location.search + "#calls/" + callFilter);
+    } catch (error) {}
+  }
   function applyCallCategory() {
+    paintCallFilter();
     var dialer = document.getElementById("dialer");
     if (!dialer) return;
     dialer.setAttribute("data-category", callFilter);
@@ -2815,13 +2868,7 @@
   }
   document.querySelectorAll("[data-call-filter]").forEach(function (chip) {
     chip.addEventListener("click", function () {
-      callFilter = chip.getAttribute("data-call-filter");
-      document.querySelectorAll("[data-call-filter]").forEach(function (other) {
-        other.setAttribute("aria-pressed",
-          other === chip ? "true" : "false");
-      });
-      applyCallCategory();
-      renderCalls();
+      setCallCategory(chip.getAttribute("data-call-filter"));
     });
   });
   document.getElementById("contact").addEventListener("input", updateChatHeader);
@@ -3002,11 +3049,8 @@
     }
   }
   function setCallCategory(kind) {
-    callFilter = kind;
-    document.querySelectorAll("[data-call-filter]").forEach(function (chip) {
-      chip.setAttribute("aria-pressed",
-        chip.getAttribute("data-call-filter") === kind ? "true" : "false");
-    });
+    callFilter = validCallFilter(kind);
+    persistCallFilter();
     applyCallCategory();
     renderCalls();
   }
@@ -3082,10 +3126,13 @@
   loadOwnName();
   renderMessages();
   updateChatHeader();
-  // Refresh keeps the chosen bottom view; a contact link opens that chat.
+  // Refresh keeps the chosen bottom view and Calls category;
+  // a contact link opens that chat.
+  applyCallCategory();
   showView(contactParam ? "chat" : restoreView(), "root");
   try {
     history.pushState({ simple96View: currentView,
+      simple96CallFilter: callFilter,
       simple96Guard: true }, "", location.href);
   } catch (error) {}
   // No background 96 check per load: login, signup and profile
