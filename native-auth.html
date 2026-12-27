@@ -2,48 +2,28 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7f3ea">
 <title>Connect Gmail · Simple 96</title>
+<link rel="icon" type="image/svg+xml" href="logo.svg?v=20261227bf">
+<link rel="stylesheet" href="theme.css?v=20261227bf">
 <script src="https://accounts.google.com/gsi/client" async></script>
-<style>body{font-family:system-ui,sans-serif;background:#f7f3e8;color:#0a1a3c;display:grid;place-items:center;min-height:100dvh;margin:0}main{background:#fff;border:1px solid #e7dcc3;border-radius:22px;padding:28px;max-width:340px;text-align:center}button{background:#f2c14e;border:0;border-radius:22px;padding:14px 22px;font-size:16px;font-weight:700;color:#16233f}</style>
 </head>
-<body>
-<main>
-<h1>Simple 96</h1>
-<p>Connect Gmail to return to the app.</p>
-<button id="connect" type="button">Connect Gmail</button>
-<p id="status" role="status"></p>
+<body class="welcome-page">
+<main class="welcome-wrap">
+  <section class="welcome-hero">
+    <img class="welcome-logo" src="logo.svg?v=20261227bf" alt="Simple 96" width="76" height="76">
+    <h1>Connect Gmail</h1>
+    <p class="welcome-line">Talk like royal family</p>
+  </section>
+  <section class="welcome-cards"><div class="welcome-card">
+    <h2>Return to Simple 96</h2>
+    <p class="muted">Choose your Gmail. You will return to the app automatically.</p>
+    <button id="connect" class="signin-btn" type="button">Connect Gmail</button>
+    <p id="status" class="status" role="status" aria-live="polite">Opening Google…</p>
+    <button id="return" class="secondary" type="button" hidden>Return to Simple 96</button>
+  </div></section>
 </main>
-<script>
-(function () {
-  var CLIENT_ID = "382526795992-ddk7920ogs59lnk2anum26u3aljpqfso.apps.googleusercontent.com";
-  document.getElementById("connect").addEventListener("click", function () {
-    var status = document.getElementById("status");
-    if (!window.google || !google.accounts) { status.textContent = "Google is loading. Tap again."; return; }
-    status.textContent = "Opening Google…";
-    var client = google.accounts.oauth2.initTokenClient({
-      client_id: CLIENT_ID,
-      scope: "email https://www.googleapis.com/auth/drive.appdata",
-      callback: function (response) {
-        if (!response || !response.access_token) {
-          status.textContent = "Gmail was not connected. Try again.";
-          return;
-        }
-        fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
-          headers: { Authorization: "Bearer " + response.access_token }
-        }).then(function (r) { return r.json(); }).then(function (info) {
-          if (!info || !info.email) throw new Error("no email");
-          location.replace("simple96://auth?email=" + encodeURIComponent(info.email) +
-            "&token=" + encodeURIComponent(response.access_token));
-        }).catch(function () {
-          status.textContent = "Gmail connected, but the address could not be read. Try again.";
-        });
-      },
-      error_callback: function () { status.textContent = "Gmail was not connected. Try again."; }
-    });
-    client.requestAccessToken();
-  });
-})();
-</script>
+<script src="native-auth.js?v=20261227bf"></script>
 </body>
 </html>
