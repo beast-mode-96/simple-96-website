@@ -351,5 +351,5 @@
 
   refreshConnection();
   refreshDiscoverState();
-  protect96();
+  // No background 96 check per load (request budget).
 })();

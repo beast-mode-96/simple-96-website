@@ -258,6 +258,7 @@
   // Username availability checks itself while typing (debounced);
   // no separate check button or status boxes on the welcome page.
   var checkTimer = null;
+  var availabilityCache = {};
   function autoCheckUsername() {
     var check = validateUsername(
       document.getElementById("username").value);
@@ -265,10 +266,19 @@
     var mine = normalize(localStorage.getItem(NAME_KEY)) ===
       check.username &&
       localStorage.getItem(SESSION_KEY) === "1";
+    if (check.username in availabilityCache) {
+      var cachedTaken = availabilityCache[check.username] && !mine;
+      setStatus("username-status", cachedTaken
+        ? "@" + check.username + " is already taken."
+        : "@" + check.username + " is available.",
+        cachedTaken ? "warning" : "success");
+      return;
+    }
     fetch(serverUrl() + "/lookup?username=" +
         encodeURIComponent(check.username))
       .then(function (response) { return response.json(); })
       .then(function (json) {
+        availabilityCache[check.username] = Boolean(json && json.ok);
         if (normalize(document.getElementById("username").value) !==
             check.username) return;
         var taken = json && json.ok && !mine;
@@ -282,7 +292,7 @@
   document.getElementById("username")
     .addEventListener("input", function () {
       clearTimeout(checkTimer);
-      checkTimer = setTimeout(autoCheckUsername, 450);
+      checkTimer = setTimeout(autoCheckUsername, 900); // request budget
     });
 
   // One card at a time: Log in by default, Sign up on tap.
@@ -436,6 +446,7 @@
     proof.then(function () { return require96(); })
       .then(function () {
         localStorage.setItem(SESSION_KEY, "1");
+        try { var rn = localStorage.getItem(NAME_KEY); if (rn) localStorage.setItem("simple96_registered", rn); } catch (error) {}
         try { localStorage.removeItem("simple96_signed_out"); } catch (error) {}
         openAppAfterLogin();
       }).catch(function (error) {
@@ -925,6 +936,7 @@
               });
           }
           localStorage.setItem(SESSION_KEY, "1");
+        try { var rn = localStorage.getItem(NAME_KEY); if (rn) localStorage.setItem("simple96_registered", rn); } catch (error) {}
           try { localStorage.setItem(DISPLAY_KEY, document.getElementById("signup-name").value.trim()); } catch (error) {}
           try { localStorage.setItem(PHONE_KEY, document.getElementById("signup-phone").value.trim()); } catch (error) {}
         try { localStorage.removeItem("simple96_signed_out"); } catch (error) {}
@@ -1066,6 +1078,7 @@
               localStorage.setItem(NAME_KEY, check.username);
               try { localStorage.setItem(PHONE_KEY, phone); } catch (e) {}
               localStorage.setItem(SESSION_KEY, "1");
+        try { var rn = localStorage.getItem(NAME_KEY); if (rn) localStorage.setItem("simple96_registered", rn); } catch (error) {}
         try { localStorage.removeItem("simple96_signed_out"); } catch (error) {}
               resetFails();
               setStatus("recover-status",
@@ -1098,6 +1111,7 @@
         localStorage.getItem("simple96_signed_out") !== "1" &&
         localStorage.getItem(SESSION_KEY) !== "1") {
       localStorage.setItem(SESSION_KEY, "1");
+        try { var rn = localStorage.getItem(NAME_KEY); if (rn) localStorage.setItem("simple96_registered", rn); } catch (error) {}
     }
   } catch (error) {}
   var savedName = localStorage.getItem(NAME_KEY);

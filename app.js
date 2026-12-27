@@ -81,6 +81,8 @@
     var username = "";
     try { username = localStorage.getItem(NAME_KEY) || ""; } catch (error) {}
     if (!username || !validateUsername(username).ok) return;
+    // Request budget: name already on device, no lookup per load.
+    try { if (localStorage.getItem(DISPLAY_KEY)) return; } catch (error) {}
     var base = (localStorage.getItem(SERVER_KEY) || "https://simple-96-signaling.sultanramzanrana.workers.dev").replace(/\/+$/, "");
     fetch(base + "/lookup?username=" + encodeURIComponent(username))
       .then(function (response) { return response.json(); })
@@ -145,6 +147,7 @@
 
   // Presence: existing lookup online state, shown in chat header.
   var presenceTimer = null;
+  var presenceCache = {}; // contact -> {at, online} 60s, no repeat checks
   function refreshPresence() {
     if (presenceTimer) clearTimeout(presenceTimer);
     presenceTimer = setTimeout(refreshPresenceNow, 350);
@@ -160,6 +163,11 @@
       subtitle.textContent = "Blocked on this device.";
       return;
     }
+    var cached = presenceCache[contact];
+    if (cached && Date.now() - cached.at < 60000) {
+      subtitle.textContent = cached.online ? "Online" : "User unavailable";
+      return;
+    }
     var base = (document.getElementById("server").value.trim() ||
       "https://simple-96-signaling.sultanramzanrana.workers.dev")
       .replace(/\/+$/, "");
@@ -167,9 +175,10 @@
       .then(function (response) { return response.json(); })
       .then(function (json) {
         if (normalize(document.getElementById("contact").value) !== contact) return;
-        subtitle.textContent = json && json.ok
-          ? (json.online ? "Online" : "User unavailable")
-          : "User unavailable";
+        presenceCache[contact] = { at: Date.now(),
+          online: Boolean(json && json.ok && json.online) };
+        subtitle.textContent = presenceCache[contact].online
+          ? "Online" : "User unavailable";
       })
       .catch(function () {
         if (normalize(document.getElementById("contact").value) === contact) {
@@ -443,12 +452,20 @@
   }
 
   var publicKeyCache = {};
+  try {
+    publicKeyCache = JSON.parse(
+      localStorage.getItem("simple96_public_keys") || "{}") || {};
+  } catch (error) { publicKeyCache = {}; }
   function lookupPublicKey(username) {
     if (publicKeyCache[username]) return Promise.resolve(publicKeyCache[username]);
     return fetch(serverUrl + "/lookup?username=" + encodeURIComponent(username))
       .then(function (response) { return response.json(); })
       .then(function (json) {
         publicKeyCache[username] = json.publicKey || null;
+        try {
+          localStorage.setItem("simple96_public_keys",
+            JSON.stringify(publicKeyCache));
+        } catch (error) {}
         return publicKeyCache[username];
       })
       .catch(function () { return null; });
@@ -649,9 +666,28 @@
     });
   }
 
+  // One connection carries everything: messages and call signals
+  // go on the existing live connection, not one HTTP request each
+  // (Cloudflare free request budget). HTTP is fallback only.
+  var sendWaiters = {};
   function sendEnvelope(envelope) {
     return signPayload(sendPayload(envelope)).then(function (signature) {
       envelope.signature = signature;
+      if (socket && socket.readyState === 1) {
+        return new Promise(function (resolve) {
+          var timer = setTimeout(function () {
+            delete sendWaiters[envelope.id];
+            resolve(postJson("/send", envelope));
+          }, 8000);
+          sendWaiters[envelope.id] = function (result) {
+            clearTimeout(timer);
+            resolve({ status: result.status,
+              json: { ok: result.ok, reason: result.reason,
+                stored: false } });
+          };
+          socket.send(JSON.stringify({ type: "send", envelope: envelope }));
+        });
+      }
       return postJson("/send", envelope);
     });
   }
@@ -660,10 +696,25 @@
   var iceServers = [{ urls: "stun:stun.l.google.com:19302" }];
   function refreshIceServers() {
     if (!serverUrl) return Promise.resolve(iceServers);
+    try {
+      var cachedIce = JSON.parse(
+        localStorage.getItem("simple96_ice") || "null");
+      if (cachedIce && cachedIce.servers &&
+          Date.now() - cachedIce.at < 12 * 60 * 60 * 1000) {
+        iceServers = cachedIce.servers;
+        return Promise.resolve(iceServers);
+      }
+    } catch (error) {}
     return fetch(serverUrl + "/ice")
       .then(function (response) { return response.json(); })
       .then(function (json) {
-        if (json.iceServers && json.iceServers.length) iceServers = json.iceServers;
+        if (json.iceServers && json.iceServers.length) {
+          iceServers = json.iceServers;
+          try {
+            localStorage.setItem("simple96_ice", JSON.stringify(
+              { at: Date.now(), servers: iceServers }));
+          } catch (error) {}
+        }
         return iceServers;
       })
       .catch(function () { return iceServers; });
@@ -1017,6 +1068,25 @@
     localStorage.setItem(SERVER_KEY, serverUrl);
     document.getElementById("connect").textContent = "Connecting…";
     setStatus("server-status", "Connecting…");
+    // Request budget: already registered on this device = connect
+    // the one live connection only, no register/discover repeats.
+    var alreadyRegistered = false;
+    try {
+      alreadyRegistered =
+        localStorage.getItem("simple96_registered") === username;
+    } catch (error) {}
+    if (alreadyRegistered) {
+      var ts0 = Date.now();
+      signPayload(eventsPayload(username, ts0)).then(function (signature) {
+        socket = new WebSocket(serverUrl.replace(/^http/, "ws") +
+          "/events?username=" + encodeURIComponent(username) +
+          "&ts=" + ts0 + "&sig=" + encodeURIComponent(signature));
+        wireSocket(username);
+      }).catch(function () {
+        setStatus("server-status", "Could not connect. Try again.");
+      });
+      return;
+    }
     Promise.all([deviceKeypair(), signupDiscover()]).then(function (ready) {
       var pair = ready[0];
       var discover = ready[1];
@@ -1041,8 +1111,29 @@
         return result;
       });
     }).then(function (result) {
+      try { localStorage.setItem("simple96_registered", username); }
+      catch (error) {}
+      wireSocket(username);
+      if (result.status === 409) {
+        setStatus("server-status", "Username @" + username + " is already registered. If it is yours on this device, the connection will confirm it; if not, choose another name.");
+      }
+    }).catch(function (error) {
+      document.getElementById("connect").textContent = "Connect";
+      serverUrl = "";
+      setStatus("server-status", error && /Gmail|Phone/.test(error.message)
+        ? error.message
+        : "Could not connect. Check your internet and try again.");
+    });
+  });
+
+  function wireSocket(username) {
       socket.onmessage = function (event) {
         var envelope = JSON.parse(event.data);
+        if (envelope.type === "send-result") {
+          var waiter = sendWaiters[envelope.id];
+          if (waiter) { delete sendWaiters[envelope.id]; waiter(envelope); }
+          return;
+        }
         if (envelope.id) {
           if (seenEnvelopeIds[envelope.id]) return;
           seenEnvelopeIds[envelope.id] = true;
@@ -1102,17 +1193,7 @@
           setStatus("server-status", "Disconnected.");
         }
       };
-      if (result.status === 409) {
-        setStatus("server-status", "Username @" + username + " is already registered. If it is yours on this device, the connection will confirm it; if not, choose another name.");
-      }
-    }).catch(function (error) {
-      document.getElementById("connect").textContent = "Connect";
-      serverUrl = "";
-      setStatus("server-status", error && /Gmail|Phone/.test(error.message)
-        ? error.message
-        : "Could not connect. Check your internet and try again.");
-    });
-  });
+  }
 
   document.getElementById("check-name").addEventListener("click", function () {
     var check = validateUsername(document.getElementById("username").value);
@@ -2478,6 +2559,7 @@
     history.pushState({ simple96View: currentView,
       simple96Guard: true }, "", location.href);
   } catch (error) {}
-  protect96();
+  // No background 96 check per load: login, signup and profile
+  // save already run the mandatory 96 layer (request budget).
   if (savedName) document.getElementById("connect").click();
 })();

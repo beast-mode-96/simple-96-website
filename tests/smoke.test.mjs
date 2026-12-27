@@ -33,7 +33,7 @@ test("signaling connect and WebRTC call wiring exist", () => {
 });
 
 test("one theme with a phone layout", () => {
-  assert.match(html, /href="theme\.css\?v=20261226cn"/);
+  assert.match(html, /href="theme\.css\?v=20261227a"/);
   assert.doesNotMatch(html, /<style[\s>]|\sstyle\s*=/i);
   assert.match(theme, /@media \(max-width:480px\)/);
 });
@@ -180,7 +180,9 @@ test("96 API background protection, fail-soft", () => {
   assert.doesNotMatch(appHtml, /Protected by 96/);
   assert.match(app, /api96\/device\/register/);
   assert.match(app, /api96\/ignition/);
-  assert.match(app, /protect96\(\);/);
+  // Request budget: no background 96 check on every app load;
+  // mandatory 96 runs at login/signup/profile save instead.
+  assert.doesNotMatch(app, /^  protect96\(\);$/m);
   assert.match(app, /Fail-soft/);
 });
 
@@ -399,12 +401,12 @@ test("live visual fixes: fixed bottom nav, header, composer, sign-in", () => {
 
 test("cache-busting: versioned assets, no-cache headers", () => {
   for (const page of ["index.html", "app.html", "dashboard.html", "privacy.html", "terms.html", "support.html"]) {
-    assert.match(read(page), /href="theme\.css\?v=20261226cn"/, page);
+    assert.match(read(page), /href="theme\.css\?v=20261227a"/, page);
     assert.doesNotMatch(read(page), /href="theme\.css"/, page);
   }
-  assert.match(html, /src="home\.js\?v=20261226cn"/);
-  assert.match(appHtml, /src="app\.js\?v=20261226cn"/);
-  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261226cn"/);
+  assert.match(html, /src="home\.js\?v=20261227a"/);
+  assert.match(appHtml, /src="app\.js\?v=20261227a"/);
+  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261227a"/);
   assert.match(read("_headers"), /Cache-Control: no-cache, must-revalidate/);
 });
 
@@ -413,7 +415,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   assert.match(html, /<h2>Log in<\/h2>/);
   assert.match(html, /<h2>Sign up<\/h2>/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
-  assert.match(html, /src="home\.js\?v=20261226cn"/);
+  assert.match(html, /src="home\.js\?v=20261227a"/);
   // No app UI on home.
   assert.doesNotMatch(html, /bottom-nav|data-nav=|data-view=/);
   assert.doesNotMatch(html,
@@ -422,7 +424,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   // Full app structure on app.html, same wiring.
   assert.match(appHtml, /class="bottom-nav"/);
   assert.match(appHtml, /rel="canonical" href="https:\/\/simple\.msr4096\.com\/app\.html"/);
-  assert.match(appHtml, /src="app\.js\?v=20261226cn"/);
+  assert.match(appHtml, /src="app\.js\?v=20261227a"/);
   assert.doesNotMatch(appHtml, /google-site-verification/);
   // Signup success goes to the app; existing username can continue.
   assert.match(homeJs, /location\.replace\("app\.html"/);
@@ -458,7 +460,7 @@ test("96 Live Chat phase: User unavailable, presence, device block", () => {
   assert.doesNotMatch(app, /is offline/);
   // Presence in chat header from lookup online state.
   assert.match(app, /function refreshPresence\(\)/);
-  assert.match(app, /json\.online \? "Online" : "User unavailable"/);
+  assert.match(app, /presenceCache\[contact\]\.online/);
   assert.match(appHtml, /id="chat-subtitle"/);
   // Block/unblock device only; blocked sender refused on device.
   assert.match(appHtml, /id="block-contact"[^>]*>Block</);
@@ -538,7 +540,7 @@ test("beautiful community welcome home: login and signup only", () => {
   assert.doesNotMatch(theme, /\.welcome-page \.navbar\{[^}]*transparent/);
   // Wiring kept: verification tag, home.js, contact forward, returning user.
   assert.match(html, /google-site-verification/);
-  assert.match(html, /src="home\.js\?v=20261226cn"/);
+  assert.match(html, /src="home\.js\?v=20261227a"/);
   assert.match(homeJs, /contactParam/);
   assert.match(homeJs, /app\.html\?contact=/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
@@ -584,7 +586,7 @@ test("gate: app and dashboard closed until log in / sign up", () => {
   // Gate runs in <head> on both inside pages, before body renders.
   for (const page of ["app.html", "dashboard.html"]) {
     const pageHtml = read(page);
-    assert.match(pageHtml, /<script src="gate\.js\?v=20261226cn"><\/script>/, page);
+    assert.match(pageHtml, /<script src="gate\.js\?v=20261227a"><\/script>/, page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("</head>"), page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("<body"), page);
     assert.match(pageHtml, /name="robots" content="noindex, nofollow"/, page);
@@ -1216,4 +1218,20 @@ test("contacts: only header search, no duplicate search bar", () => {
   assert.equal((appHtml.match(/type="search"/g) || []).length, 1);
   assert.match(appHtml, /id="global-search" type="search"/);
   assert.match(app, /getElementById\("global-search"\)\.focus\(\)/);
+});
+
+test("request budget: one connection, no polling, minimal requests", () => {
+  const allJs = [app, homeJs, read("dashboard.js")].join("\n");
+  assert.doesNotMatch(allJs, /setInterval/);
+  // Messages/call signals ride the existing live connection.
+  assert.match(app, /type: "send", envelope: envelope/);
+  assert.match(app, /send-result/);
+  // Already registered: connect only, no register/discover repeat.
+  assert.match(app, /simple96_registered/);
+  assert.match(homeJs, /simple96_registered/);
+  // Caches stop repeat checking requests.
+  assert.match(app, /presenceCache/);
+  assert.match(app, /simple96_ice/);
+  assert.match(app, /simple96_public_keys/);
+  assert.match(homeJs, /availabilityCache/);
 });
