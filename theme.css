@@ -531,3 +531,33 @@ body:has(.bottom-nav){padding-bottom:104px}
   .bubble{max-width:88%}
   .composer{bottom:calc(96px + env(safe-area-inset-bottom))}
 }
+
+/* Rounded corners everywhere in Chats (2026-12-27): the older
+   .chats-view .chat-row rule (higher specificity) forced square
+   corners over the card rule; this final block wins everywhere. */
+:root{--box-radius:22px}
+.app-page .navbar{top:10px;width:min(616px,calc(100% - 24px));margin:10px auto 0;
+  border:1px solid var(--line);border-radius:24px;background:var(--panel);
+  box-shadow:var(--box-shadow);padding:10px 14px 12px}
+.brand-logo{border-radius:28%}
+.header-search input,.filter-chip,.composer,.bottom-nav{border-radius:999px}
+.chats-view .chat-row,.chat-list .chat-row,.person-row,.quick-row,.invite-row{
+  border:1px solid var(--line);border-radius:var(--box-radius);overflow:hidden;
+  background:var(--panel);box-shadow:var(--box-shadow)}
+.group-call-box summary.person-row{border:0;box-shadow:none;background:transparent;border-radius:16px}
+.favorite-star{display:inline-flex;align-items:center;justify-content:center;
+  width:38px;height:38px;border-radius:50%;background:var(--panel-2);padding:0}
+.empty-friendly{background:var(--panel);border:1px solid var(--line);
+  border-radius:var(--box-radius);box-shadow:var(--box-shadow);margin:4px 0 12px}
+.chat-header,.messages,.card,.settings-box,.info-body,.welcome-card,.dialer,
+.group-call-box,.favorites-row{border-radius:var(--box-radius);overflow:hidden}
+.bubble,.bubble.incoming{border-radius:20px}
+.composer{overflow:hidden}
+.bottom-nav{overflow:hidden}
+input,button,.btn-link,.status,.signout-btn,.settings-link:active,
+.profile-row input,.call-video,.call-tile{border-radius:16px}
+.icon-btn,.call-sign,.avatar,.settings-icon,.fab,.send-btn,.search-clear{border-radius:50%}
+@media (max-width:480px){
+  .app-page .navbar{width:calc(100% - 20px);border-radius:22px}
+  .chats-view .chat-row,.chat-list .chat-row{border-radius:20px}
+}
