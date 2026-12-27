@@ -31,4 +31,41 @@
     location.replace("index.html" + (contact
       ? "?contact=" + encodeURIComponent(contact) : ""));
   }
+
+  // Fresh-version check: a restored/back-forward or long-open page
+  // reloads once when a newer build is live. Hash, login, view and
+  // Calls category stay in place; the session guard stops loops.
+  var currentVersion = "";
+  try {
+    currentVersion = new URL(document.currentScript.src)
+      .searchParams.get("v") || "";
+  } catch (error) {}
+  var checkingVersion = false;
+  var lastVersionCheck = 0;
+  function checkForNewVersion() {
+    if (!currentVersion || checkingVersion ||
+        Date.now() - lastVersionCheck < 30000) return;
+    checkingVersion = true;
+    lastVersionCheck = Date.now();
+    fetch(location.pathname, { cache: "no-store",
+      credentials: "same-origin" })
+      .then(function (response) { return response.text(); })
+      .then(function (html) {
+        var match = html.match(/gate\.js\?v=([A-Za-z0-9_-]+)/);
+        if (!match || match[1] === currentVersion) return;
+        var guard = "";
+        try { guard = sessionStorage.getItem("simple96_reloaded_for") || ""; }
+        catch (error) {}
+        if (guard === match[1]) return;
+        try { sessionStorage.setItem("simple96_reloaded_for", match[1]); }
+        catch (error) {}
+        location.reload();
+      })
+      .catch(function () {})
+      .then(function () { checkingVersion = false; });
+  }
+  window.addEventListener("pageshow", checkForNewVersion);
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) checkForNewVersion();
+  });
 })();

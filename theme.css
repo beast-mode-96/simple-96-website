@@ -885,8 +885,8 @@ body[data-current-view="chat"]::after{display:none}
 @media (prefers-reduced-motion:reduce){.app-modal-card{animation:none}}
 
 /* Mobile app behavior everywhere: full-screen height, safe areas,
-   no browser-style pull/overscroll showing behind the app. */
+   pull-to-refresh stays available. */
 html,body{min-height:100dvh}
-body{overscroll-behavior-y:none;
+body{overscroll-behavior-y:auto;
   padding-left:env(safe-area-inset-left);
   padding-right:env(safe-area-inset-right)}
