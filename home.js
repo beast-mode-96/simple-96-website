@@ -24,6 +24,7 @@
   var DEFAULT_SERVER =
     "https://simple-96-signaling.sultanramzanrana.workers.dev";
 
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); });
   function normalize(raw) { return String(raw || "").trim().toLowerCase(); }
   function validateUsername(raw) {
     var name = normalize(raw);
@@ -33,6 +34,9 @@
     if (!/^[a-z0-9][a-z0-9._]*[a-z0-9]$/.test(name) ||
         name.indexOf("..") !== -1) {
       return { ok: false, reason: "Use letters, numbers, dots or underscores, starting and ending with a letter or number." };
+    }
+    if (["admin","administrator","support","simple96","msr4096","system","root","help","official","security"].indexOf(name)!==-1) {
+      return { ok: false, reason: "That username is reserved. Choose another." };
     }
     return { ok: true, username: name };
   }
@@ -262,7 +266,7 @@
   function autoCheckUsername() {
     var check = validateUsername(
       document.getElementById("username").value);
-    if (!check.ok) { setStatus("username-status", ""); return; }
+    if (!check.ok) { setStatus("username-status", document.getElementById("username").value.trim() ? check.reason : "", "warning"); return; }
     var mine = normalize(localStorage.getItem(NAME_KEY)) ===
       check.username &&
       localStorage.getItem(SESSION_KEY) === "1";
@@ -292,6 +296,8 @@
   document.getElementById("username")
     .addEventListener("input", function () {
       clearTimeout(checkTimer);
+      var nowCheck = validateUsername(this.value);
+      if (!nowCheck.ok) { autoCheckUsername(); return; }
       checkTimer = setTimeout(autoCheckUsername, 900); // request budget
     });
 

@@ -94,6 +94,7 @@
     if (!/^[a-z0-9][a-z0-9._]*[a-z0-9]$/.test(name) || name.indexOf("..") !== -1) {
       return { ok: false, reason: "Use letters, numbers, dots or underscores, starting and ending with a letter or number." };
     }
+    if (["admin","administrator","support","simple96","msr4096","system","root","help","official","security"].indexOf(name)!==-1) return { ok: false, reason: "That username is reserved. Choose another." };
     return { ok: true, username: name };
   }
 
