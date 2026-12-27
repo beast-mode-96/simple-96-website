@@ -745,3 +745,26 @@ body[data-call-filter="audio"] .call-history-label,
 body[data-call-filter="video"] .call-history-label,
 body[data-call-filter="group"] .call-history-label{display:none}
 .dial-contact-main .chat-row-preview:empty{display:none}
+
+/* Conversation fixed frame (Sultan 2026-12-27, WhatsApp behavior):
+   contact header fixed at top, composer fixed at bottom, only the
+   messages area scrolls. The whole page never moves in a chat. */
+body[data-current-view="chat"]{height:100dvh;overflow:hidden;padding-bottom:0}
+body[data-current-view="chat"] .navbar{display:none}
+body[data-current-view="chat"] .app-wrap{height:100dvh;padding:0;overflow:hidden}
+body[data-current-view="chat"]::after{display:none}
+.chat-view{position:fixed;inset:0;width:100%;max-width:640px;margin:0 auto;
+  height:100dvh;display:flex;flex-direction:column;box-sizing:border-box;
+  padding:10px 14px calc(10px + env(safe-area-inset-bottom));overflow:hidden}
+.chat-view[hidden]{display:none}
+.chat-view .chat-header{flex:none}
+.chat-view .slim-actions,.chat-view #call-status{flex:none}
+.chat-view #call-status:empty{display:none}
+.chat-view .call-grid{flex:none;max-height:36dvh;overflow-y:auto}
+.chat-view .call-video{flex:none;max-height:36dvh}
+.chat-view .messages{flex:1 1 auto;min-height:0;max-height:none;
+  overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.chat-view .composer{position:static;flex:none;margin-top:10px}
+@media (max-width:480px){
+  .chat-view{padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+}
