@@ -1,14 +1,16 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' https://simple-96-signaling.sultanramzanrana.workers.dev wss://simple-96-signaling.sultanramzanrana.workers.dev https://msr4096.com https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' https://simple-96-signaling.sultanramzanrana.workers.dev wss://simple-96-signaling.sultanramzanrana.workers.dev https://msr4096.com https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="google-site-verification" content="gDcMhNYII-2VM0sMvbIxBpyPU9nl6mdknFUQMJzDMRg">
 <title>Simple 96 — Welcome</title>
 <meta name="description" content="Simple 96: text messages, audio calls and video calls only. No status, no story, no channel. Messages stay on your device, never on a server.">
 <link rel="canonical" href="https://simple.msr4096.com/">
+<link rel="ai-catalog" href="/.well-known/ai-catalog.json">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Simple 96">
 <meta property="og:title" content="Simple 96 — Welcome">
@@ -17,7 +19,7 @@
 <meta name="twitter:card" content="summary">
 <link rel="preconnect" href="https://accounts.google.com">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
-<link rel="stylesheet" href="theme.css?v=20261227q">
+<link rel="stylesheet" href="theme.css?v=20261227r">
 </head>
 <body class="welcome-page">
 <header class="navbar">
@@ -65,7 +67,7 @@
         <button id="recover-toggle" class="recover-plate" type="button" aria-expanded="false" aria-controls="recover-form">Recover account</button>
         <section id="recover-form" hidden>
           <label for="recover-username">Username</label>
-          <input id="recover-username" autocomplete="off" placeholder="e.g. sultan96">
+          <input type="text" id="recover-username" autocomplete="off" placeholder="e.g. sultan96">
           <label for="recover-phone">Phone number</label>
           <input id="recover-phone" type="tel" autocomplete="tel" placeholder="+92 300 1234567">
           <div class="row">
@@ -83,9 +85,9 @@
     <section class="card welcome-card" id="signup-card" hidden>
       <h2>Sign up</h2>
       <label for="signup-name">Name</label>
-      <input id="signup-name" autocomplete="name" placeholder="Your name">
+      <input type="text" id="signup-name" autocomplete="name" placeholder="Your name">
       <label for="username">Username</label>
-      <input id="username" autocomplete="off" placeholder="e.g. sultan96">
+      <input type="text" id="username" autocomplete="off" placeholder="e.g. sultan96">
       <p class="muted small-line" id="username-status" role="status" aria-live="polite"></p>
       <label for="signup-phone">Phone number</label>
       <input id="signup-phone" type="tel" autocomplete="tel" placeholder="+92 300 1234567">
@@ -106,6 +108,6 @@
     </section>
   </div>
 </main>
-<script src="home.js?v=20261227q"></script>
+<script src="home.js?v=20261227r"></script>
 </body>
 </html>

@@ -1,0 +1,50 @@
+{
+  "specVersion": "1.0",
+  "host": {
+    "displayName": "Simple 96",
+    "url": "https://simple.msr4096.com/"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:simple.msr4096.com:simple-96:web-app",
+      "displayName": "Simple 96",
+      "type": "application/ai-catalog+json",
+      "url": "https://simple.msr4096.com/.well-known/ai-catalog.json",
+      "description": "Simple 96: text messages, audio calls and video calls only. Messages stay on your device, never on a server.",
+      "representativeQueries": [
+        "What is Simple 96?",
+        "How do I sign up for Simple 96?",
+        "How do I recover my Simple 96 account?"
+      ],
+      "capabilities": [
+        "text-messages",
+        "audio-calls",
+        "video-calls"
+      ],
+      "tags": [
+        "messaging",
+        "calls",
+        "privacy"
+      ],
+      "version": "1.0",
+      "updatedAt": "2026-12-27T00:00:00Z"
+    },
+    {
+      "identifier": "urn:air:simple.msr4096.com:simple-96-llms:text",
+      "displayName": "Simple 96 llms.txt",
+      "type": "text/markdown; profile=\"urn:air:agent-skills\"",
+      "url": "https://simple.msr4096.com/llms.txt",
+      "description": "Markdown summary of Simple 96 for AI agents.",
+      "representativeQueries": [
+        "Summarize Simple 96",
+        "What pages does Simple 96 have?"
+      ],
+      "tags": [
+        "llms.txt",
+        "discovery"
+      ],
+      "version": "1.0",
+      "updatedAt": "2026-12-27T00:00:00Z"
+    }
+  ]
+}

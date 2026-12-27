@@ -1,0 +1,16 @@
+# Simple 96
+
+> Simple 96 is a simple calling and messaging app: text messages, audio calls and video calls only. No status, no story, no channel. Messages stay on your device, never on a server.
+
+Talk like royal family. Sign up with name, username, phone number and Connect Gmail. Log in with device fingerprint. Recover with username, phone, Connect registered Gmail and fingerprint.
+
+## Pages
+
+- [Welcome](https://simple.msr4096.com/): Log in or sign up for Simple 96.
+- [Privacy](https://simple.msr4096.com/privacy.html): How Simple 96 protects your data.
+- [Terms & Conditions](https://simple.msr4096.com/terms.html): Terms for using Simple 96.
+- [Support](https://simple.msr4096.com/support.html): Get help with Simple 96.
+
+## Optional
+
+- [Sitemap](https://simple.msr4096.com/sitemap.xml): All public pages.

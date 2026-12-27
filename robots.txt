@@ -4,3 +4,4 @@ Disallow: /app.html
 Disallow: /dashboard.html
 
 Sitemap: https://simple.msr4096.com/sitemap.xml
+Agentmap: https://simple.msr4096.com/.well-known/ai-catalog.json

@@ -1,12 +1,12 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' https://simple-96-signaling.sultanramzanrana.workers.dev wss://simple-96-signaling.sultanramzanrana.workers.dev https://msr4096.com https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' https://simple-96-signaling.sultanramzanrana.workers.dev wss://simple-96-signaling.sultanramzanrana.workers.dev https://msr4096.com https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<script src="gate.js?v=20261227q"></script>
+<script src="gate.js?v=20261227r"></script>
 <title>Simple 96 App — Chats, Calls, Contacts</title>
 <meta name="description" content="Simple 96: text messages, audio calls and video calls only. No status, no story, no channel. Messages stay on your device, never on a server.">
 <link rel="canonical" href="https://simple.msr4096.com/app.html">
@@ -18,7 +18,7 @@
 <meta name="twitter:card" content="summary">
 <link rel="preconnect" href="https://accounts.google.com">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
-<link rel="stylesheet" href="theme.css?v=20261227q">
+<link rel="stylesheet" href="theme.css?v=20261227r">
 </head>
 <body class="app-page">
 <header class="navbar">
@@ -38,8 +38,8 @@
       <details class="settings-details"><summary class="settings-row"><span class="settings-icon" aria-hidden="true">@</span><span class="settings-main"><strong>Profile</strong><span>Name, username, phone, Gmail, device</span></span><span class="settings-chevron" aria-hidden="true">›</span></summary>
         <div class="settings-fields" id="profile-box">
           <div class="profile-rows">
-            <div class="profile-row"><span>Name</span><input id="edit-name" autocomplete="name" readonly aria-label="Name"></div>
-            <div class="profile-row"><span>Username</span><input id="edit-username" autocomplete="off" readonly aria-label="Username"></div>
+            <div class="profile-row"><span>Name</span><input type="text" id="edit-name" autocomplete="name" readonly aria-label="Name"></div>
+            <div class="profile-row"><span>Username</span><input type="text" id="edit-username" autocomplete="off" readonly aria-label="Username"></div>
             <div class="status" id="edit-username-status" role="status" aria-live="polite"></div>
             <div class="profile-row"><span>Phone</span><input id="edit-phone" type="tel" autocomplete="tel" readonly aria-label="Phone"></div>
             <div class="profile-row"><span>Gmail</span><strong id="profile-gmail-row">—</strong><button id="edit-connect-gmail" class="secondary row-action" type="button">Change Gmail</button><span id="edit-gmail-name"></span></div>
@@ -58,9 +58,9 @@
     </div>
     <h3 class="settings-group-label">Help</h3>
     <div class="settings-box">
-      <button class="settings-row settings-link" type="button" data-info="support"><span class="settings-icon" aria-hidden="true">?</span><div class="settings-main"><strong>Support</strong><span>Help when you need it</span></div><span class="settings-chevron" aria-hidden="true">›</span></button>
-      <button class="settings-row settings-link" type="button" data-info="privacy"><span class="settings-icon" aria-hidden="true">◉</span><div class="settings-main"><strong>Privacy Policy</strong><span>How your data stays yours</span></div><span class="settings-chevron" aria-hidden="true">›</span></button>
-      <button class="settings-row settings-link" type="button" data-info="terms"><span class="settings-icon" aria-hidden="true">§</span><div class="settings-main"><strong>Terms &amp; Conditions</strong><span>Simple rules, plain words</span></div><span class="settings-chevron" aria-hidden="true">›</span></button>
+      <button class="settings-row settings-link" type="button" data-info="support"><span class="settings-icon" aria-hidden="true">?</span><span class="settings-main"><strong>Support</strong><span>Help when you need it</span></span><span class="settings-chevron" aria-hidden="true">›</span></button>
+      <button class="settings-row settings-link" type="button" data-info="privacy"><span class="settings-icon" aria-hidden="true">◉</span><span class="settings-main"><strong>Privacy Policy</strong><span>How your data stays yours</span></span><span class="settings-chevron" aria-hidden="true">›</span></button>
+      <button class="settings-row settings-link" type="button" data-info="terms"><span class="settings-icon" aria-hidden="true">§</span><span class="settings-main"><strong>Terms &amp; Conditions</strong><span>Simple rules, plain words</span></span><span class="settings-chevron" aria-hidden="true">›</span></button>
     </div>
     <div hidden><button id="connect" type="button">Connect</button><span id="protection-status"></span><span id="server-status"></span><span id="conn-dot"></span><input id="server" type="hidden"><button id="check-name" type="button"></button><span id="name-status"></span></div>
     <button id="sign-out" class="signout-btn" type="button">Sign out</button>
@@ -101,13 +101,13 @@
       <summary class="person-row"><span class="settings-icon" aria-hidden="true">96</span><span class="chat-row-main"><span class="chat-row-name">Group call</span><span class="chat-row-preview">Up to 8 people</span></span><span class="settings-chevron" aria-hidden="true">›</span></summary>
       <div class="settings-fields">
         <label for="group-members">Group call — add usernames</label>
-        <input id="group-members" autocomplete="off" placeholder="friend96, cousin96 (up to 7 people)">
+        <input type="text" id="group-members" autocomplete="off" placeholder="friend96, cousin96 (up to 7 people)">
         <div class="row"><button id="group-audio-call" class="secondary" type="button">Group audio call</button><button id="group-video-call" class="secondary" type="button">Group video call</button></div>
       </div>
     </details>
     <div class="dialer" id="dialer" hidden>
       <h3 class="settings-group-label">Dialer</h3>
-      <input id="dial-input" autocomplete="off" inputmode="text" placeholder="Username or phone, e.g. friend96 or +971 50 1234567" aria-label="Username or phone number to call">
+      <input type="text" id="dial-input" autocomplete="off" inputmode="text" placeholder="Username or phone, e.g. friend96 or +971 50 1234567" aria-label="Username or phone number to call">
       <div class="dial-pad" role="group" aria-label="Dial pad">
         <button type="button" data-dial="1">1</button><button type="button" data-dial="2">2</button><button type="button" data-dial="3">3</button>
         <button type="button" data-dial="4">4</button><button type="button" data-dial="5">5</button><button type="button" data-dial="6">6</button>
@@ -155,7 +155,7 @@
     <div class="messages" id="messages" role="log" aria-label="Messages" aria-live="polite"><p class="muted empty-state">No messages yet. Say hello.</p></div>
     <div class="composer">
       <button id="send-location" class="icon-btn location-btn" type="button" aria-label="Send location"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span class="visually-hidden">Send location</span></button>
-      <input id="message" autocomplete="off" placeholder="Type a message" aria-label="Type a message">
+      <input type="text" id="message" autocomplete="off" placeholder="Type a message" aria-label="Type a message">
       <button id="send" class="send-btn" type="button" aria-label="Send"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg><span class="visually-hidden">Send</span></button>
     </div>
   </section>
@@ -169,8 +169,8 @@
   <button type="button" data-nav="contacts"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span><span class="nav-label">Contacts</span></button>
   <button type="button" data-nav="settings"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span class="nav-label">Settings</span></button>
 </nav>
-<script src="fingerprint.js?v=20261227q"></script>
-<script src="relay.js?v=20261227q"></script>
-<script src="app.js?v=20261227q"></script>
+<script src="fingerprint.js?v=20261227r"></script>
+<script src="relay.js?v=20261227r"></script>
+<script src="app.js?v=20261227r"></script>
 </body>
 </html>
