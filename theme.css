@@ -953,7 +953,14 @@ body.welcome-page{background:linear-gradient(180deg,#0a1a3c 0%,#06122a 55%,#050e
 .welcome-hero{text-align:center;padding:0 8px}
 .brand-logo{aspect-ratio:1;object-fit:contain;opacity:1}
 .welcome-logo{width:76px;height:76px;aspect-ratio:1;object-fit:contain;opacity:1;border-radius:20px;box-shadow:0 16px 40px rgba(0,0,0,.45),0 0 0 2px #d4af37}
-.welcome-hero h1{margin:22px 0 8px;padding:0;font-size:clamp(28px,7vw,36px);font-weight:800;letter-spacing:-.02em;color:#f7f3e8}
+.welcome-community{position:relative;height:84px;margin:18px auto 2px;max-width:460px}
+.wc-people{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center}
+.wc-people i,.wc-people b{width:44px;height:44px;margin-left:-10px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:14px;font-weight:700;color:#f7f3e8;background:#12295c;border:1px solid rgba(212,175,55,.65);box-shadow:0 8px 20px rgba(0,0,0,.35)}
+.wc-people i:first-child{margin-left:0}
+.wc-people b{width:54px;height:54px;z-index:1;background:linear-gradient(180deg,#f2d675,#d4af37);color:#0a1a3c;border-color:#f2d675;font-size:16px}
+.wc-bubble{position:absolute;padding:6px 12px;border-radius:999px;background:rgba(247,243,232,.07);border:1px solid rgba(212,175,55,.45);color:#f7f3e8;font-size:12.5px;font-weight:600;letter-spacing:.02em;white-space:nowrap}
+.wc-hello{left:0;top:2px}.wc-call{left:10px;bottom:0}.wc-salam{right:0;top:12px}
+.welcome-hero h1{margin:14px 0 8px;padding:0;font-size:clamp(28px,7vw,36px);font-weight:800;letter-spacing:-.02em;color:#f7f3e8}
 .welcome-hero h1 span{color:#d4af37}
 .welcome-line{color:#f2d675;font-size:clamp(17px,4.8vw,20px);letter-spacing:.04em;text-shadow:none}
 .welcome-line::before,.welcome-line::after{flex-basis:36px;background:linear-gradient(90deg,transparent,rgba(212,175,55,.7))}
