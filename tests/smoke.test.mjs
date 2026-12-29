@@ -33,7 +33,7 @@ test("signaling connect and WebRTC call wiring exist", () => {
 });
 
 test("one theme with a phone layout", () => {
-  assert.match(html, /href="theme\.css\?v=20261227pushfix"/);
+  assert.match(html, /href="theme\.css\?v=20261229gatefix"/);
   assert.doesNotMatch(html, /<style[\s>]|\sstyle\s*=/i);
   assert.match(theme, /@media \(max-width:480px\)/);
 });
@@ -416,12 +416,12 @@ test("live visual fixes: fixed bottom nav, header, composer, sign-in", () => {
 
 test("cache-busting: versioned assets, no-cache headers", () => {
   for (const page of ["index.html", "app.html", "dashboard.html", "privacy.html", "terms.html", "support.html"]) {
-    assert.match(read(page), /href="theme\.css\?v=20261227pushfix"/, page);
+    assert.match(read(page), /href="theme\.css\?v=20261229gatefix"/, page);
     assert.doesNotMatch(read(page), /href="theme\.css"/, page);
   }
-  assert.match(html, /src="home\.js\?v=20261227pushfix"/);
-  assert.match(appHtml, /src="app\.js\?v=20261227pushfix"/);
-  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261227pushfix"/);
+  assert.match(html, /src="home\.js\?v=20261229gatefix"/);
+  assert.match(appHtml, /src="app\.js\?v=20261229gatefix"/);
+  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261229gatefix"/);
   assert.match(read("_headers"), /Cache-Control: no-store, must-revalidate/);
 });
 
@@ -430,7 +430,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   assert.match(html, /<h2>Log in<\/h2>/);
   assert.match(html, /<h2>Sign up<\/h2>/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
-  assert.match(html, /src="home\.js\?v=20261227pushfix"/);
+  assert.match(html, /src="home\.js\?v=20261229gatefix"/);
   // No app UI on home.
   assert.doesNotMatch(html, /bottom-nav|data-nav=|data-view=/);
   assert.doesNotMatch(html,
@@ -439,7 +439,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   // Full app structure on app.html, same wiring.
   assert.match(appHtml, /class="bottom-nav"/);
   assert.match(appHtml, /rel="canonical" href="https:\/\/simple\.msr4096\.com\/app\.html"/);
-  assert.match(appHtml, /src="app\.js\?v=20261227pushfix"/);
+  assert.match(appHtml, /src="app\.js\?v=20261229gatefix"/);
   assert.doesNotMatch(appHtml, /google-site-verification/);
   // Signup success goes to the app; existing username can continue.
   assert.match(homeJs, /location\.replace\("app\.html"/);
@@ -527,11 +527,11 @@ test("professional premium welcome home: login and signup only", () => {
   assert.match(html, /Talk like royal family/);
   assert.doesNotMatch(html, /crown-nine|welcome-art|welcome-bubble|welcome-people/);
   assert.match(html, /welcome-community[\s\S]*Hello![\s\S]*Assalam-o-Alaikum[\s\S]*Call me/);
-  assert.match(html, /rel="icon" type="image\/svg\+xml" href="logo\.svg\?v=20261227pushfix"/);
-  assert.match(html, /class="welcome-logo brand-logo" src="logo\.svg\?v=20261227pushfix"/);
+  assert.match(html, /rel="icon" type="image\/svg\+xml" href="logo\.svg\?v=20261229gatefix"/);
+  assert.match(html, /class="welcome-logo brand-logo" src="logo\.svg\?v=20261229gatefix"/);
   assert.match(read("logo.svg"), /crowned nine speech bubble logo[\s\S]*data:image\/webp;base64,/);
   for (const page of ["index.html","app.html","dashboard.html","privacy.html","terms.html","support.html"]) {
-    assert.match(read(page), /brand-logo" src="logo\.svg\?v=20261227pushfix"/, page);
+    assert.match(read(page), /brand-logo" src="logo\.svg\?v=20261229gatefix"/, page);
     assert.match(read(page), /rel="manifest" href="manifest\.webmanifest/, page);
     assert.match(read(page), /name="theme-color" content="#0a1a3c"/, page);
   }
@@ -557,7 +557,7 @@ test("professional premium welcome home: login and signup only", () => {
   assert.doesNotMatch(html, /href="(dashboard|support)\.html"/);
   assert.doesNotMatch(html, /<footer[\s>]/i);
   // Original CSS shapes only: no external images, no emoji icons.
-  assert.doesNotMatch(html, /<img(?![^>]*class="welcome-logo brand-logo" src="logo\.svg\?v=20261227pushfix")[\s>]/);
+  assert.doesNotMatch(html, /<img(?![^>]*class="welcome-logo brand-logo" src="logo\.svg\?v=20261229gatefix")[\s>]/);
   assert.doesNotMatch(html, /https?:\/\/[^"']+\.(png|jpg|jpeg|gif|svg|webp)/i);
   assert.doesNotMatch(theme, /--welcome-bg|#e3eefb/);
   assert.match(theme, /--bg:#f7f3ea/);
@@ -573,7 +573,7 @@ test("professional premium welcome home: login and signup only", () => {
   assert.doesNotMatch(html, /class="navbar"/);
   // Wiring kept: verification tag, home.js, contact forward, returning user.
   assert.match(html, /google-site-verification/);
-  assert.match(html, /src="home\.js\?v=20261227pushfix"/);
+  assert.match(html, /src="home\.js\?v=20261229gatefix"/);
   assert.match(homeJs, /contactParam/);
   assert.match(homeJs, /app\.html\?contact=/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
@@ -619,7 +619,7 @@ test("gate: app and dashboard closed until log in / sign up", () => {
   // Gate runs in <head> on both inside pages, before body renders.
   for (const page of ["app.html", "dashboard.html"]) {
     const pageHtml = read(page);
-    assert.match(pageHtml, /<script src="gate\.js\?v=20261227pushfix"><\/script>/, page);
+    assert.match(pageHtml, /<script src="gate\.js\?v=20261229gatefix"><\/script>/, page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("</head>"), page);
     assert.ok(pageHtml.indexOf("gate.js") < pageHtml.indexOf("<body"), page);
     assert.match(pageHtml, /name="robots" content="noindex, nofollow"/, page);
@@ -627,17 +627,25 @@ test("gate: app and dashboard closed until log in / sign up", () => {
   // No saved username/session on this browser: straight home.
   assert.match(gate, /simple96_username/);
   assert.match(gate, /simple96_session/);
-  // Refresh stays signed in: saved device restores a lost session
-  // flag; only an explicit sign out (signed_out) goes home.
+  // Refresh stays signed in through a signed session token,
+  // never a boolean flag: storage alone cannot restore or forge
+  // a session. The gate verifies the device-key signature and
+  // the server-registered public key for the username.
   assert.match(gate, /simple96_signed_out/);
   assert.match(gate, /simple96_device_keypair/);
-  assert.match(gate, /setItem\("simple96_session", "1"\)/);
+  assert.doesNotMatch(gate, /setItem\("simple96_session"/);
+  assert.match(gate, /simple96-session\|/);
+  assert.match(gate, /crypto\.subtle\.verify/);
+  assert.match(gate, /\/lookup\?username=/);
   assert.match(app, /setItem\("simple96_signed_out", "1"\)/);
   assert.match(homeJs, /removeItem\("simple96_signed_out"\)/);
   assert.match(gate, /location\.replace\("index\.html"/);
-  // Session starts at sign up / open / connect, ends at sign out.
-  assert.match(homeJs, /localStorage\.setItem\(SESSION_KEY, "1"\)/);
-  assert.match(app, /localStorage\.setItem\(SESSION_KEY, "1"\)/);
+  // Token minted only after server proof (home) or the
+  // server-confirmed live connection (app); ends at sign out.
+  assert.match(homeJs, /function mintSession\(username, sign\)/);
+  assert.match(app, /function mintSession\(username\)/);
+  assert.doesNotMatch(homeJs, /setItem\(SESSION_KEY, "1"\)/);
+  assert.doesNotMatch(app, /setItem\(SESSION_KEY, "1"\)/);
   assert.match(app, /localStorage\.removeItem\(SESSION_KEY\)/);
   assert.match(app, /location\.replace\("index\.html#login"\)/);
   // Home exposes no inside links except the hidden returning-user
@@ -814,8 +822,13 @@ test("fingerprint button asks the phone (WebAuthn platform)", () => {
   assert.match(homeJs, /json\.publicKey\.x !== saved\.publicKey\.x/);
   assert.match(homeJs,
     /signPayload\(registerPayload\(username, displayName\)\)/);
+  // Fingerprint log in ALWAYS runs the server device proof +
+  // 96 check before minting the token; an existing (possibly
+  // forged) local session never skips the proof.
   assert.match(homeJs,
-    /proof\.then\(function \(\) \{ return require96\(\); \}\)[\s\S]{0,200}localStorage\.setItem\(SESSION_KEY, "1"\)/);
+    /restoreSession\(username\)\s*\.then\(function \(\) \{ return require96\(\); \}\)\s*\.then\(function \(\) \{ return mintSession\(username\); \}\)/);
+  assert.doesNotMatch(homeJs,
+    /isSignedIn\(\) \? Promise\.resolve\(\)/);
   assert.match(homeJs,
     /"Fingerprint confirmed\. Confirming this phone in 96…",\s*"success"\)/);
   assert.match(homeJs,
@@ -1281,7 +1294,7 @@ test("in-app relay helper: direct first, TURN fallback, honest limit", async () 
   assert.match(app, /iceRestart: true/);
   assert.match(app, /restart-request/);
   assert.match(app, /setConfiguration\(\{ iceServers: iceServers \}\)/);
-  assert.match(appHtml, /src="relay\.js\?v=20261227pushfix"/);
+  assert.match(appHtml, /src="relay\.js\?v=20261229gatefix"/);
   // Honest limit is written in the helper, never faked.
   assert.match(read("relay.js"), /cannot be a TURN server/);
 });
@@ -1836,8 +1849,8 @@ test("asset version bumped consistently for push release", () => {
     "manifest.webmanifest"]) {
     assert.doesNotMatch(read(page), /20261227bf/, page);
   }
-  assert.match(appHtml, /src="app\.js\?v=20261227pushfix"/);
-  assert.match(appHtml, /href="theme\.css\?v=20261227pushfix"/);
+  assert.match(appHtml, /src="app\.js\?v=20261229gatefix"/);
+  assert.match(appHtml, /href="theme\.css\?v=20261229gatefix"/);
 });
 
 test("OIDC discovery and JWKS for FCM Workload Identity", () => {
@@ -1883,4 +1896,118 @@ test("web push has no SVG notification icon and refresh restore is error-isolate
   assert.match(app, /addEventListener\("pagehide"/);
   assert.match(app, /try \{ applyNavState\(restoredState\); \} catch/);
   assert.match(app, /showView\(restoredState\.view, "root"\);/);
+});
+
+test("gate: storage-edit bypass fails, signed token passes", async () => {
+  const vm = await import("node:vm");
+  const gate = read("gate.js");
+  const subtle = globalThis.crypto.subtle;
+  const b64url = (buf) => Buffer.from(buf).toString("base64url");
+  async function makeKey() {
+    const pair = await subtle.generateKey(
+      { name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+    return { pair,
+      publicJwk: await subtle.exportKey("jwk", pair.publicKey),
+      privateJwk: await subtle.exportKey("jwk", pair.privateKey) };
+  }
+  async function mint(key, username) {
+    const iat = Date.now();
+    const payload = b64url(JSON.stringify({ u: username, iat }));
+    const sig = await subtle.sign({ name: "ECDSA", hash: "SHA-256" },
+      key.pair.privateKey,
+      new TextEncoder().encode(`simple96-session|${username}|${iat}`));
+    return `${payload}.${b64url(sig)}`;
+  }
+  function runGate(store, lookup) {
+    const redirects = [];
+    const storage = {
+      getItem: (k) => (k in store ? store[k] : null),
+      setItem: (k, v) => { store[k] = String(v); },
+      removeItem: (k) => { delete store[k]; },
+    };
+    const sandbox = {
+      localStorage: storage,
+      sessionStorage: { getItem: () => null, setItem: () => {} },
+      location: { pathname: "/app.html", search: "", hash: "",
+        replace: (url) => redirects.push(url) },
+      document: {
+        documentElement: { setAttribute: () => {} },
+        currentScript: { src: "https://simple.msr4096.com/gate.js?v=t" },
+        addEventListener: () => {}, hidden: false,
+      },
+      window: { addEventListener: () => {} },
+      crypto: globalThis.crypto,
+      TextEncoder, TextDecoder, URL, URLSearchParams, atob, btoa,
+      fetch: lookup,
+      setTimeout, clearTimeout, console,
+    };
+    vm.runInNewContext(gate, sandbox);
+    return redirects;
+  }
+  const settle = () => new Promise((r) => setTimeout(r, 60));
+  const victim = await makeKey();
+  const attacker = await makeKey();
+  const keypairOf = (key) => JSON.stringify(
+    { privateKey: key.privateJwk, publicKey: key.publicJwk });
+  const serverHasVictim = async () => ({ json: async () => (
+    { ok: true, publicKey: victim.publicJwk }) });
+
+  // 1. Old boolean flag forged in storage: gate stays closed.
+  let store = { simple96_username: "sultan", simple96_session: "1",
+    simple96_device_keypair: keypairOf(attacker) };
+  let redirects = runGate(store, serverHasVictim);
+  await settle();
+  assert.deepEqual(redirects, ["index.html?return=app"]);
+
+  // 2. Username + keypair alone never restores a session.
+  store = { simple96_username: "sultan",
+    simple96_device_keypair: keypairOf(victim) };
+  redirects = runGate(store, serverHasVictim);
+  await settle();
+  assert.deepEqual(redirects, ["index.html?return=app"]);
+  assert.equal(store.simple96_session, undefined);
+
+  // 3. Token signed by an attacker's fresh keypair: signature is
+  // valid locally but the key is not the server-registered key
+  // for the username, so the gate clears it and goes home.
+  store = { simple96_username: "sultan",
+    simple96_session: await mint(attacker, "sultan"),
+    simple96_device_keypair: keypairOf(attacker) };
+  redirects = runGate(store, serverHasVictim);
+  await settle();
+  assert.deepEqual(redirects, ["index.html"]);
+  assert.equal(store.simple96_session, undefined);
+
+  // 4. Real token from the registered device key: gate opens.
+  store = { simple96_username: "sultan",
+    simple96_session: await mint(victim, "sultan"),
+    simple96_device_keypair: keypairOf(victim) };
+  redirects = runGate(store, serverHasVictim);
+  await settle();
+  assert.deepEqual(redirects, []);
+
+  // 5. Offline refresh with a real token: signature check passes,
+  // server re-check waits, session kept.
+  store = { simple96_username: "sultan",
+    simple96_session: await mint(victim, "sultan"),
+    simple96_device_keypair: keypairOf(victim) };
+  redirects = runGate(store, async () => { throw new Error("offline"); });
+  await settle();
+  assert.deepEqual(redirects, []);
+
+  // 6. Explicit sign out closes the gate even with a real token.
+  store = { simple96_username: "sultan", simple96_signed_out: "1",
+    simple96_session: await mint(victim, "sultan"),
+    simple96_device_keypair: keypairOf(victim) };
+  redirects = runGate(store, serverHasVictim);
+  await settle();
+  assert.deepEqual(redirects, ["index.html"]);
+
+  // 7. Token minted for another username never opens this gate.
+  store = { simple96_username: "sultan",
+    simple96_session: await mint(victim, "someone_else"),
+    simple96_device_keypair: keypairOf(victim) };
+  redirects = runGate(store, serverHasVictim);
+  await settle();
+  assert.deepEqual(redirects, ["index.html?return=app"]);
 });

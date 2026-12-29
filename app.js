@@ -373,6 +373,25 @@
     }).then(bytesToBase64Url);
   }
 
+  // Signed session token for the gate (never a boolean flag):
+  // minted here only after the server confirms the live
+  // connection, which it accepts only with a valid device-key
+  // signature for this username. The gate re-verifies the
+  // signature and the server-registered public key.
+  function mintSession(username) {
+    var iat = Date.now();
+    var payload = btoa(JSON.stringify({ u: username, iat: iat }))
+      .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    return signPayload("simple96-session|" + username + "|" + iat)
+      .then(function (signature) {
+        try {
+          localStorage.setItem(SESSION_KEY,
+            payload + "." + signature);
+        } catch (error) {}
+      })
+      .catch(function () {});
+  }
+
   // 96 background protection through the 96 API: register this
   // device and turn ignition on silently. Fail-soft by design:
   // if the 96 API is unreachable, text and calls keep working.
@@ -1785,7 +1804,7 @@
         if (envelope.type === "connected") {
           syncBlocks();
           refreshPushSubscription();
-          try { localStorage.setItem(SESSION_KEY, "1"); } catch (error) {}
+          mintSession(username);
           document.getElementById("connect").textContent = "Connected";
           { const el = document.getElementById("server-status");
             const dot = document.createElement("span"); dot.className = "dot on";
@@ -3872,9 +3891,11 @@
     searchInput.focus();
   });
 
-  // Refresh stays signed in: reaffirm the session on every load.
-  try { localStorage.setItem(SESSION_KEY, "1"); } catch (error) {}
-  try { localStorage.removeItem("simple96_signed_out"); } catch (error) {}
+  // Refresh stays signed in through the signed session token
+  // the gate already verified; the app never reaffirms a
+  // session by writing a flag, and never clears an explicit
+  // sign out. A fresh token is minted only on the
+  // server-confirmed live connection above.
   var savedName = localStorage.getItem(NAME_KEY);
   if (savedName) {
     document.getElementById("username").value = savedName;

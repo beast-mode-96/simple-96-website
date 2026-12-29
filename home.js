@@ -109,6 +109,36 @@
     }).then(bytesToBase64Url);
   }
 
+  // Signed session token (replaces the old boolean "1" flag,
+  // which any storage edit could forge): minted ONLY after a
+  // server-verified device proof (signed register proof +
+  // mandatory 96 check, sign up register, or recover). The gate
+  // re-verifies the device-key signature and the server-
+  // registered public key, so editing storage alone cannot
+  // open the app or dashboard as this username.
+  function mintSession(username, sign) {
+    var iat = Date.now();
+    var payload = btoa(JSON.stringify({ u: username, iat: iat }))
+      .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    var signer = sign || signPayload;
+    return signer("simple96-session|" + username + "|" + iat)
+      .then(function (signature) {
+        localStorage.setItem(SESSION_KEY, payload + "." + signature);
+      });
+  }
+  function hasSessionToken(username) {
+    try {
+      var parts = String(localStorage.getItem(SESSION_KEY) || "")
+        .split(".");
+      if (parts.length !== 2 || !parts[0] || !parts[1]) return false;
+      var padded = parts[0].replace(/-/g, "+").replace(/_/g, "/");
+      while (padded.length % 4) padded += "=";
+      var payload = JSON.parse(atob(padded));
+      return !!payload && payload.u === username &&
+        typeof payload.iat === "number" && payload.iat > 0;
+    } catch (error) { return false; }
+  }
+
   // Phone/Gmail required: validated and hashed on this phone,
   // only the scrambled code is sent.
   function normalizeEmail(raw) {
@@ -268,8 +298,7 @@
       document.getElementById("username").value);
     if (!check.ok) { setStatus("username-status", document.getElementById("username").value.trim() ? check.reason : "", "warning"); return; }
     var mine = normalize(localStorage.getItem(NAME_KEY)) ===
-      check.username &&
-      localStorage.getItem(SESSION_KEY) === "1";
+      check.username && hasSessionToken(check.username);
     if (check.username in availabilityCache) {
       var cachedTaken = availabilityCache[check.username] && !mine;
       setStatus("username-status", cachedTaken
@@ -359,14 +388,19 @@
   }
   // Phone / fingerprint: real WebAuthn platform prompt on this
   // phone (fingerprint / face / screen lock). First tap enrols a
-  // passkey for this site; later taps verify with it. Success
-  // only opens the app when a signed-up session already exists
-  // on this phone — it never invents a session. Cancel or no
-  // fingerprint shows a clear message, never silence.
+  // passkey for this site; later taps verify with it. Honest
+  // limit: the WebAuthn challenge is made on this phone and the
+  // assertion is not sent to or verified by the server, so the
+  // fingerprint alone is local user confirmation, never the
+  // identity proof. Identity is proven to the server with this
+  // phone's device key (signed register proof) plus the
+  // mandatory 96 check, every log in, before any session token
+  // is minted. Cancel or no fingerprint shows a clear message,
+  // never silence.
   function isSignedIn() {
     var name = localStorage.getItem(NAME_KEY);
     return !!(name && validateUsername(name).ok &&
-      localStorage.getItem(SESSION_KEY) === "1");
+      hasSessionToken(normalize(name)));
   }
   function base64UrlToBytes(text) {
     var padded = String(text).replace(/-/g, "+").replace(/_/g, "/");
@@ -447,11 +481,13 @@
     setStatus("login-status",
       "Fingerprint confirmed. Confirming this phone in 96…",
       "success");
-    var proof = isSignedIn() ? Promise.resolve()
-      : restoreSession(username);
-    proof.then(function () { return require96(); })
+    // Always the server device proof + 96 check, even when a
+    // token already exists: a forged or stale local session
+    // must never skip the proof that mints the real token.
+    restoreSession(username)
+      .then(function () { return require96(); })
+      .then(function () { return mintSession(username); })
       .then(function () {
-        localStorage.setItem(SESSION_KEY, "1");
         try { var rn = localStorage.getItem(NAME_KEY); if (rn) localStorage.setItem("simple96_registered", rn); } catch (error) {}
         try { localStorage.removeItem("simple96_signed_out"); } catch (error) {}
         openAppAfterLogin();
@@ -945,14 +981,16 @@
                   ? json.reason : "register failed");
               });
           }
-          localStorage.setItem(SESSION_KEY, "1");
         try { var rn = localStorage.getItem(NAME_KEY); if (rn) localStorage.setItem("simple96_registered", rn); } catch (error) {}
           try { localStorage.setItem(DISPLAY_KEY, document.getElementById("signup-name").value.trim()); } catch (error) {}
           try { localStorage.setItem(PHONE_KEY, document.getElementById("signup-phone").value.trim()); } catch (error) {}
         try { localStorage.removeItem("simple96_signed_out"); } catch (error) {}
           resetFails();
           saveDiscoverSeparate(username, discoverToSave);
-          return createKeyShares(username).catch(function () {
+          // Register proof just passed on the server: mint the
+          // signed session token the gate will verify.
+          return mintSession(username).then(function () {
+            return createKeyShares(username); }).catch(function () {
             return "Recovery protection could not be made on this phone.";
           }).then(function (sharesStatus) {
             setStatus("signup-status",
@@ -1087,14 +1125,22 @@
                 { privateKey: jwks[0], publicKey: jwks[1] }));
               localStorage.setItem(NAME_KEY, check.username);
               try { localStorage.setItem(PHONE_KEY, phone); } catch (e) {}
-              localStorage.setItem(SESSION_KEY, "1");
         try { var rn = localStorage.getItem(NAME_KEY); if (rn) localStorage.setItem("simple96_registered", rn); } catch (error) {}
         try { localStorage.removeItem("simple96_signed_out"); } catch (error) {}
               resetFails();
-              setStatus("recover-status",
-                "Recovered @" + check.username + ". Opening Simple 96…",
-                "success");
-              location.replace("app.html");
+              // Sign the session token with the NEW device key
+              // the server just accepted in the reclaim.
+              return mintSession(check.username, function (text) {
+                return crypto.subtle.sign(
+                  { name: "ECDSA", hash: "SHA-256" }, pair.privateKey,
+                  new TextEncoder().encode(text))
+                  .then(bytesToBase64Url);
+              }).then(function () {
+                setStatus("recover-status",
+                  "Recovered @" + check.username +
+                  ". Opening Simple 96…", "success");
+                location.replace("app.html");
+              });
             });
         });
       });
@@ -1113,20 +1159,36 @@
   // Already signed up on this phone: offer to continue straight
   // into the app. A shared contact link also goes to the app.
   var contactParam = new URLSearchParams(location.search).get("contact");
-  // Refresh self-heal: saved account, never signed out, session flag
-  // lost -> restore it and continue into the app, not welcome.
-  try {
-    if (localStorage.getItem(NAME_KEY) &&
-        localStorage.getItem(KEYPAIR_KEY) &&
-        localStorage.getItem("simple96_signed_out") !== "1" &&
-        localStorage.getItem(SESSION_KEY) !== "1") {
-      localStorage.setItem(SESSION_KEY, "1");
-        try { var rn = localStorage.getItem(NAME_KEY); if (rn) localStorage.setItem("simple96_registered", rn); } catch (error) {}
-    }
-  } catch (error) {}
+  // Legacy / lost-token migration: a saved account that never
+  // signed out but has no signed session token (old boolean
+  // flag, browser cleanup) re-proves this phone to the server
+  // (signed register proof + mandatory 96 check) and mints the
+  // token. Storage alone never restores a session. When the
+  // gate sent the person here with ?return=, a passed proof
+  // goes straight back inside; a failed proof stays on welcome
+  // for the one-button fingerprint log in.
+  var returnTo = new URLSearchParams(location.search).get("return");
+  var migrationName = savedUsername();
+  if (migrationName && localStorage.getItem(KEYPAIR_KEY) &&
+      localStorage.getItem("simple96_signed_out") !== "1" &&
+      !hasSessionToken(migrationName)) {
+    restoreSession(migrationName)
+      .then(function () { return require96(); })
+      .then(function () { return mintSession(migrationName); })
+      .then(function () {
+        try { localStorage.setItem("simple96_registered", migrationName); } catch (error) {}
+        if (returnTo === "app" || returnTo === "dashboard") {
+          location.replace(returnTo + ".html" + (contactParam &&
+            validateUsername(contactParam).ok
+            ? "?contact=" + encodeURIComponent(normalize(contactParam))
+            : ""));
+        }
+      })
+      .catch(function () { /* stay on welcome, fingerprint log in */ });
+  }
   var savedName = localStorage.getItem(NAME_KEY);
   var signedIn = savedName && validateUsername(savedName).ok &&
-    localStorage.getItem(SESSION_KEY) === "1";
+    hasSessionToken(normalize(savedName));
   if (contactParam && validateUsername(contactParam).ok && signedIn) {
     location.replace("app.html?contact=" +
       encodeURIComponent(normalize(contactParam)));

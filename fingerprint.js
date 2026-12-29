@@ -4,6 +4,11 @@
 // a passkey for this site; later uses verify with it. The promise
 // resolves only on a confirmed fingerprint; cancel or no
 // fingerprint rejects, so the caller stays exactly as it was.
+// Honest limit: the challenge is generated on this phone and the
+// assertion is never sent to or verified by the server (no server
+// WebAuthn verification exists), so this is local user
+// confirmation only. Server identity proof is the device-key
+// signed register proof plus the mandatory 96 check in home.js.
 (function () {
   var PASSKEY_KEY = "simple96_passkey_id";
   var DEVICE_KEY = "simple96_device_id";
