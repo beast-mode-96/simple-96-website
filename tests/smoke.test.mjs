@@ -33,7 +33,7 @@ test("signaling connect and WebRTC call wiring exist", () => {
 });
 
 test("one theme with a phone layout", () => {
-  assert.match(html, /href="theme\.css\?v=20261229gatefix"/);
+  assert.match(html, /href="theme\.css\?v=20261230transfer"/);
   assert.doesNotMatch(html, /<style[\s>]|\sstyle\s*=/i);
   assert.match(theme, /@media \(max-width:480px\)/);
 });
@@ -199,7 +199,7 @@ test("dashboard: username, connection, protection, recovery, rotate, revoke", ()
     assert.match(dashJs, new RegExp(`"${id}"`));
   }
   assert.doesNotMatch(dash, /Protected by 96/);
-  assert.match(dashJs, /"simple96", "rotate"/);
+  assert.match(dashJs, /Simple96Transfer\.payload\("rotate"/);
   assert.match(dashJs, /"simple96", "revoke"/);
   assert.match(dashJs, /postJson\("\/rotate"/);
   assert.match(dashJs, /postJson\("\/revoke"/);
@@ -416,12 +416,12 @@ test("live visual fixes: fixed bottom nav, header, composer, sign-in", () => {
 
 test("cache-busting: versioned assets, no-cache headers", () => {
   for (const page of ["index.html", "app.html", "dashboard.html", "privacy.html", "terms.html", "support.html"]) {
-    assert.match(read(page), /href="theme\.css\?v=20261229gatefix"/, page);
+    assert.match(read(page), /href="theme\.css\?v=20261230transfer"/, page);
     assert.doesNotMatch(read(page), /href="theme\.css"/, page);
   }
-  assert.match(html, /src="home\.js\?v=20261229gatefix"/);
+  assert.match(html, /src="home\.js\?v=20261230transfer"/);
   assert.match(appHtml, /src="app\.js\?v=20261229gatefix"/);
-  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261229gatefix"/);
+  assert.match(read("dashboard.html"), /src="dashboard\.js\?v=20261230transfer"/);
   assert.match(read("_headers"), /Cache-Control: no-store, must-revalidate/);
 });
 
@@ -430,7 +430,7 @@ test("home is only log in and sign up; app lives on app.html", () => {
   assert.match(html, /<h2>Log in<\/h2>/);
   assert.match(html, /<h2>Sign up<\/h2>/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
-  assert.match(html, /src="home\.js\?v=20261229gatefix"/);
+  assert.match(html, /src="home\.js\?v=20261230transfer"/);
   // No app UI on home.
   assert.doesNotMatch(html, /bottom-nav|data-nav=|data-view=/);
   assert.doesNotMatch(html,
@@ -573,7 +573,7 @@ test("professional premium welcome home: login and signup only", () => {
   assert.doesNotMatch(html, /class="navbar"/);
   // Wiring kept: verification tag, home.js, contact forward, returning user.
   assert.match(html, /google-site-verification/);
-  assert.match(html, /src="home\.js\?v=20261229gatefix"/);
+  assert.match(html, /src="home\.js\?v=20261230transfer"/);
   assert.match(homeJs, /contactParam/);
   assert.match(homeJs, /app\.html\?contact=/);
   assert.match(html, /id="open-app" href="app\.html" hidden>Open Simple 96</);
@@ -709,8 +709,8 @@ test("recover account: username + phone AND Gmail, no phrase, customer is custod
   assert.doesNotMatch(html, /You are your own custodian\./);
   assert.doesNotMatch(html, /Custodian approval/);
   assert.doesNotMatch(html, /Your Gmail is your backup and chat storage\./);
-  assert.match(homeJs, /phoneHash: hashes\[0\], emailHash: hashes\[1\]/);
-  assert.match(homeJs, /phoneHash: phoneHash, emailHash: emailHash/);
+  assert.match(homeJs, /phoneHash:\s*hashes\[0\],\s*emailHash:\s*hashes\[1\]/);
+  assert.match(homeJs, /phoneHash:\s*hashes\[0\],\s*emailHash:\s*hashes\[1\],signature:signature,currentDeviceSignature:oldSignature/);
   assert.doesNotMatch(homeJs, /recoveryKind|recover-contact/);
   assert.doesNotMatch(html, /Phone or Gmail/);
   // Connect Gmail required: typed Gmail alone never recovers.
@@ -718,7 +718,7 @@ test("recover account: username + phone AND Gmail, no phrase, customer is custod
   assert.doesNotMatch(homeJs, /Gmail connected and verified:|"Gmail connected: "/);
   assert.match(homeJs, /recoverConnectedGmail/);
   assert.match(homeJs, /Connect Gmail is not switched on yet/);
-  assert.match(homeJs, /Connect your Gmail first\./);
+  assert.match(homeJs, /then connect Gmail\./);
   assert.match(homeJs, /function connectGmail\(status, done\)/);
   assert.match(homeJs, /gmail = recoverConnectedGmail/);
   assert.doesNotMatch(homeJs, /getElementById\("recover-gmail"\)/);
@@ -1850,7 +1850,7 @@ test("asset version bumped consistently for push release", () => {
     assert.doesNotMatch(read(page), /20261227bf/, page);
   }
   assert.match(appHtml, /src="app\.js\?v=20261229gatefix"/);
-  assert.match(appHtml, /href="theme\.css\?v=20261229gatefix"/);
+  assert.match(appHtml, /href="theme\.css\?v=20261230transfer"/);
 });
 
 test("OIDC discovery and JWKS for FCM Workload Identity", () => {

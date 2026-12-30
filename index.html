@@ -25,7 +25,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0a1a3c">
-<link rel="stylesheet" href="theme.css?v=20261229gatefix">
+<link rel="stylesheet" href="theme.css?v=20261230transfer">
 </head>
 <body class="welcome-page">
 <main class="wrap welcome-wrap">
@@ -70,8 +70,17 @@
             <span id="recover-gmail-tick" class="gmail-tick verified" role="img" aria-label="Gmail verified" title="Gmail verified" hidden>✓</span>
             <span id="recover-gmail-name" class="connected-gmail-name"></span>
           </div>
+          <p class="muted">You need your trusted old phone. On that phone, open My Simple 96 and approve the transfer request. Lost-phone recovery is not available yet.</p>
+          <button id="recover-prepare" class="secondary" type="button">Prepare transfer request</button>
+          <section id="recover-transfer-step" hidden>
+            <label for="recover-request">Copy this request to your old phone</label>
+            <textarea id="recover-request" readonly rows="4" class="transfer-field" spellcheck="false"></textarea>
+            <label for="recover-approval">Approval code from your old phone</label>
+            <textarea id="recover-approval" rows="2" class="transfer-field" autocomplete="off" spellcheck="false"></textarea>
+            <p class="muted small-line">Keep this tab open until the transfer finishes.</p>
+          </section>
           <div class="row">
-            <button id="recover-account" class="secondary" type="button">Recover account</button>
+            <button id="recover-account" class="secondary" type="button" disabled>Recover account</button>
           </div>
           <p class="muted small-line" id="recover-status" role="status" aria-live="polite"></p>
         </section>
@@ -103,6 +112,7 @@
     </section>
   </div>
 </main>
-<script src="home.js?v=20261229gatefix"></script>
+<script src="device-transfer.js?v=20261230transfer"></script>
+<script src="home.js?v=20261230transfer"></script>
 </body>
 </html>

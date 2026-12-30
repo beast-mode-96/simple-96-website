@@ -1,0 +1,23 @@
+name: Simple96 frontend verification
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/*.test.mjs
+      - name: Install browser test tools
+        run: |
+          npm install --no-save --package-lock=false playwright@1.51.1
+          npx playwright install --with-deps chromium
+      - name: Mobile and desktop browser verification
+        run: node tests/browser-transfer.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: transfer-screen-previews
+          path: transfer-*.png

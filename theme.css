@@ -1031,3 +1031,10 @@ input:focus-visible,textarea:focus-visible{outline:3px solid var(--gold-dark);ou
 .call-sign{width:48px;height:48px}
 ::selection{background:#f2d675;color:#0a1a3c}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* Device transfer stays inline and keyboard accessible. */
+.transfer-field{display:block;width:100%;min-width:0;box-sizing:border-box;padding:12px;border:1px solid var(--border,#b9c5d3);border-radius:8px;font:inherit;resize:vertical;overflow-wrap:anywhere}
+.transfer-panel{margin:16px 0;padding:12px;border:1px solid var(--border,#b9c5d3);border-radius:10px}
+.transfer-panel summary{font-weight:700;cursor:pointer;padding:8px 0}
+.transfer-panel label,#recover-transfer-step label{display:block;margin-top:10px}
+.transfer-panel button{margin-top:10px}

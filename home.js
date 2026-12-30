@@ -1024,137 +1024,79 @@
         });
     });
 
-  // Recover account: username + phone match + Connect Gmail
-  // (Google sign-in proves ownership, connected Gmail hash
-  // must match account) + fingerprint. No phrase. Typed
-  // Gmail alone never completes recovery.
-  document.getElementById("recover-account")
-    .addEventListener("click", function () {
-      var check = validateUsername(
-        document.getElementById("recover-username").value);
-      var phone = document.getElementById("recover-phone")
-        .value.trim();
-      var gmail = recoverConnectedGmail;
-      if (!check.ok || !phone) {
-        setStatus("recover-status",
-          "Enter username and phone number.", "warning");
-        return;
-      }
-      if (!/^\+?[1-9][\d\s\-()]{7,17}$/.test(phone)) {
-        setStatus("recover-status",
-          "Enter your phone with country code.", "warning");
-        return;
-      }
-      // Typed Gmail is not proof: Connect Gmail is required.
-      // Until the Google Client ID is configured, recovery
-      // honestly does not complete.
-      if (!GOOGLE_CLIENT_ID) {
-        setStatus("recover-status",
-          "Connect Gmail is not switched on yet. " +
-          "Recovery needs Google sign-in.", "warning");
-        return;
-      }
-      if (!recoverConnectedGmail) {
-        setStatus("recover-status",
-          "Connect your Gmail first.", "warning");
-        return;
-      }
-      // Connected Gmail must be exactly the signup Gmail:
-      // its hash is checked server-side, any other Gmail
-      // gets the same generic refusal.
-      gmail = recoverConnectedGmail;
-      setStatus("recover-status", "Checking…");
-      // Both match first, then fingerprint, then account moves.
-      // Cancel fingerprint = recovery not completed.
-      Promise.all([discoverHash("phone", phone),
-        discoverHash("email", gmail)]).then(function (hashes) {
-        return fetch(serverUrl() + "/reclaim/check", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ username: check.username,
-            phoneHash: hashes[0], emailHash: hashes[1] }),
-        }).then(function (response) {
-          if (!response.ok) throw new Error("no match");
-          setStatus("recover-status",
-            "Matched. Confirm with your fingerprint…");
-          return askFingerprint();
-        }).catch(function (error) {
-          if (error && (error.name === "NotAllowedError" ||
-              error.name === "NotSupportedError")) {
-            throw new Error("fingerprint-cancelled");
-          }
-          throw error;
-        });
-      }).then(function () {
-      return Promise.all([discoverHash("phone", phone),
-        discoverHash("email", gmail),
-        crypto.subtle.generateKey(
-          { name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]),
-      ]).then(function (ready) {
-        var phoneHash = ready[0];
-        var emailHash = ready[1];
-        var pair = ready[2];
-        return Promise.all([
-          crypto.subtle.exportKey("jwk", pair.privateKey),
-          crypto.subtle.exportKey("jwk", pair.publicKey),
-        ]).then(function (jwks) {
-          var payload = JSON.stringify(
-            ["simple96", "reclaim", check.username, deviceId()]);
-          return require96({
-            privateKey: pair.privateKey, publicJwk: jwks[1],
-          }).then(function () {
-            return crypto.subtle.sign(
-              { name: "ECDSA", hash: "SHA-256" }, pair.privateKey,
-              new TextEncoder().encode(payload));
-          })
-            .then(bytesToBase64Url)
-            .then(function (signature) {
-              return fetch(serverUrl() + "/reclaim", {
-                method: "POST",
-                headers: { "content-type": "application/json" },
-                body: JSON.stringify({
-                  username: check.username, deviceKeyId: deviceId(),
-                  publicKey: jwks[1],
-                  phoneHash: phoneHash, emailHash: emailHash,
-                  signature: signature,
-                }),
-              });
-            }).then(function (response) {
-              if (!response.ok) throw new Error("no match");
-              localStorage.setItem(KEYPAIR_KEY, JSON.stringify(
-                { privateKey: jwks[0], publicKey: jwks[1] }));
-              localStorage.setItem(NAME_KEY, check.username);
-              try { localStorage.setItem(PHONE_KEY, phone); } catch (e) {}
-        try { var rn = localStorage.getItem(NAME_KEY); if (rn) localStorage.setItem("simple96_registered", rn); } catch (error) {}
-        try { localStorage.removeItem("simple96_signed_out"); } catch (error) {}
-              resetFails();
-              // Sign the session token with the NEW device key
-              // the server just accepted in the reclaim.
-              return mintSession(check.username, function (text) {
-                return crypto.subtle.sign(
-                  { name: "ECDSA", hash: "SHA-256" }, pair.privateKey,
-                  new TextEncoder().encode(text))
-                  .then(bytesToBase64Url);
-              }).then(function () {
-                setStatus("recover-status",
-                  "Recovered @" + check.username +
-                  ". Opening Simple 96…", "success");
-                location.replace("app.html");
-              });
-            });
-        });
-      });
-      }).catch(function (error) {
-        noteFail();
-        setStatus("recover-status",
-          error && error.message === "fingerprint-cancelled"
-            ? "Fingerprint cancelled. Recovery not completed."
-            : error && /^96 /.test(error.message)
-              ? error.message
-              : "Recovery did not match. Check and try again.",
-          "warning");
-      });
-    });
+  // Contact matches are only a preliminary check. The trusted old phone
+  // must sign the exact replacement public key; the new key stays in this tab
+  // until the server accepts transfer. No lost-device recovery is claimed.
+  var pendingTransfer = null;
+  var prepareButton = document.getElementById("recover-prepare");
+  var finishButton = document.getElementById("recover-account");
+  function recoveryInput() {
+    var check = validateUsername(document.getElementById("recover-username").value);
+    var phone = document.getElementById("recover-phone").value.trim();
+    var gmail = recoverConnectedGmail;
+    if(!check.ok || !/^\+?[1-9][\d\s\-()]{7,17}$/.test(phone) || !gmail) throw new Error("Enter your username and phone with country code, then connect Gmail.");
+    return {username:check.username,phone:phone,gmail:gmail};
+  }
+  prepareButton.addEventListener("click", async function () {
+    pendingTransfer=null;
+    finishButton.disabled=true;
+    document.getElementById("recover-transfer-step").hidden=true;
+    document.getElementById("recover-approval").value="";
+    prepareButton.disabled=true;
+    try {
+      var data=recoveryInput();
+      var hashes=await Promise.all([discoverHash("phone",data.phone),discoverHash("email",data.gmail)]);
+      var response=await fetch(serverUrl()+"/reclaim/check",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({username:data.username,phoneHash:hashes[0],emailHash:hashes[1]})});
+      if(!response.ok) throw new Error("Recovery did not match. Check and try again.");
+      setStatus("recover-status","Matched. Confirm with your fingerprint…");
+      await askFingerprint();
+      var pair=await crypto.subtle.generateKey({name:"ECDSA",namedCurve:"P-256"},true,["sign","verify"]);
+      var pub=await crypto.subtle.exportKey("jwk",pair.publicKey);
+      var request=window.Simple96Transfer.makeRequest(data.username,window.Simple96Transfer.newId(),pub);
+      pendingTransfer={data:data,hashes:hashes,pair:pair,request:request};
+      document.getElementById("recover-request").value=JSON.stringify(request);
+      document.getElementById("recover-transfer-step").hidden=false;
+      finishButton.disabled=false;
+      setStatus("recover-status","Approve this request on your trusted old phone.");
+    } catch(error) {
+      setStatus("recover-status",error && error.name==="NotAllowedError"?"Fingerprint cancelled. Recovery not completed.":error.message||"Could not prepare transfer.","warning");
+    } finally { prepareButton.disabled=false; }
+  });
+  finishButton.addEventListener("click", async function () {
+    if(!pendingTransfer)return;
+    var current=pendingTransfer;
+    var oldSignature=document.getElementById("recover-approval").value.trim();
+    if(!window.Simple96Transfer.signature(oldSignature)){
+      setStatus("recover-status","Paste the approval code from your trusted old phone.","warning");return;
+    }
+    finishButton.disabled=true;prepareButton.disabled=true;
+    try {
+      var data=recoveryInput();
+      if(data.username!==current.data.username||data.phone!==current.data.phone||data.gmail!==current.data.gmail) throw new Error("Account details changed. Prepare a new request.");
+      var request=current.request,pair=current.pair,hashes=current.hashes;
+      await require96({privateKey:pair.privateKey,publicJwk:request.publicKey});
+      var signature=bytesToBase64Url(await crypto.subtle.sign({name:"ECDSA",hash:"SHA-256"},pair.privateKey,new TextEncoder().encode(JSON.stringify(["simple96","reclaim",request.username,request.deviceKeyId]))));
+      var response=await fetch(serverUrl()+"/reclaim",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({username:request.username,deviceKeyId:request.deviceKeyId,publicKey:request.publicKey,phoneHash:hashes[0],emailHash:hashes[1],signature:signature,currentDeviceSignature:oldSignature})});
+      if(!response.ok)throw new Error("Transfer refused. Check your approval and account details.");
+      // Existing software-key storage format; real hardware-backed key migration
+      // is separate. No private key appears in the transfer request.
+      localStorage.setItem(KEYPAIR_KEY,JSON.stringify({privateKey:await crypto.subtle.exportKey("jwk",pair.privateKey),publicKey:request.publicKey}));
+      localStorage.setItem(DEVICE_KEY,request.deviceKeyId);
+      localStorage.setItem(NAME_KEY,request.username);
+      localStorage.setItem(PHONE_KEY,data.phone);
+      localStorage.setItem("simple96_registered",request.username);
+      localStorage.removeItem("simple96_signed_out");
+      resetFails();
+      await mintSession(request.username, function(text){return crypto.subtle.sign({name:"ECDSA",hash:"SHA-256"},pair.privateKey,new TextEncoder().encode(text)).then(bytesToBase64Url);});
+      pendingTransfer=null;
+      setStatus("recover-status","Transferred @"+request.username+". Opening Simple 96…","success");
+      location.replace("app.html");
+    } catch(error) {
+      noteFail();
+      setStatus("recover-status",(error.message||"Transfer not completed.")+" Keep this tab open and retry if the connection was interrupted.","warning");
+      finishButton.disabled=false;
+    } finally {prepareButton.disabled=false;}
+  });
 
   // Already signed up on this phone: offer to continue straight
   // into the app. A shared contact link also goes to the app.
