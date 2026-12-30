@@ -1,0 +1,14 @@
+name: MSR contract checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  msr-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node api/test_client.mjs
+      - run: node --test api/msr-integration.test.mjs
