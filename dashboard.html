@@ -23,7 +23,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0a1a3c">
-<link rel="stylesheet" href="theme.css?v=20261229gatefix">
+<link rel="stylesheet" href="theme.css?v=20261230transfer">
 </head>
 <body>
 <header class="navbar">
@@ -41,6 +41,16 @@
     </div>
     <div class="status" id="dash-signout-status" role="status" aria-live="polite"></div>
     <div class="settings-row privacy-row"><span class="settings-main"><strong>Privacy</strong><span>Friends can find you by phone or Gmail</span></span><label class="switch"><input id="dash-privacy-toggle" type="checkbox" role="switch" aria-label="Privacy"><span class="switch-track" aria-hidden="true"></span></label></div>
+    <details class="transfer-panel">
+      <summary>Transfer account to another phone</summary>
+      <p class="muted">Only approve a request you personally created on your new phone. Confirm your fingerprint, then copy the approval code back.</p>
+      <label for="dash-transfer-request">Request from your new phone</label>
+      <textarea id="dash-transfer-request" rows="4" class="transfer-field" autocomplete="off" spellcheck="false"></textarea>
+      <button id="dash-transfer-approve" class="secondary" type="button">Approve transfer</button>
+      <label for="dash-transfer-code">Approval code</label>
+      <textarea id="dash-transfer-code" rows="2" class="transfer-field" readonly spellcheck="false"></textarea>
+      <p id="dash-transfer-status" role="status" aria-live="polite"></p>
+    </details>
     <div class="row">
       <button id="dash-revoke" class="danger" type="button">Remove this phone</button>
     </div>
@@ -48,6 +58,7 @@
   </section>
 </main>
 <script src="fingerprint.js?v=20261229gatefix"></script>
-<script src="dashboard.js?v=20261229gatefix"></script>
+<script src="device-transfer.js?v=20261230transfer"></script>
+<script src="dashboard.js?v=20261230transfer"></script>
 </body>
 </html>

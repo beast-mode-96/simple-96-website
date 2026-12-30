@@ -147,6 +147,25 @@
   }
 
 
+  // This phone must authenticate before it signs the candidate public key.
+  document.getElementById("dash-transfer-approve").addEventListener("click",async function() {
+    var button=this;
+    document.getElementById("dash-transfer-code").value="";
+    button.disabled=true;
+    try {
+      var request=window.Simple96Transfer.readRequest(document.getElementById("dash-transfer-request").value);
+      var username=myUsername();
+      if(request.username!==username || !savedKeypair())throw new Error("Request must belong to your signed-in account.");
+      var payload=window.Simple96Transfer.payload("reclaim",username,localStorage.getItem(DEVICE_KEY)||"",request.deviceKeyId,request.publicKey);
+      await window.Simple96Fingerprint.ask();
+      var signature=await signWithSavedKey(payload);
+      document.getElementById("dash-transfer-code").value=signature;
+      setStatus("dash-transfer-status","Copy the approval code to your new phone. This phone will stop receiving messages after transfer.","success");
+    } catch(error) {
+      setStatus("dash-transfer-status","Request refused or fingerprint cancelled.","warning");
+    } finally {button.disabled=false;}
+  });
+
   // Refresh device key: the current key signs the new key in, then
   // this phone keeps only the new key.
   document.getElementById("dash-rotate").addEventListener("click", function () {
@@ -156,9 +175,9 @@
       return;
     }
     setStatus("dash-safety", "Refreshing this phone's protection…");
-    var newDeviceId = "device-" + Math.random().toString(36).slice(2, 12);
-    crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true,
-      ["sign", "verify"])
+    var newDeviceId = window.Simple96Transfer.newId();
+    window.Simple96Fingerprint.ask().then(function() {return crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true,
+      ["sign", "verify"]);})
       .then(function (pair) {
         return Promise.all([
           crypto.subtle.exportKey("jwk", pair.privateKey),
@@ -166,12 +185,11 @@
         ]);
       })
       .then(function (jwks) {
-        var payload = JSON.stringify(
-          ["simple96", "rotate", username, newDeviceId, jwks[1].x]);
-        return signWithSavedKey(payload).then(function (signature) {
+        var payload = window.Simple96Transfer.payload("rotate",username,localStorage.getItem(DEVICE_KEY)||"",newDeviceId,jwks[1]);
+        return Promise.all([signWithSavedKey(payload),crypto.subtle.importKey("jwk",jwks[0],{name:"ECDSA",namedCurve:"P-256"},false,["sign"]).then(function(key){return crypto.subtle.sign({name:"ECDSA",hash:"SHA-256"},key,new TextEncoder().encode(payload));}).then(bytesToBase64Url)]).then(function (signatures) {
           return postJson("/rotate", {
             username: username, deviceKeyId: newDeviceId,
-            publicKey: jwks[1], signature: signature,
+            publicKey: jwks[1], signature: signatures[0], newDeviceSignature:signatures[1],
           }).then(function (result) {
             if (!result.json.ok) throw new Error("refused");
             localStorage.setItem(KEYPAIR_KEY,
@@ -200,7 +218,7 @@
       revokeArmed = true;
       document.getElementById("dash-revoke").textContent = "Tap again to remove this phone";
       setStatus("dash-safety",
-        "This releases @" + username + " from this phone. Recover with username, phone, Connect Gmail and fingerprint.");
+        "This releases @" + username + " permanently. Transfer first if you want to keep it.");
       return;
     }
     var deviceId = localStorage.getItem(DEVICE_KEY) || "";
@@ -212,7 +230,7 @@
       revokeArmed = false;
       document.getElementById("dash-revoke").textContent = "Remove this phone";
       setStatus("dash-safety",
-        "This phone is removed. @" + username + " is released; recover with username, phone, Connect Gmail and fingerprint.");
+        "This phone is removed. @" + username + " is released.");
       refreshConnection();
     }).catch(function () {
       revokeArmed = false;

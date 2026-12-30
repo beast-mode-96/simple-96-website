@@ -1,3 +1,4 @@
+import { createMsrIntegration, ALLOWED_ACTIONS } from "./msr-integration.mjs";
 // Simple 96 - public client and contract (single-person Personal tier).
 //
 // Public contract only. The private protection core, any secret
@@ -96,7 +97,7 @@ export function oneLoginDescriptor({ username } = {}) {
 export async function freshApprovalDescriptor({ username, action, target } = {}) {
   const u = cleanUsername(username);
   const act = String(action || "");
-  if (!ID_RE.test(act)) throw new Api96Error("bad_action");
+  if (!ID_RE.test(act) || !ALLOWED_ACTIONS.includes(act)) throw new Api96Error("bad_action");
   const t = String(target || "");
   if (!REF_RE.test(t)) throw new Api96Error("bad_target");
   const buf = await crypto.subtle.digest(
@@ -121,6 +122,7 @@ export async function freshApprovalDescriptor({ username, action, target } = {})
 // The record was sealed on the customer device; servers and databases
 // only ever hold ciphertext, a wrapped key, public metadata, and an
 // opaque reference. Anything readable or secret is refused.
+// Legacy local descriptor; use client.msr.validateServerEnvelope for the live wire shape.
 export function validateSealedEnvelope(env) {
   if (!env || typeof env !== "object" || Array.isArray(env)) {
     throw new Api96Error("bad_envelope");
@@ -170,7 +172,7 @@ export async function selfCheck({ fetchImpl = (...a) => fetch(...a) } = {}) {
 
 export function createClient({ username, fetchImpl } = {}) {
   const u = cleanUsername(username);
-  return Object.freeze({
+  return Object.freeze({ msr: createMsrIntegration({username:u,fetchImpl}),
     version: CLIENT_VERSION,
     product: PRODUCT,
     pricing: PRICING,
