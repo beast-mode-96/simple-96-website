@@ -35,7 +35,8 @@
     var id = null;
     try { id = localStorage.getItem(DEVICE_KEY); } catch (error) {}
     if (!id) {
-      id = "device-" + Math.random().toString(36).slice(2, 12);
+      const randomBytes = crypto.getRandomValues(new Uint8Array(16));
+id = "device-" + Array.from(randomBytes).map(b => b.toString(16).padStart(2, '0')).join('');
       try { localStorage.setItem(DEVICE_KEY, id); } catch (error) {}
     }
     return id;
